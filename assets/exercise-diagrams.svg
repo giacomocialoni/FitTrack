@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="dumbbell-bench-press" viewBox="0 0 180 120">
+    <path d="M20 91h133m-112 0v13m96-13v13" stroke="#596457" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="47" cy="72" r="8" fill="#c6f36a"/>
+    <path d="m55 74 47 10 18 7m-65-17 3-18m0 0 21-12m-21 12 23 5" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m77 56-3-18m3 18 15-12m-15 12 17 2" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M68 34v-8m-5 4h10m16 0v-8m-5 4h10" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="incline-dumbbell-press" viewBox="0 0 180 120">
+    <path d="m28 101 106-39m-94 43 4-13m94-24 5 13" stroke="#596457" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="49" cy="77" r="8" fill="#c6f36a"/>
+    <path d="m57 77 48-12 20 20m-67-8 7-17m0 0 22-13m-22 13 24 1" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m74 58-2-17m2 17 15-12m-15 12 18-3" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M65 34v-8m-5 4h10m16-3v-8m-5 4h10" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="push-up" viewBox="0 0 180 120">
+    <path d="M24 99h133" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="39" cy="59" r="8" fill="#c6f36a"/>
+    <path d="m47 61 48 10 38 6 16 21m-58-27 4 25m-4-25 20 9 10 16" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m94 71-5 17 8 8m-8-8-10 8" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 49v12m-4-4 4 4 4-4" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="pull-up" viewBox="0 0 180 120">
+    <path d="M35 21h110" stroke="#c6f36a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="89" cy="47" r="8" fill="#dce4d5"/>
+    <path d="m89 55 2 28m-2-27-16-12-10-17m10 17 18-12 10-17m-10 56-14 18m14-18 17 18" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M73 33 63 21m37 0-9 12m-7 29v-14" fill="none" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="chin-up" viewBox="0 0 180 120">
+    <path d="M35 21h110" stroke="#c6f36a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="89" cy="43" r="8" fill="#dce4d5"/>
+    <path d="m89 51 2 30m-2-29-18-11-8-20m8 20 18-11 13-9m-17 60-13 18m13-18 19 18" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M69 31 63 21m39-1-12 12m-8 21v-13" fill="none" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="barbell-row" viewBox="0 0 180 120">
+    <path d="m62 44 31 34 31 12m-62-46-17 24-19 20m67-10-9 27m9-27 19 27" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="58" cy="39" r="8" fill="#c6f36a"/>
+    <path d="M47 98h90m-5-7v14m-8-10v7m-74-7v10m-8-10v7" stroke="#c6f36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M96 69v15m-4-5 4 5 4-5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="one-arm-dumbbell-row" viewBox="0 0 180 120">
+    <path d="M34 79h84m-74 0v21m65-21v21" stroke="#596457" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="79" cy="51" r="8" fill="#c6f36a"/>
+    <path d="m74 59-31 16-11 18m12-18 25 3m-12-2-15 21m41-46 26 19 18 26" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m110 70 9-15m-4 6 7-1-2 7" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M126 94v8m-5-4h10" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="standing-overhead-press" viewBox="0 0 180 120">
+    <circle cx="90" cy="31" r="8" fill="#c6f36a"/>
+    <path d="M90 39v38m-19-20 19 8 19-8m-19 20-15 32m15-32 15 32" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m71 57-3-22m0 0-12-15m12 15 12-15m28 37 4-22m0 0-12-15m12 15 12-15" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M53 16v-6m-4 3h8m62 3v-6m-4 3h8" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="lateral-raise" viewBox="0 0 180 120">
+    <circle cx="90" cy="28" r="8" fill="#c6f36a"/>
+    <path d="M90 36v40m-18-18 18 8 18-8m-18 18-14 34m14-34 14 34" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m72 58-20 12m20-12-7 24m41-24 20 12m-20-12 7 24" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M49 73v-7m-4 3h8m80 4v-7m-4 3h8" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="incline-rear-delt-fly" viewBox="0 0 180 120">
+    <path d="m36 102 101-39m-88 44 4-14m91-35 5 13" stroke="#596457" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="65" cy="75" r="7" fill="#c6f36a"/>
+    <path d="m72 75 37-13 18 20m-50-8 6-14 20-8m-20 8-18 8" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m91 67-8-17m8 17 17-17m-17 17 17 3" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="dumbbell-curl" viewBox="0 0 180 120">
+    <circle cx="90" cy="28" r="8" fill="#c6f36a"/>
+    <path d="M90 36v40m-18-18 18 8 18-8m-18 18-14 34m14-34 14 34m-28-52v23m36-23v23" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m72 58-5 19 7 11m34-30 5-18-7-10" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M59 91v7m-4-4h8m62-55v7m-4-4h8" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="barbell-curl" viewBox="0 0 180 120">
+    <circle cx="90" cy="27" r="8" fill="#c6f36a"/>
+    <path d="M90 35v42m-18-20 18 8 18-8m-18 20-14 33m14-33 14 33" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m72 57-3 17 10 8m29-25 3 17-10 8" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M76 78h28m-20-5v10m12-10v10" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="close-grip-push-up" viewBox="0 0 180 120">
+    <path d="M24 99h133" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="39" cy="59" r="8" fill="#c6f36a"/>
+    <path d="m47 61 48 10 38 6 16 21m-58-27 4 25m-4-25 20 9 10 16" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m94 71-5 17 8 8m-8-8-5 8" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M72 48v12m-4-4 4 4 4-4" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="overhead-triceps-extension" viewBox="0 0 180 120">
+    <circle cx="90" cy="32" r="8" fill="#c6f36a"/>
+    <path d="M90 40v38m-18-18 18 8 18-8m-18 18-14 32m14-32 14 32" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m72 60-3-24 15-17m24 41 3-24-15-17m-6 7v-8m-5 4h10" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M84 12v-6m-4 3h8" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="forearm-plank" viewBox="0 0 180 120">
+    <path d="M24 100h135" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="43" cy="59" r="8" fill="#c6f36a"/>
+    <path d="m51 61 53 7 39 5 13 26m-52-31-1 18 8 14m-8-14-12 14" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M59 48h48" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="dead-bug" viewBox="0 0 180 120">
+    <path d="M20 101h142" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="47" cy="85" r="8" fill="#c6f36a"/>
+    <path d="m55 85 48-3 25 18m-48-16 5-28 25-16m-25 16-18-13m36 40 14-22 21-4" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m80 56-4-18m4 18 17-1m27 45 9-15" fill="none" stroke="#c6f36a" stroke-width="3.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="hanging-knee-raise" viewBox="0 0 180 120">
+    <path d="M35 20h110" stroke="#c6f36a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="89" cy="42" r="8" fill="#dce4d5"/>
+    <path d="m89 50 2 28m-2-27-15-12-12-19m12 19 18-12 10-17m-11 56-13 17 16 8m-3-25 18 11-2 14" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m78 91 8 4m30-13 8 4" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bodyweight-squat" viewBox="0 0 180 120">
+    <circle cx="72" cy="30" r="8" fill="#c6f36a"/>
+    <path d="m73 38 17 35m-17-20-18 20m18-20 23 9m-7 6-21 28m21-28 26 18m-26 10-2 20m28-30 15 18" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M47 111h99" stroke="#596457" stroke-width="4" stroke-linecap="round"/>
+    <path d="M128 50v17m-4-5 4 5 4-5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="bulgarian-split-squat" viewBox="0 0 180 120">
+    <path d="M103 81h54m-46 0v22m38-22v22" stroke="#596457" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="69" cy="28" r="8" fill="#c6f36a"/>
+    <path d="m69 36 10 35m-10-18-17 17m17-17 19 9m-9 9 29 24m-29-24-25 20m25-20 20-1 16-12" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 104h119" stroke="#596457" stroke-width="4" stroke-linecap="round"/>
+    <path d="M45 47v18m-4-5 4 5 4-5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="barbell-romanian-deadlift" viewBox="0 0 180 120">
+    <circle cx="60" cy="35" r="8" fill="#c6f36a"/>
+    <path d="m67 40 30 31 36 8m-66-38-25 26-9 24m64-20-9 25m9-25 24 25" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 96h130m-114-7v14m-8-10v6m102-10v14m8-10v6" stroke="#c6f36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M92 49v16m-4-5 4 5 4-5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="single-leg-romanian-deadlift" viewBox="0 0 180 120">
+    <circle cx="88" cy="28" r="8" fill="#c6f36a"/>
+    <path d="m84 36-26 35-28 4m31-37 14 25m-14-25 20-12m-23 45 30 2 8 32m-38-34-22 24m48-22 14 25" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 105h130" stroke="#596457" stroke-width="4" stroke-linecap="round"/>
+    <path d="M66 54v17m-4-5 4 5 4-5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M57 70v10m-4-5h8" stroke="#c6f36a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bodyweight-hip-thrust" viewBox="0 0 180 120">
+    <path d="M105 67h57m-47 0v34m40-34v34" stroke="#596457" stroke-width="7" stroke-linecap="round"/>
+    <path d="M20 99h142" stroke="#596457" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="48" cy="80" r="8" fill="#c6f36a"/>
+    <path d="m56 81 37 3 22-17 19 2m-78 12-4 18m63-32 9 28m-9-28 18 1 11 28" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M85 71v-17m-4 5 4-5 4 5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="glute-bridge" viewBox="0 0 180 120">
+    <path d="M20 99h142" stroke="#596457" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="43" cy="82" r="8" fill="#c6f36a"/>
+    <path d="m51 83 35-3 26-23 18 4m-79 22-3 16m64-42 9 42m-9-42 18 2 10 40" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M84 72V53m-4 5 4-5 4 5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="standing-calf-raise" viewBox="0 0 180 120">
+    <circle cx="83" cy="25" r="8" fill="#c6f36a"/>
+    <path d="M83 33v37m-17-18 17 7 17-7m-17 18-8 33m8-33 13 31m-13-31 1 30" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 104h137" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <path d="M108 87v-17m-4 5 4-5 4 5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="single-leg-calf-raise" viewBox="0 0 180 120">
+    <circle cx="85" cy="24" r="8" fill="#c6f36a"/>
+    <path d="M85 32v38m-17-19 17 7 17-7m-17 19-7 33m7-33 24 11m0 0 12-3" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 104h137" stroke="#596457" stroke-width="5" stroke-linecap="round"/>
+    <path d="M76 91v-17m-4 5 4-5 4 5" fill="none" stroke="#c6f36a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="treadmill-walk" viewBox="0 0 180 120">
+    <circle cx="78" cy="29" r="8" fill="#c6f36a"/>
+    <path d="m78 37 8 30m-8-17-18 10m18-10 18 9m-10 8-22 16m22-16 18 21m-18-21 20-8 13 14" fill="none" stroke="#dce4d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M31 91h93l18 11H47m82-11 12-42h10" fill="none" stroke="#c6f36a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="55" cy="104" r="4" fill="#596457"/>
+  </symbol>
+</svg>

@@ -1,0 +1,445 @@
+import {
+  createWorkoutIcon,
+  defaultWorkoutIconId,
+  getWorkoutIconLabel,
+  isWorkoutIconId,
+} from "./workout-icons.js?v=1";
+import { getSessionCompletionPercent } from "./workout-session.js?v=7";
+
+const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
+const calendarMonthLabel = document.querySelector("#calendar-month-label");
+const calendarGrid = document.querySelector("#calendar-grid");
+const calendarWeekdays = document.querySelector("#calendar-weekdays");
+const calendarLegend = document.querySelector("#calendar-legend");
+const calendarSelectedDate = document.querySelector("#calendar-selected-date");
+const calendarDaySessions = document.querySelector("#calendar-day-sessions");
+const previousMonthButton = document.querySelector("#calendar-previous-month");
+const nextMonthButton = document.querySelector("#calendar-next-month");
+const planPrompt = document.querySelector("#dashboard-plan-prompt");
+const bodyWeightSummary = document.querySelector("#bodyweight-summary");
+const bodyWeightHistory = document.querySelector("#bodyweight-history");
+const bodyWeightDialog = document.querySelector("#bodyweight-dialog");
+const bodyWeightForm = document.querySelector("#bodyweight-form");
+const bodyWeightInput = document.querySelector("#bodyweight-value");
+const bodyWeightFormStatus = document.querySelector("#bodyweight-form-status");
+const bodyWeightAddButton = document.querySelector("#bodyweight-add");
+
+let getPlans = () => [];
+let getSessions = () => [];
+let plans = [];
+let sessions = [];
+let bodyWeightEntries = [];
+let bodyWeightReadFailed = false;
+let displayedMonth = firstDayOfMonth(new Date());
+let selectedDate = new Date();
+
+function firstDayOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function padDatePart(value) {
+  return String(value).padStart(2, "0");
+}
+
+function getDateKey(date) {
+  return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+}
+
+function getDateLabel(date, options = { weekday: "long", day: "numeric", month: "long" }) {
+  return new Intl.DateTimeFormat("it-IT", options).format(date);
+}
+
+function getSessionsByDate() {
+  const grouped = new Map();
+  for (const session of sessions) {
+    const date = new Date(session.startedAt);
+    if (!Number.isFinite(date.getTime())) {
+      continue;
+    }
+    const key = getDateKey(date);
+    const daySessions = grouped.get(key) ?? [];
+    daySessions.push(session);
+    grouped.set(key, daySessions);
+  }
+  for (const daySessions of grouped.values()) {
+    daySessions.sort(
+      (first, second) => new Date(first.startedAt).getTime() - new Date(second.startedAt).getTime(),
+    );
+  }
+  return grouped;
+}
+
+function getSessionIconId(session) {
+  return isWorkoutIconId(session.planIconId) ? session.planIconId : defaultWorkoutIconId;
+}
+
+function getMonthHeading(date) {
+  return getDateLabel(date, { month: "long", year: "numeric" });
+}
+
+function renderCalendarLegend() {
+  const iconIds = new Set();
+  for (const plan of plans) {
+    iconIds.add(isWorkoutIconId(plan.iconId) ? plan.iconId : defaultWorkoutIconId);
+  }
+  for (const session of sessions) {
+    iconIds.add(getSessionIconId(session));
+  }
+
+  calendarLegend.replaceChildren(
+    ...[...iconIds].map((iconId) => {
+      const item = document.createElement("span");
+      item.className = "calendar-legend-item";
+      item.setAttribute("role", "listitem");
+      item.append(createWorkoutIcon(iconId, "calendar-legend-icon"));
+      const label = document.createElement("span");
+      label.textContent = getWorkoutIconLabel(iconId);
+      item.append(label);
+      return item;
+    }),
+  );
+}
+
+function createSessionMarker(session) {
+  const marker = document.createElement("span");
+  marker.className = "calendar-session-marker";
+  marker.append(createWorkoutIcon(getSessionIconId(session), "calendar-session-icon"));
+  const percent = document.createElement("span");
+  percent.textContent = `${getSessionCompletionPercent(session)}%`;
+  marker.append(percent);
+  return marker;
+}
+
+function renderCalendar() {
+  const groupedSessions = getSessionsByDate();
+  const year = displayedMonth.getFullYear();
+  const month = displayedMonth.getMonth();
+  const numberOfDays = new Date(year, month + 1, 0).getDate();
+  const leadingDays = (new Date(year, month, 1).getDay() + 6) % 7;
+  const cellCount = Math.ceil((leadingDays + numberOfDays) / 7) * 7;
+  const todayKey = getDateKey(new Date());
+  const selectedKey = getDateKey(selectedDate);
+
+  calendarMonthLabel.textContent = getMonthHeading(displayedMonth);
+  calendarMonthLabel.style.textTransform = "capitalize";
+  nextMonthButton.disabled =
+    year > new Date().getFullYear() ||
+    (year === new Date().getFullYear() && month >= new Date().getMonth());
+
+  calendarGrid.replaceChildren(
+    ...Array.from({ length: cellCount }, (_, index) => {
+      const dayNumber = index - leadingDays + 1;
+      if (dayNumber < 1 || dayNumber > numberOfDays) {
+        const emptyCell = document.createElement("span");
+        emptyCell.className = "calendar-day is-empty";
+        emptyCell.setAttribute("aria-hidden", "true");
+        return emptyCell;
+      }
+
+      const date = new Date(year, month, dayNumber);
+      const dateKey = getDateKey(date);
+      const daySessions = groupedSessions.get(dateKey) ?? [];
+      const dayButton = document.createElement("button");
+      dayButton.className = "calendar-day";
+      dayButton.type = "button";
+      dayButton.setAttribute("aria-pressed", String(dateKey === selectedKey));
+      dayButton.classList.toggle("is-today", dateKey === todayKey);
+      if (dateKey === todayKey) {
+        dayButton.setAttribute("aria-current", "date");
+      }
+      dayButton.classList.toggle("has-session", daySessions.length > 0);
+
+      const dayNumberLabel = document.createElement("span");
+      dayNumberLabel.className = "calendar-day-number";
+      dayNumberLabel.textContent = String(dayNumber);
+      dayButton.append(dayNumberLabel);
+
+      if (daySessions.length > 0) {
+        const markers = document.createElement("span");
+        markers.className = "calendar-day-markers";
+        markers.setAttribute("aria-hidden", "true");
+        for (const session of daySessions.slice(0, 2)) {
+          markers.append(createSessionMarker(session));
+        }
+        if (daySessions.length > 2) {
+          const overflow = document.createElement("span");
+          overflow.className = "calendar-session-overflow";
+          overflow.textContent = `+${daySessions.length - 2}`;
+          markers.append(overflow);
+        }
+        dayButton.append(markers);
+      }
+
+      const sessionDescription =
+        daySessions.length === 0
+          ? "nessuna sessione"
+          : daySessions
+              .map(
+                (session) =>
+                  `${session.planName}, ${getSessionCompletionPercent(session)}%`,
+              )
+              .join("; ");
+      dayButton.setAttribute(
+        "aria-label",
+        `${getDateLabel(date)}: ${sessionDescription}`,
+      );
+      dayButton.addEventListener("click", () => {
+        selectedDate = date;
+        renderCalendar();
+        renderSelectedDay();
+      });
+      return dayButton;
+    }),
+  );
+
+  renderCalendarLegend();
+}
+
+function formatDuration(seconds) {
+  const totalMinutes = Math.floor(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours} h ${minutes} min` : `${totalMinutes} min`;
+}
+
+function renderSelectedDay() {
+  const selectedSessions = getSessionsByDate().get(getDateKey(selectedDate)) ?? [];
+  calendarSelectedDate.textContent = getDateLabel(selectedDate);
+  if (selectedSessions.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "calendar-day-empty";
+    empty.textContent = "Nessun allenamento registrato in questo giorno.";
+    calendarDaySessions.replaceChildren(empty);
+    return;
+  }
+
+  calendarDaySessions.replaceChildren(
+    ...selectedSessions.map((session) => {
+      const card = document.createElement("article");
+      card.className = "calendar-session-card";
+      const icon = createWorkoutIcon(getSessionIconId(session), "calendar-session-card-icon");
+      const details = document.createElement("div");
+      details.className = "calendar-session-card-details";
+      const title = document.createElement("h3");
+      title.textContent = session.planName;
+      const time = document.createElement("p");
+      time.textContent = new Intl.DateTimeFormat("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(session.startedAt));
+      details.append(title, time);
+
+      const status = document.createElement("span");
+      status.className = `calendar-session-status${session.status === "completed" ? " is-complete" : ""}`;
+      status.textContent = session.status === "completed" ? "Completata" : "Parziale";
+      const percent = document.createElement("strong");
+      percent.className = "calendar-session-percent";
+      percent.textContent = `${getSessionCompletionPercent(session)}%`;
+      const result = document.createElement("div");
+      result.className = "calendar-session-result";
+      result.append(status, percent);
+
+      card.append(icon, details, result);
+      return card;
+    }),
+  );
+}
+
+function getBodyWeightEntries() {
+  const stored = window.localStorage.getItem(bodyWeightStorageKey);
+  if (stored === null) {
+    return [];
+  }
+
+  const parsed = JSON.parse(stored);
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    parsed.version !== 1 ||
+    !Array.isArray(parsed.entries) ||
+    !parsed.entries.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === "object" &&
+        typeof entry.id === "string" &&
+        typeof entry.measuredAt === "string" &&
+        Number.isFinite(Date.parse(entry.measuredAt)) &&
+        Number.isFinite(entry.weightKg) &&
+        entry.weightKg > 0 &&
+        entry.weightKg <= 500,
+    )
+  ) {
+    throw new Error("I dati del peso corporeo salvati non hanno un formato valido.");
+  }
+  return parsed.entries;
+}
+
+function formatWeight(weightKg) {
+  return `${weightKg.toLocaleString("it-IT", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} kg`;
+}
+
+function renderBodyWeight() {
+  if (bodyWeightReadFailed) {
+    bodyWeightSummary.textContent =
+      "Le misure salvate non sono leggibili. Non verranno sovrascritte con dati vuoti.";
+    bodyWeightSummary.dataset.state = "error";
+    bodyWeightHistory.replaceChildren();
+    bodyWeightAddButton.disabled = true;
+    return;
+  }
+
+  bodyWeightAddButton.disabled = false;
+  bodyWeightSummary.dataset.state = "info";
+  const recentEntries = [...bodyWeightEntries]
+    .sort((first, second) => new Date(second.measuredAt) - new Date(first.measuredAt))
+    .slice(0, 5);
+
+  if (recentEntries.length === 0) {
+    bodyWeightSummary.textContent = "Registra una misura per iniziare a seguire il tuo andamento.";
+    bodyWeightHistory.replaceChildren();
+    return;
+  }
+
+  const latest = recentEntries[0];
+  const summary = document.createElement("div");
+  summary.className = "bodyweight-latest";
+  const currentValue = document.createElement("strong");
+  currentValue.textContent = formatWeight(latest.weightKg);
+  const measuredDate = document.createElement("span");
+  measuredDate.textContent = `Ultima misura · ${getDateLabel(new Date(latest.measuredAt), {
+    day: "numeric",
+    month: "short",
+  })}`;
+  summary.append(currentValue, measuredDate);
+
+  if (recentEntries.length > 1) {
+    const difference = latest.weightKg - recentEntries[1].weightKg;
+    const change = document.createElement("span");
+    change.className = "bodyweight-change";
+    change.textContent =
+      difference === 0
+        ? "Stabile rispetto alla misura precedente"
+        : `${difference > 0 ? "+" : "−"}${Math.abs(difference).toLocaleString("it-IT", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })} kg rispetto alla misura precedente`;
+    summary.append(change);
+  }
+  bodyWeightSummary.replaceChildren(summary);
+
+  bodyWeightHistory.replaceChildren(
+    ...recentEntries.map((entry) => {
+      const item = document.createElement("li");
+      const date = document.createElement("span");
+      date.textContent = getDateLabel(new Date(entry.measuredAt), {
+        day: "numeric",
+        month: "short",
+      });
+      const value = document.createElement("strong");
+      value.textContent = formatWeight(entry.weightKg);
+      item.append(date, value);
+      return item;
+    }),
+  );
+}
+
+function saveBodyWeight(event) {
+  event.preventDefault();
+  const weightKg = Number(bodyWeightInput.value);
+  if (!Number.isFinite(weightKg) || weightKg < 1 || weightKg > 500) {
+    bodyWeightFormStatus.textContent = "Inserisci un peso tra 1 e 500 kg.";
+    bodyWeightFormStatus.dataset.state = "error";
+    bodyWeightInput.focus();
+    return;
+  }
+
+  const entry = {
+    id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+    measuredAt: new Date().toISOString(),
+    weightKg: Math.round(weightKg * 10) / 10,
+  };
+  const nextEntries = [...bodyWeightEntries, entry];
+  try {
+    window.localStorage.setItem(
+      bodyWeightStorageKey,
+      JSON.stringify({ version: 1, entries: nextEntries }),
+    );
+  } catch (error) {
+    console.error("Salvataggio del peso corporeo non riuscito.", error);
+    bodyWeightFormStatus.textContent =
+      "Salvataggio non riuscito. La misura non è stata aggiunta; controlla lo spazio disponibile sul dispositivo.";
+    bodyWeightFormStatus.dataset.state = "error";
+    return;
+  }
+
+  bodyWeightEntries = nextEntries;
+  bodyWeightFormStatus.textContent = "";
+  bodyWeightDialog.close();
+  bodyWeightForm.reset();
+  renderBodyWeight();
+}
+
+function changeMonth(offset) {
+  displayedMonth = new Date(
+    displayedMonth.getFullYear(),
+    displayedMonth.getMonth() + offset,
+    1,
+  );
+  selectedDate = new Date(displayedMonth);
+  renderCalendar();
+  renderSelectedDay();
+}
+
+export function initializeDashboard(options) {
+  getPlans = options.getPlans;
+  getSessions = options.getSessions;
+  plans = getPlans();
+  sessions = getSessions();
+  try {
+    bodyWeightEntries = getBodyWeightEntries();
+  } catch (error) {
+    console.error("Caricamento del peso corporeo non riuscito.", error);
+    bodyWeightReadFailed = true;
+  }
+
+  const monday = new Date(2024, 0, 1);
+  calendarWeekdays.replaceChildren(
+    ...Array.from({ length: 7 }, (_, index) => {
+      const label = document.createElement("span");
+      label.textContent = getDateLabel(new Date(2024, 0, monday.getDate() + index), {
+        weekday: "short",
+      }).replace(/\.$/, "");
+      return label;
+    }),
+  );
+  previousMonthButton.addEventListener("click", () => changeMonth(-1));
+  nextMonthButton.addEventListener("click", () => changeMonth(1));
+  bodyWeightAddButton.addEventListener("click", () => {
+    bodyWeightFormStatus.textContent = "";
+    bodyWeightDialog.showModal();
+    bodyWeightInput.focus();
+  });
+  document.querySelector("#bodyweight-close").addEventListener("click", () => bodyWeightDialog.close());
+  document.querySelector("#bodyweight-cancel").addEventListener("click", () => bodyWeightDialog.close());
+  bodyWeightDialog.addEventListener("click", (event) => {
+    if (event.target === bodyWeightDialog) {
+      bodyWeightDialog.close();
+    }
+  });
+  bodyWeightForm.addEventListener("submit", saveBodyWeight);
+
+  const refresh = () => {
+    plans = getPlans();
+    sessions = getSessions();
+    planPrompt.hidden = plans.length > 0;
+    renderCalendar();
+    renderSelectedDay();
+    renderBodyWeight();
+  };
+  refresh();
+
+  return { refresh };
+}

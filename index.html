@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111411">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="FitTrack">
+    <meta name="description" content="Il tuo diario personale di allenamento.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+    <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+    <title>Oggi — FitTrack</title>
+    <link rel="stylesheet" href="./styles.css?v=2">
+    <script type="module" src="./app.js?v=16"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#oggi" data-screen-target="today" aria-label="FitTrack, vai a Oggi">
+          <img src="./assets/mark.svg" alt="" width="34" height="34">
+          <span>FIT<span class="brand-accent">TRACK</span></span>
+        </a>
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="offline-status" role="status" aria-live="polite">Avvio app</span>
+        </div>
+        <button class="active-workout-link" id="resume-active-workout" type="button" hidden>
+          Riprendi allenamento
+        </button>
+      </header>
+
+      <main>
+        <section class="screen" id="screen-today" aria-labelledby="today-title">
+          <p class="eyebrow">IL TUO PERCORSO</p>
+          <h1 class="page-title" id="today-title">Calendario</h1>
+          <p class="intro">Riconosci le tue schede dal simbolo e tieni d’occhio ogni sessione.</p>
+          <article class="dashboard-plan-prompt" id="dashboard-plan-prompt" hidden>
+            <p>Le icone ti aiuteranno a distinguere i tuoi allenamenti. Crea la prima scheda per iniziare.</p>
+            <button class="primary-button" type="button" data-screen-target="plans">Vai alle schede</button>
+          </article>
+
+          <section class="dashboard-calendar" aria-labelledby="calendar-month-label">
+            <div class="calendar-month-navigation">
+              <button class="calendar-month-button" id="calendar-previous-month" type="button" aria-label="Mese precedente">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <h2 id="calendar-month-label"></h2>
+              <button class="calendar-month-button" id="calendar-next-month" type="button" aria-label="Mese successivo">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="calendar-weekdays" id="calendar-weekdays" aria-hidden="true"></div>
+            <div class="calendar-grid" id="calendar-grid" role="group" aria-label="Giorni del mese"></div>
+            <div class="calendar-legend" id="calendar-legend" role="list" aria-label="Legenda delle schede"></div>
+          </section>
+
+          <section class="calendar-day-panel" id="calendar-day-panel" aria-live="polite">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">GIORNO SELEZIONATO</p>
+                <h2 id="calendar-selected-date"></h2>
+              </div>
+            </div>
+            <div class="calendar-day-sessions" id="calendar-day-sessions"></div>
+          </section>
+
+          <section class="bodyweight-card" aria-labelledby="bodyweight-title">
+            <div class="bodyweight-heading">
+              <div>
+                <p class="eyebrow">IL TUO ANDAMENTO</p>
+                <h2 id="bodyweight-title">Peso corporeo</h2>
+              </div>
+              <button class="secondary-button bodyweight-add-button" id="bodyweight-add" type="button">Registra peso</button>
+            </div>
+            <div class="bodyweight-summary" id="bodyweight-summary"></div>
+            <ol class="bodyweight-history" id="bodyweight-history"></ol>
+          </section>
+        </section>
+
+        <section class="screen" id="screen-plans" aria-labelledby="plans-title" hidden>
+          <p class="eyebrow">IL TUO PROGRAMMA</p>
+          <h1 class="page-title" id="plans-title">Le tue schede</h1>
+          <p class="intro">Organizza i tuoi allenamenti in routine libere: Giorno A, Push/Pull, Full Body o come preferisci.</p>
+          <div class="plans-toolbar">
+            <p class="plan-hint">Ogni scheda può contenere esercizi, serie, ripetizioni e recuperi personalizzati.</p>
+            <button class="primary-button" id="create-plan-button" type="button" data-open-plan-editor>
+              Nuova scheda
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+          <p class="plan-storage-error" id="plan-storage-error" role="status" aria-live="polite" hidden></p>
+          <article class="empty-state" id="plans-empty">
+            <span class="empty-icon large" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M7 4.75h10A2.25 2.25 0 0 1 19.25 7v13L12 16l-7.25 4V7A2.25 2.25 0 0 1 7 4.75Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M8.5 9h7m-7 3h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h2>La tua prima scheda inizia qui</h2>
+            <p>Scegli un nome e aggiungi gli esercizi del tuo allenamento. Potrai cambiare ordine e obiettivi in qualsiasi momento.</p>
+            <div class="empty-state-actions">
+              <button class="primary-button" type="button" data-open-plan-editor>Crea la prima scheda</button>
+              <button class="secondary-button" type="button" data-screen-target="catalog">
+              Esplora gli esercizi
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              </button>
+            </div>
+          </article>
+          <div class="plan-list" id="plans-list" hidden></div>
+        </section>
+
+        <section class="screen" id="screen-catalog" aria-labelledby="catalog-title" hidden>
+          <p class="eyebrow">ALLENATI CON QUELLO CHE HAI</p>
+          <h1 class="page-title" id="catalog-title">Esercizi</h1>
+          <p class="intro">Esercizi selezionati per la tua attrezzatura, con istruzioni e schemi del movimento.</p>
+
+          <aside class="inventory-note" aria-label="Attrezzatura considerata nel catalogo">
+            <p class="eyebrow">LA TUA ATTREZZATURA</p>
+            <p><strong>Bilanciere 10 kg</strong> e fino a 120 kg di dischi complessivi; <strong>manubri da 2 kg</strong>; panca piana e inclinabile a 30°/45°; sbarra, tappetino e tapis roulant.</p>
+            <p class="inventory-caution">Non ho incluso esercizi che richiedono rack, parallele, cavi o macchine, non indicati nell'inventario.</p>
+          </aside>
+
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
+              <path d="m15.5 15.5 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <input id="exercise-search" type="search" placeholder="Cerca un esercizio o un muscolo" autocomplete="off">
+          </label>
+
+          <div class="filter-scroller">
+            <div class="filter-list" id="exercise-filters" role="group" aria-label="Filtra per gruppo muscolare"></div>
+          </div>
+          <p class="result-count" id="exercise-result-count" role="status" aria-live="polite"></p>
+          <div class="exercise-grid" id="exercise-grid"></div>
+          <p class="no-results" id="exercise-no-results" hidden>Nessun esercizio trovato. Prova un altro nome o gruppo muscolare.</p>
+          <p class="catalog-credit">Illustrazioni di esercizi: <a href="https://repdb.co" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a></p>
+        </section>
+
+        <section class="screen" id="screen-history" aria-labelledby="history-title" hidden>
+          <p class="eyebrow">IL TUO PERCORSO</p>
+          <h1 class="page-title" id="history-title">Storico</h1>
+          <p class="intro">Le sessioni completate, raccolte in un unico posto.</p>
+          <p class="history-message" id="history-message" role="status" aria-live="polite" hidden></p>
+          <article class="empty-state" id="history-empty">
+            <span class="empty-icon large" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4.5 7.5h15v12h-15zM8 4.5v6m8-6v6M4.5 11h15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <h2>Il tuo storico comincia con la prima sessione</h2>
+            <p>Quando salverai un allenamento, potrai ritrovarlo qui.</p>
+          </article>
+          <div class="session-history-list" id="session-history-list" hidden></div>
+        </section>
+
+        <section class="screen" id="screen-workout" aria-labelledby="workout-title" hidden>
+          <p class="eyebrow">ALLENAMENTO IN CORSO</p>
+          <div class="workout-heading">
+            <div>
+              <h1 class="page-title" id="workout-title">Allenamento</h1>
+              <p class="workout-started-at" id="workout-started-at"></p>
+            </div>
+            <div class="workout-elapsed" aria-label="Tempo di allenamento">
+              <span>Tempo</span>
+              <strong id="workout-elapsed-time">00:00</strong>
+            </div>
+          </div>
+          <div class="workout-session-actions">
+            <button class="secondary-button" id="workout-pause" type="button">Pausa</button>
+            <button class="secondary-button workout-finish" id="workout-finish" type="button">Termina allenamento</button>
+          </div>
+          <p class="workout-message" id="workout-message" role="status" aria-live="polite"></p>
+
+          <section class="workout-exercise-nav" aria-labelledby="workout-exercises-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">LA TUA SCHEDA</p>
+                <h2 id="workout-exercises-title">Esercizi</h2>
+              </div>
+              <span class="workout-progress" id="workout-overall-progress"></span>
+            </div>
+            <div class="workout-exercise-list" id="workout-exercise-list"></div>
+          </section>
+
+          <article class="workout-focus-card">
+            <div class="workout-exercise-image" id="workout-exercise-image"></div>
+            <div class="workout-focus-content">
+              <p class="eyebrow" id="workout-exercise-group"></p>
+              <h2 id="workout-exercise-name"></h2>
+              <p class="workout-targets" id="workout-exercise-targets"></p>
+              <p class="workout-previous-session" id="workout-previous-session" hidden></p>
+            </div>
+          </article>
+
+          <section class="workout-sets-section" aria-labelledby="workout-sets-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">REGISTRA I RISULTATI</p>
+                <h2 id="workout-sets-title">Serie</h2>
+              </div>
+            </div>
+            <div class="workout-set-list" id="workout-set-list"></div>
+          </section>
+
+          <section class="workout-rest-panel" id="workout-rest-panel" aria-live="polite" hidden>
+            <div>
+              <p class="eyebrow">RECUPERO</p>
+              <strong id="workout-rest-countdown">00:00</strong>
+            </div>
+            <button class="secondary-button" id="workout-skip-rest" type="button">Salta recupero</button>
+          </section>
+
+          <button class="secondary-button workout-next-exercise" id="workout-next-exercise" type="button">
+            Prossimo esercizio
+          </button>
+        </section>
+
+        <dialog class="exercise-dialog" id="exercise-dialog" aria-labelledby="exercise-detail-title">
+          <div class="dialog-header">
+            <span class="eyebrow" id="exercise-detail-group"></span>
+            <button class="dialog-close" type="button" aria-label="Chiudi dettagli esercizio">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="exercise-detail-art" id="exercise-detail-art"></div>
+          <h2 id="exercise-detail-title"></h2>
+          <p class="detail-muscles" id="exercise-detail-muscles"></p>
+          <section class="detail-section">
+            <h3>Attrezzatura</h3>
+            <ul id="exercise-detail-equipment"></ul>
+          </section>
+          <section class="detail-section">
+            <h3>Esecuzione e tecnica</h3>
+            <p id="exercise-detail-description"></p>
+            <ol id="exercise-detail-technique"></ol>
+          </section>
+          <section class="detail-section">
+            <h3>Errori comuni da evitare</h3>
+            <ul id="exercise-detail-errors"></ul>
+          </section>
+        </dialog>
+
+        <dialog class="exercise-dialog plan-dialog" id="plan-editor-dialog" aria-labelledby="plan-editor-title">
+          <form id="plan-editor-form" novalidate>
+            <div class="dialog-header">
+              <div>
+                <p class="eyebrow">LA TUA ROUTINE</p>
+                <h2 id="plan-editor-title">Nuova scheda</h2>
+              </div>
+              <button class="dialog-close" id="close-plan-editor" type="button" aria-label="Chiudi editor scheda">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <label class="plan-form-field">
+              <span>Nome della scheda</span>
+              <input id="plan-name" name="name" type="text" maxlength="60" placeholder="Es. Giorno A — Schiena e braccia" autocomplete="off">
+            </label>
+            <label class="plan-form-field">
+              <span>Descrizione <small>(facoltativa)</small></span>
+              <textarea id="plan-description" name="description" rows="3" maxlength="240" placeholder="Obiettivo o note per questa routine"></textarea>
+            </label>
+            <fieldset class="plan-icon-fieldset">
+              <legend id="plan-icon-title">Icona della scheda</legend>
+              <p>Scegli un simbolo breve per riconoscere questa scheda nel calendario.</p>
+              <div class="plan-icon-options" id="plan-icon-options" role="radiogroup" aria-labelledby="plan-icon-title"></div>
+            </fieldset>
+            <section class="plan-editor-section" aria-labelledby="plan-exercises-title">
+              <div class="plan-section-heading">
+                <div>
+                  <h3 id="plan-exercises-title">Esercizi</h3>
+                  <p>Scegli più esercizi dal catalogo, poi imposta serie, ripetizioni, carico e recupero. Il carico dei manubri è per manubrio; quello del bilanciere è totale.</p>
+                </div>
+              </div>
+              <div class="plan-exercise-picker">
+                <p class="plan-picker-help">Gli esercizi già inseriti nella scheda non si possono aggiungere di nuovo.</p>
+                <button class="primary-button" id="open-exercise-picker" type="button">
+                  <span aria-hidden="true">+</span>
+                  Scegli esercizi
+                </button>
+              </div>
+              <p class="plan-form-status" id="plan-form-status" role="status" aria-live="polite"></p>
+              <div class="plan-exercise-editor-list" id="plan-exercise-editor-list"></div>
+            </section>
+            <div class="plan-editor-actions">
+              <button class="secondary-button" id="cancel-plan-editor" type="button">Annulla</button>
+              <button class="primary-button" type="submit">Salva scheda</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog class="exercise-dialog bodyweight-dialog" id="bodyweight-dialog" aria-labelledby="bodyweight-dialog-title">
+          <form id="bodyweight-form" novalidate>
+            <div class="dialog-header">
+              <div>
+                <p class="eyebrow">PESO CORPOREO</p>
+                <h2 id="bodyweight-dialog-title">Registra una misura</h2>
+              </div>
+              <button class="dialog-close" id="bodyweight-close" type="button" aria-label="Chiudi registrazione peso">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <label class="plan-form-field">
+              <span>Peso in kg</span>
+              <input id="bodyweight-value" name="weight" type="number" inputmode="decimal" min="1" max="500" step="0.1" required>
+            </label>
+            <p class="bodyweight-form-status" id="bodyweight-form-status" role="status" aria-live="polite"></p>
+            <div class="plan-editor-actions">
+              <button class="secondary-button" id="bodyweight-cancel" type="button">Annulla</button>
+              <button class="primary-button" type="submit">Salva misura</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog class="exercise-picker-dialog" id="exercise-picker-dialog" aria-labelledby="exercise-picker-title">
+          <div class="exercise-picker-drag-zone" id="exercise-picker-drag-zone" aria-hidden="true">
+            <span></span>
+          </div>
+          <div class="exercise-picker-header">
+            <div>
+              <p class="eyebrow">CATALOGO ESERCIZI</p>
+              <h2 id="exercise-picker-title">Scegli gli esercizi</h2>
+            </div>
+            <button class="dialog-close" id="close-exercise-picker" type="button" aria-label="Chiudi selezione esercizi">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <label class="exercise-picker-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input id="exercise-picker-search" type="search" placeholder="Cerca un esercizio" autocomplete="off">
+          </label>
+          <div class="exercise-picker-list" id="exercise-picker-list"></div>
+          <div class="exercise-picker-footer">
+            <p id="exercise-picker-count" role="status" aria-live="polite">Nessun esercizio selezionato</p>
+            <button class="primary-button" id="confirm-add-exercises" type="button" disabled>Aggiungi</button>
+          </div>
+        </dialog>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navigazione principale">
+      <button class="nav-item" type="button" data-screen-target="today" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m3.75 10 8.25-6.5L20.25 10v9.25a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        </svg>
+        <span>Oggi</span>
+      </button>
+      <button class="nav-item" type="button" data-screen-target="plans">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6.75 4.75h10.5A1.75 1.75 0 0 1 19 6.5v13l-7-3.5-7 3.5v-13a1.75 1.75 0 0 1 1.75-1.75Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M9 8.5h6m-6 3h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <span>Schede</span>
+      </button>
+      <button class="nav-item" type="button" data-screen-target="catalog">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3.75 9.5h16.5v5h-16.5zM2 11v2m20-2v2M6.5 7v10m11-10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Esercizi</span>
+      </button>
+      <button class="nav-item" type="button" data-screen-target="history">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 7.5h15v12h-15zM8 4.5v6m8-6v6M4.5 11h15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Storico</span>
+      </button>
+    </nav>
+  </body>
+</html>
