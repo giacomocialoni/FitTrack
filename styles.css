@@ -27,6 +27,19 @@
   --accent-rgb: 255 130 145;
 }
 
+:root[data-high-contrast="true"] {
+  --border: #687365;
+  --muted: #c4cdc0;
+}
+
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -184,7 +197,10 @@ button {
 .dashboard-plan-prompt,
 .dashboard-calendar,
 .calendar-day-panel,
-.bodyweight-card {
+.bodyweight-card,
+.recovery-card,
+.insight-panel,
+.progress-stat-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: linear-gradient(145deg, #1d221d, #181c18);
@@ -271,6 +287,7 @@ button {
 }
 
 .calendar-day {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 63px;
@@ -297,6 +314,16 @@ button {
 .calendar-day.is-today .calendar-day-number {
   color: var(--lime);
   font-weight: 850;
+}
+
+.calendar-day.is-rest-day::after {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--lime);
+  content: "";
 }
 
 .calendar-day-number {
@@ -443,6 +470,263 @@ button {
 .bodyweight-card {
   margin-top: 14px;
   padding: 17px;
+}
+
+.recovery-card,
+.insight-panel {
+  margin-top: 14px;
+  padding: 17px;
+}
+
+.recovery-card .section-heading,
+.insight-panel .section-heading {
+  margin-bottom: 10px;
+}
+
+.recovery-card .section-heading h2,
+.insight-panel .section-heading h2 {
+  font-size: 19px;
+}
+
+.recovery-intro,
+.recovery-summary,
+.progress-disclaimer {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.recovery-form-grid,
+.progress-chart-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 15px;
+}
+
+.recovery-form-grid > :first-child {
+  grid-column: 1 / -1;
+}
+
+.recovery-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 13px;
+  margin-top: 13px;
+}
+
+.recovery-form-actions .primary-button {
+  min-height: 42px;
+}
+
+.recovery-form-status,
+.settings-inline-status {
+  min-height: 17px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.recovery-form-status[data-state="error"] {
+  color: #ffc0b2;
+}
+
+.recovery-form-status[data-state="success"],
+.settings-inline-status[data-state="success"] {
+  color: var(--lime);
+}
+
+.recovery-summary {
+  margin-top: 12px;
+}
+
+.recovery-history {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recovery-history:empty {
+  display: none;
+}
+
+.recovery-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.recovery-history strong {
+  color: var(--text);
+  font-size: 10px;
+}
+
+.progress-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 19px 0 14px;
+}
+
+.progress-stat-card {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 13px 10px;
+  border-radius: 16px;
+}
+
+.progress-stat-card > span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.progress-stat-card strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: clamp(17px, 5vw, 23px);
+  letter-spacing: -0.035em;
+}
+
+.progress-stat-card small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.insight-empty {
+  margin: 0;
+  padding: 14px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.insight-empty[hidden] {
+  display: none;
+}
+
+.muscle-volume-list,
+.personal-record-list {
+  display: grid;
+  gap: 12px;
+}
+
+.muscle-volume-item {
+  display: grid;
+  gap: 6px;
+}
+
+.muscle-volume-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.muscle-volume-label strong {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 10px;
+}
+
+.muscle-volume-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-raised);
+}
+
+.muscle-volume-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+
+.progress-chart-controls {
+  margin-top: 11px;
+}
+
+.progress-chart-controls .plan-form-field {
+  gap: 6px;
+}
+
+.exercise-progress-chart {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.exercise-progress-chart[hidden] {
+  display: none;
+}
+
+.progress-chart-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.progress-chart-axis-label,
+.progress-chart-date {
+  fill: var(--muted);
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.progress-chart-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.progress-chart-point {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.exercise-progress-record {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.personal-record-card {
+  display: grid;
+  gap: 5px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+
+.personal-record-card h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.personal-record-card p,
+.personal-record-card > span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.progress-disclaimer {
+  margin: 16px 3px 0;
+  font-size: 10px;
 }
 
 .bodyweight-heading {
@@ -895,6 +1179,121 @@ button {
   border-top: 1px solid var(--border);
 }
 
+.settings-options {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 15px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.settings-options legend {
+  padding: 15px 0 0;
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.settings-options > p,
+.rest-day-settings > p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-toggle-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.settings-toggle {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.settings-toggle > span {
+  display: grid;
+  gap: 3px;
+}
+
+.settings-toggle strong {
+  font-size: 12px;
+}
+
+.settings-toggle small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.settings-toggle input {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  accent-color: var(--lime);
+}
+
+.rest-day-settings {
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.rest-day-settings h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.rest-day-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.rest-day-option {
+  display: grid;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.rest-day-option:has(input:checked) {
+  border-color: rgb(var(--accent-rgb) / 65%);
+  background: rgb(var(--accent-rgb) / 10%);
+  color: var(--lime);
+}
+
+.rest-day-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.rest-day-option:has(input:focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.settings-options .settings-inline-status {
+  margin-top: 8px;
+}
+
 .theme-options legend {
   padding: 15px 0 0;
   font-size: 14px;
@@ -1318,6 +1717,36 @@ button {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
+}
+
+.plan-progression-suggestion {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  margin-top: 13px;
+  padding: 12px;
+  border: 1px solid rgb(var(--accent-rgb) / 28%);
+  border-radius: 15px;
+  background: rgb(var(--accent-rgb) / 6%);
+}
+
+.plan-progression-suggestion .eyebrow {
+  margin: 0;
+  font-size: 9px;
+}
+
+.plan-progression-suggestion p:not(.eyebrow) {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.plan-progression-suggestion button {
+  min-height: 38px;
+  margin-top: 2px;
+  padding: 0 11px;
+  font-size: 11px;
 }
 
 .workout-previous-session:not([hidden]) {
@@ -2689,7 +3118,9 @@ button {
 
 .nav-item {
   display: flex;
-  width: min(25%, 150px);
+  flex: 1 1 0;
+  max-width: 150px;
+  min-width: 0;
   min-height: 56px;
   flex-direction: column;
   align-items: center;
@@ -2704,6 +3135,22 @@ button {
   font-size: 10px;
   font-weight: 650;
   transition: color 150ms ease, background-color 150ms ease;
+}
+
+@media (max-width: 360px) {
+  .app-shell {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .nav-item {
+    font-size: 9px;
+  }
+
+  .recovery-card,
+  .insight-panel {
+    padding: 14px;
+  }
 }
 
 .nav-item svg {

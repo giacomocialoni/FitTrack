@@ -1,10 +1,12 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
 import { initializeDashboard } from "./dashboard.js?v=5";
-import { initializePlanManager } from "./plan-manager.js?v=11";
+import { initializePlanManager } from "./plan-manager.js?v=12";
 import { initializeWorkoutSession } from "./workout-session.js?v=8";
-import { initializeDataTransfer } from "./data-transfer.js?v=2";
+import { initializeDataTransfer } from "./data-transfer.js?v=5";
+import { initializeProgress } from "./progress.js?v=2";
+import { initializeRecovery } from "./recovery.js?v=1";
 
-const screens = new Set(["today", "plans", "catalog", "history", "workout"]);
+const screens = new Set(["today", "progress", "plans", "catalog", "history", "workout"]);
 const screenElements = document.querySelectorAll(".screen");
 const navigationButtons = document.querySelectorAll("[data-screen-target]");
 const exerciseGrid = document.querySelector("#exercise-grid");
@@ -18,6 +20,9 @@ const settingsButton = document.querySelector("#settings-button");
 const settingsCloseButton = document.querySelector("#settings-close");
 const resumeWorkoutButton = document.querySelector("#resume-active-workout");
 const themeStorageKey = "fittrack.accentTheme";
+const highContrastStorageKey = "fittrack.highContrast";
+const reduceMotionStorageKey = "fittrack.reduceMotion";
+const restDaysStorageKey = "fittrack.restDays";
 const themes = new Set(["lime", "blue", "red"]);
 const svgNamespace = "http://www.w3.org/2000/svg";
 let activeMuscleGroup = "Tutti";
@@ -25,8 +30,12 @@ let currentScreen = "today";
 let hasActiveWorkout = false;
 let workoutManager = null;
 let dashboardManager = null;
+let progressManager = null;
+let planManager = null;
+let restDays = [];
 const titles = {
   today: "Oggi",
+  progress: "Progressi",
   plans: "Schede",
   catalog: "Esercizi",
   history: "Storico",
@@ -233,16 +242,136 @@ exerciseSearch.addEventListener("input", renderExerciseList);
 workoutManager = initializeWorkoutSession(exercises, {
   openWorkoutScreen: () => showScreen("workout"),
   onActiveSessionChange: updateActiveWorkoutLink,
-  onHistoryChange: () => dashboardManager?.refresh(),
+  onHistoryChange: () => {
+    dashboardManager?.refresh();
+    progressManager?.refresh();
+    planManager?.refresh();
+  },
 });
-const planManager = initializePlanManager(exercises, {
+planManager = initializePlanManager(exercises, {
   onStartWorkout: workoutManager.start,
   onPlansChange: () => dashboardManager?.refresh(),
+  getSessions: workoutManager.getHistory,
 });
 dashboardManager = initializeDashboard({
   getPlans: planManager.getPlans,
   getSessions: workoutManager.getHistory,
+  getRestDays: () => restDays,
 });
+progressManager = initializeProgress(exercises, workoutManager.getHistory);
+initializeRecovery();
+
+const restDayOptions = document.querySelector("#rest-day-options");
+const restDayStatus = document.querySelector("#rest-day-status");
+const accessibilityStatus = document.querySelector("#accessibility-status");
+const restDayNames = [
+  { value: 1, label: "Lun" },
+  { value: 2, label: "Mar" },
+  { value: 3, label: "Mer" },
+  { value: 4, label: "Gio" },
+  { value: 5, label: "Ven" },
+  { value: 6, label: "Sab" },
+  { value: 0, label: "Dom" },
+];
+try {
+  const savedRestDays = window.localStorage.getItem(restDaysStorageKey);
+  if (savedRestDays !== null) {
+    const parsedRestDays = JSON.parse(savedRestDays);
+    if (
+      parsedRestDays?.version !== 1 ||
+      !Array.isArray(parsedRestDays.days) ||
+      !parsedRestDays.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) ||
+      new Set(parsedRestDays.days).size !== parsedRestDays.days.length
+    ) {
+      throw new Error("I giorni di riposo salvati non hanno un formato valido.");
+    }
+    restDays = parsedRestDays.days;
+  }
+} catch (error) {
+  console.error("Lettura dei giorni di riposo non riuscita.", error);
+  restDayStatus.textContent = "Le preferenze salvate non sono leggibili; cambiale per sostituirle.";
+  restDayStatus.dataset.state = "error";
+}
+dashboardManager.refresh();
+
+for (const day of restDayNames) {
+  const label = document.createElement("label");
+  label.className = "rest-day-option";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = String(day.value);
+  input.checked = restDays.includes(day.value);
+  input.addEventListener("change", () => {
+    const nextRestDays = [...restDayOptions.querySelectorAll("input:checked")]
+      .map((checkedInput) => Number(checkedInput.value))
+      .sort((first, second) => first - second);
+    try {
+      window.localStorage.setItem(
+        restDaysStorageKey,
+        JSON.stringify({ version: 1, days: nextRestDays }),
+      );
+      restDays = nextRestDays;
+      restDayStatus.textContent = "Giorni di riposo aggiornati.";
+      restDayStatus.dataset.state = "success";
+      dashboardManager.refresh();
+    } catch (error) {
+      console.error("Salvataggio dei giorni di riposo non riuscito.", error);
+      restDayStatus.textContent = "La modifica non è stata salvata; il calendario non è cambiato.";
+      restDayStatus.dataset.state = "error";
+      input.checked = !input.checked;
+    }
+  });
+  const text = document.createElement("span");
+  text.textContent = day.label;
+  label.append(input, text);
+  restDayOptions.append(label);
+}
+
+function setupAccessibilityPreference(storageKey, input, attribute, label) {
+  const savedValue = (() => {
+    try {
+      const value = window.localStorage.getItem(storageKey);
+      if (value !== null && value !== "true" && value !== "false") {
+        throw new Error("La preferenza salvata non ha un formato valido.");
+      }
+      return value === "true";
+    } catch (error) {
+      console.error(`Lettura dell’opzione ${label} non riuscita.`, error);
+      accessibilityStatus.textContent =
+        "Una preferenza non è leggibile; le modifiche successive possono sostituirla.";
+      accessibilityStatus.dataset.state = "error";
+      return false;
+    }
+  })();
+  input.checked = savedValue;
+  document.documentElement.dataset[attribute] = String(savedValue);
+  input.addEventListener("change", () => {
+    const previousValue = input.checked;
+    document.documentElement.dataset[attribute] = String(previousValue);
+    try {
+      window.localStorage.setItem(storageKey, String(previousValue));
+      accessibilityStatus.textContent = "Preferenze di accessibilità aggiornate.";
+      accessibilityStatus.dataset.state = "success";
+    } catch (error) {
+      console.error(`Salvataggio dell’opzione ${label} non riuscito.`, error);
+      accessibilityStatus.textContent = "L’opzione è attiva solo per questa visita; non è stata salvata.";
+      accessibilityStatus.dataset.state = "error";
+    }
+  });
+}
+
+setupAccessibilityPreference(
+  highContrastStorageKey,
+  document.querySelector("#high-contrast-toggle"),
+  "highContrast",
+  "contrasto elevato",
+);
+setupAccessibilityPreference(
+  reduceMotionStorageKey,
+  document.querySelector("#reduce-motion-toggle"),
+  "reduceMotion",
+  "riduzione animazioni",
+);
 document.querySelector(".dialog-close").addEventListener("click", () => exerciseDialog.close());
 exerciseDialog.addEventListener("click", (event) => {
   if (event.target === exerciseDialog) {

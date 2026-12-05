@@ -30,6 +30,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
 let getPlans = () => [];
 let getSessions = () => [];
+let getRestDays = () => [];
 let plans = [];
 let sessions = [];
 let bodyWeightEntries = [];
@@ -117,6 +118,7 @@ function createSessionMarker(session) {
 
 function renderCalendar() {
   const groupedSessions = getSessionsByDate();
+  const restDays = new Set(getRestDays());
   const year = displayedMonth.getFullYear();
   const month = displayedMonth.getMonth();
   const numberOfDays = new Date(year, month + 1, 0).getDate();
@@ -144,6 +146,7 @@ function renderCalendar() {
       const date = new Date(year, month, dayNumber);
       const dateKey = getDateKey(date);
       const daySessions = groupedSessions.get(dateKey) ?? [];
+      const isRestDay = restDays.has(date.getDay());
       const dayButton = document.createElement("button");
       dayButton.className = "calendar-day";
       dayButton.type = "button";
@@ -153,6 +156,7 @@ function renderCalendar() {
         dayButton.setAttribute("aria-current", "date");
       }
       dayButton.classList.toggle("has-session", daySessions.length > 0);
+      dayButton.classList.toggle("is-rest-day", isRestDay);
 
       const dayNumberLabel = document.createElement("span");
       dayNumberLabel.className = "calendar-day-number";
@@ -186,7 +190,7 @@ function renderCalendar() {
               .join("; ");
       dayButton.setAttribute(
         "aria-label",
-        `${getDateLabel(date)}: ${sessionDescription}`,
+        `${getDateLabel(date)}: ${sessionDescription}${isRestDay ? "; giorno di riposo programmato" : ""}`,
       );
       dayButton.addEventListener("click", () => {
         selectedDate = date;
@@ -566,6 +570,7 @@ function changeMonth(offset) {
 export function initializeDashboard(options) {
   getPlans = options.getPlans;
   getSessions = options.getSessions;
+  getRestDays = options.getRestDays ?? (() => []);
   plans = getPlans();
   sessions = getSessions();
   try {

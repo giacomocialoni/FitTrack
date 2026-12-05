@@ -11,8 +11,8 @@
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
     <title>Oggi — FitTrack</title>
-    <link rel="stylesheet" href="./styles.css?v=4">
-    <script type="module" src="./app.js?v=18"></script>
+    <link rel="stylesheet" href="./styles.css?v=8">
+    <script type="module" src="./app.js?v=24"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -73,6 +73,50 @@
             <div class="calendar-day-sessions" id="calendar-day-sessions"></div>
           </section>
 
+          <section class="recovery-card" aria-labelledby="recovery-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">ASCOLTA IL TUO CORPO</p>
+                <h2 id="recovery-title">Check-in recupero</h2>
+              </div>
+            </div>
+            <p class="recovery-intro">Segna sonno, energia e indolenzimento. Le risposte restano private su questo dispositivo.</p>
+            <form id="recovery-form" novalidate>
+              <div class="recovery-form-grid">
+                <label class="plan-form-field">
+                  <span>Sonno <small>(ore)</small></span>
+                  <input id="recovery-sleep" name="sleepHours" type="number" inputmode="decimal" min="0" max="16" step="0.5" required>
+                </label>
+                <label class="plan-form-field">
+                  <span>Energia</span>
+                  <select id="recovery-energy" name="energy" required>
+                    <option value="1">Molto bassa</option>
+                    <option value="2">Bassa</option>
+                    <option value="3" selected>Normale</option>
+                    <option value="4">Buona</option>
+                    <option value="5">Ottima</option>
+                  </select>
+                </label>
+                <label class="plan-form-field">
+                  <span>Indolenzimento</span>
+                  <select id="recovery-soreness" name="soreness" required>
+                    <option value="1">Minimo</option>
+                    <option value="2">Leggero</option>
+                    <option value="3" selected>Moderato</option>
+                    <option value="4">Alto</option>
+                    <option value="5">Molto alto</option>
+                  </select>
+                </label>
+              </div>
+              <div class="recovery-form-actions">
+                <button class="primary-button" id="recovery-submit" type="submit">Salva check-in</button>
+                <p class="recovery-form-status" id="recovery-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+            <p class="recovery-summary" id="recovery-summary"></p>
+            <ol class="recovery-history" id="recovery-history" aria-label="Check-in recenti"></ol>
+          </section>
+
           <section class="bodyweight-card" aria-labelledby="bodyweight-title">
             <div class="bodyweight-heading">
               <div>
@@ -94,6 +138,78 @@
             <svg class="bodyweight-chart" id="bodyweight-chart" viewBox="0 0 360 224" role="img" hidden></svg>
             <ol class="bodyweight-history" id="bodyweight-history"></ol>
           </section>
+        </section>
+
+        <section class="screen" id="screen-progress" aria-labelledby="progress-title" hidden>
+          <p class="eyebrow">DATI, NON IMPRESSIONI</p>
+          <h1 class="page-title" id="progress-title">Progressi</h1>
+          <p class="intro">Un riepilogo del lavoro svolto e dei carichi registrati.</p>
+
+          <section class="progress-stat-grid" aria-label="Riepilogo di questa settimana">
+            <article class="progress-stat-card">
+              <span>Sessioni</span>
+              <strong id="progress-week-sessions">0</strong>
+              <small>questa settimana</small>
+            </article>
+            <article class="progress-stat-card">
+              <span>Serie completate</span>
+              <strong id="progress-week-sets">0</strong>
+              <small>questa settimana</small>
+            </article>
+            <article class="progress-stat-card">
+              <span>Volume esterno</span>
+              <strong id="progress-week-volume">0 kg</strong>
+              <small>kg × ripetizioni</small>
+            </article>
+          </section>
+
+          <section class="insight-panel" aria-labelledby="muscle-volume-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">SETTIMANA IN CORSO</p>
+                <h2 id="muscle-volume-title">Serie per gruppo muscolare</h2>
+              </div>
+            </div>
+            <p class="insight-empty" id="muscle-volume-empty">Completa un allenamento per iniziare a vedere il volume.</p>
+            <div class="muscle-volume-list" id="muscle-volume-list"></div>
+          </section>
+
+          <section class="insight-panel exercise-progress-panel" aria-labelledby="exercise-progress-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">ANDAMENTO NEL TEMPO</p>
+                <h2 id="exercise-progress-title">Progressi per esercizio</h2>
+              </div>
+            </div>
+            <div class="progress-chart-controls">
+              <label class="plan-form-field">
+                <span>Esercizio</span>
+                <select id="progress-exercise-select"></select>
+              </label>
+              <label class="plan-form-field">
+                <span>Misura</span>
+                <select id="progress-metric-select">
+                  <option value="weight">Carico (kg)</option>
+                  <option value="reps">Ripetizioni</option>
+                </select>
+              </label>
+            </div>
+            <p class="insight-empty" id="exercise-progress-empty">I grafici appariranno dopo aver registrato delle serie.</p>
+            <svg class="exercise-progress-chart" id="exercise-progress-chart" viewBox="0 0 360 224" role="img" hidden></svg>
+            <p class="exercise-progress-record" id="exercise-progress-record"></p>
+          </section>
+
+          <section class="insight-panel" aria-labelledby="personal-records-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">I TUOI RISULTATI</p>
+                <h2 id="personal-records-title">Record personali</h2>
+              </div>
+            </div>
+            <p class="insight-empty" id="personal-records-empty">I record vengono calcolati dalle serie completate che registri.</p>
+            <div class="personal-record-list" id="personal-record-list"></div>
+          </section>
+          <p class="progress-disclaimer">Le statistiche descrivono i dati registrati; le stime di carico non sono prescrizioni di allenamento.</p>
         </section>
 
         <section class="screen" id="screen-plans" aria-labelledby="plans-title" hidden>
@@ -399,6 +515,27 @@
             </div>
           </fieldset>
           <p class="settings-inline-status" id="theme-status" role="status" aria-live="polite"></p>
+          <fieldset class="settings-options">
+            <legend>Allenamento e accessibilità</legend>
+            <p>Le preferenze restano salvate su questo dispositivo.</p>
+            <div class="settings-toggle-list">
+              <label class="settings-toggle">
+                <span><strong>Contrasto elevato</strong><small>Rende più visibili bordi e testi secondari.</small></span>
+                <input id="high-contrast-toggle" type="checkbox">
+              </label>
+              <label class="settings-toggle">
+                <span><strong>Riduci animazioni</strong><small>Riduce le transizioni dell’interfaccia.</small></span>
+                <input id="reduce-motion-toggle" type="checkbox">
+              </label>
+            </div>
+            <p class="settings-inline-status" id="accessibility-status" role="status" aria-live="polite"></p>
+            <div class="rest-day-settings">
+              <h3>Giorni di riposo programmati</h3>
+              <p>Vengono evidenziati nel calendario; puoi comunque allenarti o cambiare il piano.</p>
+              <div class="rest-day-options" id="rest-day-options" role="group" aria-label="Seleziona i giorni di riposo"></div>
+              <p class="settings-inline-status" id="rest-day-status" role="status" aria-live="polite"></p>
+            </div>
+          </fieldset>
           <section class="settings-backup" aria-labelledby="backup-title">
             <h3 id="backup-title">Backup dei dati</h3>
             <p>Peso, schede e storico restano su questo dispositivo. Esporta periodicamente un backup JSON per conservarli o trasferirli su un altro iPhone.</p>
@@ -451,6 +588,13 @@
           <path d="m3.75 10 8.25-6.5L20.25 10v9.25a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
         </svg>
         <span>Oggi</span>
+      </button>
+      <button class="nav-item" type="button" data-screen-target="progress">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 19.25h16M6.5 15V10m5 5V5m5 10v-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m5.5 7.5 5-3 5.5 2 3.5-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Progressi</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="plans">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

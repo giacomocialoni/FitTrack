@@ -37,6 +37,7 @@ let storageReadFailed = false;
 let storageMessage = "";
 let startWorkoutHandler = () => {};
 let onPlansChange = () => {};
+let getSessions = () => [];
 
 function createId() {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -655,6 +656,70 @@ function normalizeExercises() {
   };
 }
 
+function getProgressionSuggestion(plan, config) {
+  const recentExercise = getSessions()
+    .filter((session) => session.status === "completed" && session.planId === plan.id)
+    .map((session) => ({
+      session,
+      exercise: session.exercises.find((item) => item.exerciseId === config.exerciseId),
+    }))
+    .filter(({ exercise }) => exercise)
+    .sort(
+      (first, second) =>
+        Date.parse(second.session.startedAt) - Date.parse(first.session.startedAt),
+    )[0]?.exercise;
+
+  if (
+    !recentExercise ||
+    recentExercise.setsTarget !== config.sets ||
+    recentExercise.repsTarget !== config.reps ||
+    recentExercise.weightTargetKg !== config.weightKg ||
+    recentExercise.sets.length !== config.sets ||
+    recentExercise.sets.some(
+      (set) => typeof set.completedAt !== "string" || set.reps < config.reps,
+    )
+  ) {
+    return null;
+  }
+
+  if (config.weightKg > 0 && config.weightKg < 500) {
+    const increment = Math.max(0.5, Math.round(config.weightKg * 0.1) / 2);
+    const value = Math.min(500, config.weightKg + increment);
+    return value > config.weightKg
+      ? { key: "weightKg", value, label: `${formatWeight(value)} kg` }
+      : null;
+  }
+
+  const exercise = exerciseById.get(config.exerciseId);
+  const bodyweightOnly = exercise?.equipment.some((item) =>
+    item.toLocaleLowerCase("it-IT").includes("peso corporeo"),
+  );
+  if (config.weightKg === 0 && bodyweightOnly && config.reps < 100) {
+    return {
+      key: "reps",
+      value: config.reps + 1,
+      label: `${config.reps + 1} ripetizioni`,
+    };
+  }
+  return null;
+}
+
+function applyProgressionSuggestion(planId, configId, suggestion) {
+  const nextPlans = plans.map((plan) =>
+    plan.id !== planId
+      ? plan
+      : {
+          ...plan,
+          exercises: plan.exercises.map((config) =>
+            config.id === configId
+              ? { ...config, [suggestion.key]: suggestion.value }
+              : config,
+          ),
+        },
+  );
+  persistPlans(nextPlans);
+}
+
 function createPlanCard(plan) {
   const card = document.createElement("article");
   card.className = "plan-card";
@@ -707,6 +772,35 @@ function createPlanCard(plan) {
     exerciseList.append(item);
   }
   card.append(exerciseList);
+
+  for (const config of plan.exercises) {
+    const suggestion = getProgressionSuggestion(plan, config);
+    if (!suggestion) {
+      continue;
+    }
+
+    const panel = document.createElement("aside");
+    panel.className = "plan-progression-suggestion";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "PROGRESSIONE SUGGERITA";
+    const message = document.createElement("p");
+    message.textContent =
+      `Hai completato tutte le ${config.sets} serie da ${config.reps} ripetizioni nella sessione più recente. Per la prossima puoi provare ${suggestion.label}.`;
+    const applyButton = document.createElement("button");
+    applyButton.className = "secondary-button";
+    applyButton.type = "button";
+    applyButton.textContent = `Applica ${suggestion.label}`;
+    applyButton.setAttribute(
+      "aria-label",
+      `Applica il suggerimento per ${exerciseById.get(config.exerciseId).name}: ${suggestion.label}`,
+    );
+    applyButton.addEventListener("click", () =>
+      applyProgressionSuggestion(plan.id, config.id, suggestion),
+    );
+    panel.append(eyebrow, message, applyButton);
+    card.append(panel);
+  }
 
   const actions = document.createElement("div");
   actions.className = "plan-card-actions";
@@ -849,11 +943,16 @@ function finishPickerDrag(event) {
 
 export function initializePlanManager(
   exercises,
-  { onStartWorkout = () => {}, onPlansChange: notifyPlansChange = () => {} } = {},
+  {
+    onStartWorkout = () => {},
+    onPlansChange: notifyPlansChange = () => {},
+    getSessions: readSessions = () => [],
+  } = {},
 ) {
   catalogExercises = exercises;
   startWorkoutHandler = onStartWorkout;
   onPlansChange = notifyPlansChange;
+  getSessions = readSessions;
   for (const exercise of exercises) {
     exerciseById.set(exercise.id, exercise);
   }
@@ -903,5 +1002,6 @@ export function initializePlanManager(
 
   return {
     getPlans: () => plans.map(({ id, name, iconId }) => ({ id, name, iconId })),
+    refresh: renderPlans,
   };
 }

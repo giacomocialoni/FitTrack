@@ -8,7 +8,13 @@ const storageKeys = {
   plans: "fittrack.workoutPlans",
   sessions: "fittrack.workoutSessions",
   bodyWeight: "fittrack.bodyWeightEntries",
+  recovery: "fittrack.recoveryCheckins",
+  accentTheme: "fittrack.accentTheme",
+  highContrast: "fittrack.highContrast",
+  reduceMotion: "fittrack.reduceMotion",
+  restDays: "fittrack.restDays",
 };
+const themes = new Set(["lime", "blue", "red"]);
 
 function downloadJson(filename, data) {
   const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], {
@@ -264,6 +270,67 @@ function isValidBodyWeightState(state) {
   );
 }
 
+function isValidRecoveryDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isValidRecoveryEntry(entry) {
+  return (
+    entry !== null &&
+    typeof entry === "object" &&
+    typeof entry.id === "string" &&
+    typeof entry.date === "string" &&
+    isValidRecoveryDate(entry.date) &&
+    Number.isFinite(entry.sleepHours) &&
+    entry.sleepHours >= 0 &&
+    entry.sleepHours <= 16 &&
+    Number.isInteger(entry.energy) &&
+    entry.energy >= 1 &&
+    entry.energy <= 5 &&
+    Number.isInteger(entry.soreness) &&
+    entry.soreness >= 1 &&
+    entry.soreness <= 5 &&
+    typeof entry.savedAt === "string" &&
+    Number.isFinite(Date.parse(entry.savedAt))
+  );
+}
+
+function isValidRecoveryState(state) {
+  return (
+    state !== null &&
+    typeof state === "object" &&
+    state.version === 1 &&
+    Array.isArray(state.entries) &&
+    new Set(state.entries.map((entry) => entry?.id)).size === state.entries.length &&
+    new Set(state.entries.map((entry) => entry?.date)).size === state.entries.length &&
+    state.entries.every(isValidRecoveryEntry)
+  );
+}
+
+function isValidPreferences(preferences) {
+  return (
+    preferences !== null &&
+    typeof preferences === "object" &&
+    preferences.version === 1 &&
+    themes.has(preferences.accentTheme) &&
+    typeof preferences.highContrast === "boolean" &&
+    typeof preferences.reduceMotion === "boolean" &&
+    Array.isArray(preferences.restDays) &&
+    preferences.restDays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) &&
+    new Set(preferences.restDays).size === preferences.restDays.length
+  );
+}
+
 function parseImport(data, exerciseIds) {
   if (data?.format === "fittrack-workout-plans" && data.version === 1) {
     if (
@@ -277,6 +344,8 @@ function parseImport(data, exerciseIds) {
       plans: data.plans,
       sessions: null,
       bodyWeight: null,
+      recovery: null,
+      preferences: null,
     };
   }
 
@@ -289,7 +358,9 @@ function parseImport(data, exerciseIds) {
     new Set(data.plans.map((plan) => plan?.id)).size !== data.plans.length ||
     !data.plans.every((plan) => isValidPlan(plan, exerciseIds)) ||
     !isValidSessionState(data.sessions) ||
-    !isValidBodyWeightState(data.bodyWeight)
+    !isValidBodyWeightState(data.bodyWeight) ||
+    (data.recovery !== undefined && !isValidRecoveryState(data.recovery)) ||
+    (data.preferences !== undefined && !isValidPreferences(data.preferences))
   ) {
     throw new Error("Il backup è incompleto o contiene dati non validi.");
   }
@@ -298,6 +369,8 @@ function parseImport(data, exerciseIds) {
     plans: data.plans,
     sessions: data.sessions,
     bodyWeight: data.bodyWeight,
+    recovery: data.recovery ?? { version: 1, entries: [] },
+    preferences: data.preferences ?? null,
   };
 }
 
@@ -305,6 +378,62 @@ function mergeById(existing, imported) {
   const ids = new Set(existing.map((item) => item.id));
   const additions = imported.filter((item) => !ids.has(item.id));
   return { values: [...existing, ...additions], added: additions.length };
+}
+
+function mergeRecoveryByDate(existing, imported) {
+  const dates = new Set(existing.map((entry) => entry.date));
+  const additions = imported.filter((entry) => !dates.has(entry.date));
+  return { values: [...existing, ...additions], added: additions.length };
+}
+
+function readPreferences() {
+  const accentTheme = window.localStorage.getItem(storageKeys.accentTheme);
+  const highContrast = window.localStorage.getItem(storageKeys.highContrast);
+  const reduceMotion = window.localStorage.getItem(storageKeys.reduceMotion);
+  const restDaysState = readStoredJson(storageKeys.restDays, { version: 1, days: [] });
+  if (
+    (accentTheme !== null && !themes.has(accentTheme)) ||
+    (highContrast !== null && !["true", "false"].includes(highContrast)) ||
+    (reduceMotion !== null && !["true", "false"].includes(reduceMotion)) ||
+    restDaysState?.version !== 1 ||
+    !Array.isArray(restDaysState.days) ||
+    !restDaysState.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) ||
+    new Set(restDaysState.days).size !== restDaysState.days.length
+  ) {
+    throw new Error("Le preferenze già presenti sul dispositivo non sono leggibili; non sono state modificate.");
+  }
+
+  return {
+    value: {
+      version: 1,
+      accentTheme: accentTheme ?? "lime",
+      highContrast: highContrast === "true",
+      reduceMotion: reduceMotion === "true",
+      restDays: restDaysState.days,
+    },
+    stored: {
+      accentTheme: accentTheme !== null,
+      highContrast: highContrast !== null,
+      reduceMotion: reduceMotion !== null,
+      restDays: window.localStorage.getItem(storageKeys.restDays) !== null,
+    },
+  };
+}
+
+function mergePreferences(current, imported) {
+  return {
+    version: 1,
+    accentTheme: current.stored.accentTheme
+      ? current.value.accentTheme
+      : imported.accentTheme,
+    highContrast: current.stored.highContrast
+      ? current.value.highContrast
+      : imported.highContrast,
+    reduceMotion: current.stored.reduceMotion
+      ? current.value.reduceMotion
+      : imported.reduceMotion,
+    restDays: current.stored.restDays ? current.value.restDays : imported.restDays,
+  };
 }
 
 function readCurrentData(exerciseIds, exerciseById) {
@@ -319,13 +448,25 @@ function readCurrentData(exerciseIds, exerciseById) {
     history: [],
   });
   const bodyWeight = readStoredJson(storageKeys.bodyWeight, { version: 1, entries: [] });
+  const recovery = readStoredJson(storageKeys.recovery, { version: 1, entries: [] });
+  const preferences = readPreferences();
   if (!isValidSessionState(sessions)) {
     throw new Error("Lo storico già presente sul dispositivo non è leggibile; non è stato modificato.");
   }
   if (!isValidBodyWeightState(bodyWeight)) {
     throw new Error("I dati del peso già presenti sul dispositivo non sono leggibili; non sono stati modificati.");
   }
-  return { plans, sessions, bodyWeight };
+  if (!isValidRecoveryState(recovery)) {
+    throw new Error("I check-in già presenti sul dispositivo non sono leggibili; non sono stati modificati.");
+  }
+  return {
+    plans,
+    sessions,
+    bodyWeight,
+    recovery,
+    preferences: preferences.value,
+    preferenceStorage: preferences.stored,
+  };
 }
 
 function persistImportedData(nextData) {
@@ -333,12 +474,25 @@ function persistImportedData(nextData) {
     [storageKeys.plans, nextData.plans],
     [storageKeys.sessions, nextData.sessions],
     [storageKeys.bodyWeight, nextData.bodyWeight],
+    [storageKeys.recovery, nextData.recovery],
   ];
+  if (nextData.preferences) {
+    values.push(
+      [storageKeys.accentTheme, nextData.preferences.accentTheme, false],
+      [storageKeys.highContrast, String(nextData.preferences.highContrast), false],
+      [storageKeys.reduceMotion, String(nextData.preferences.reduceMotion), false],
+      [
+        storageKeys.restDays,
+        JSON.stringify({ version: 1, days: nextData.preferences.restDays }),
+        false,
+      ],
+    );
+  }
   const previous = values.map(([key]) => [key, window.localStorage.getItem(key)]);
 
   try {
-    for (const [key, value] of values) {
-      window.localStorage.setItem(key, JSON.stringify(value));
+    for (const [key, value, serialize = true] of values) {
+      window.localStorage.setItem(key, serialize ? JSON.stringify(value) : value);
     }
   } catch (error) {
     for (const [key, value] of previous) {
@@ -451,7 +605,11 @@ export function initializeDataTransfer(exercises) {
         format: "fittrack-backup",
         version: 1,
         exportedAt: new Date().toISOString(),
-        ...data,
+        plans: data.plans,
+        sessions: data.sessions,
+        bodyWeight: data.bodyWeight,
+        recovery: data.recovery,
+        preferences: data.preferences,
       });
       setTransferStatus("");
     } catch (error) {
@@ -488,6 +646,18 @@ export function initializeDataTransfer(exercises) {
       const bodyWeight = imported.bodyWeight
         ? mergeById(current.bodyWeight.entries, imported.bodyWeight.entries)
         : { values: current.bodyWeight.entries, added: 0 };
+      const recovery = imported.recovery
+        ? mergeRecoveryByDate(current.recovery.entries, imported.recovery.entries)
+        : { values: current.recovery.entries, added: 0 };
+      const preferences = imported.preferences
+        ? mergePreferences(
+            { value: current.preferences, stored: current.preferenceStorage },
+            imported.preferences,
+          )
+        : null;
+      const preferencesChanged =
+        preferences !== null &&
+        JSON.stringify(preferences) !== JSON.stringify(current.preferences);
       const activeSessionAdded =
         current.sessions.activeSession === null &&
         imported.sessions?.activeSession !== null &&
@@ -506,9 +676,17 @@ export function initializeDataTransfer(exercises) {
         plans: plans.values,
         sessions: nextSessions,
         bodyWeight: { version: 1, entries: bodyWeight.values },
+        recovery: { version: 1, entries: recovery.values },
+        preferences,
       });
 
-      const importedCount = plans.added + history.added + bodyWeight.added + Number(activeSessionAdded);
+      const importedCount =
+        plans.added +
+        history.added +
+        bodyWeight.added +
+        recovery.added +
+        Number(activeSessionAdded) +
+        Number(preferencesChanged);
       if (importedCount === 0) {
         setTransferStatus(
           activeSessionConflict
@@ -519,7 +697,7 @@ export function initializeDataTransfer(exercises) {
       }
 
       setTransferStatus(
-        `Importazione riuscita: ${plans.added} schede, ${history.added} allenamenti nello storico e ${bodyWeight.added} misure aggiunti${activeSessionAdded ? "; 1 allenamento in corso importato" : ""}. I dati esistenti sono stati mantenuti.${activeSessionConflict ? " L’allenamento già in corso sul dispositivo ha la precedenza su quello del file." : ""} L’app si aggiornerà.`,
+        `Importazione riuscita: ${plans.added} schede, ${history.added} allenamenti nello storico, ${bodyWeight.added} misure e ${recovery.added} check-in aggiunti${activeSessionAdded ? "; 1 allenamento in corso importato" : ""}${preferencesChanged ? "; preferenze aggiornate" : ""}. I dati esistenti sono stati mantenuti.${activeSessionConflict ? " L’allenamento già in corso sul dispositivo ha la precedenza su quello del file." : ""} L’app si aggiornerà.`,
       );
       window.setTimeout(() => window.location.reload(), 800);
     } catch (error) {
