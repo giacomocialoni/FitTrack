@@ -6,7 +6,7 @@ The mobile viewport prevents accidental page zoom while scrolling or tapping con
 
 Workout plans, sessions, body-weight entries, and the selected theme are stored in the browser's local storage on that device. Routine updates replace app files, not these saved records; uninstalling the Home Screen app or clearing its website data can remove them. iOS may keep the Home Screen app's data separate from the same site opened in Safari, so use the installed app consistently. Export a backup regularly and before changing or removing devices.
 
-The **Esercizi** screen can export the exercise catalog as JSON, including each exercise's stable `id`. The **Schede** screen can export or import plans. Plan files use this shape:
+The **Esercizi** screen can export the exercise catalog as JSON, including each exercise's stable `id`. The export also contains `planImportGuide`: an AI-ready prompt, field descriptions and limits, valid icon IDs, and a complete importable example that uses a real catalog exercise ID. Give the exported JSON to an AI along with your training goals and ask it to return a FitTrack plan JSON. The **Schede** screen can export or import plans. Plan files use this shape:
 
 ```json
 {

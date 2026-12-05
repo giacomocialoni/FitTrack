@@ -1,4 +1,8 @@
-import { defaultWorkoutIconId, isWorkoutIconId } from "./workout-icons.js?v=1";
+import {
+  defaultWorkoutIconId,
+  isWorkoutIconId,
+  workoutIconOptions,
+} from "./workout-icons.js?v=1";
 
 const storageKeys = {
   plans: "fittrack.workoutPlans",
@@ -360,6 +364,55 @@ function setTransferStatus(message, isError = false) {
   }
 }
 
+function createPlanImportGuide(exampleExercise) {
+  return {
+    format: "fittrack-workout-plans",
+    version: 1,
+    aiPrompt:
+      "Crea una o più schede FitTrack usando questo catalogo. Restituisci solo un JSON valido nel formato dell'esempio. Per exerciseId usa esclusivamente gli id presenti in exercises; non inventare né modificare gli id. Imposta serie, ripetizioni, peso in kg e recupero in secondi rispettando i limiti indicati.",
+    fields: {
+      plan: {
+        id: "Stringa univoca per la scheda.",
+        name: "Nome obbligatorio, massimo 60 caratteri.",
+        description: "Stringa, massimo 240 caratteri; usa una stringa vuota se non serve.",
+        iconId: "Facoltativo; deve essere uno degli availableIconIds.",
+        exercises: "Almeno un esercizio.",
+      },
+      exercise: {
+        id: "Stringa univoca all'interno della scheda.",
+        exerciseId: "Deve corrispondere esattamente a uno degli id in exercises[].id.",
+        sets: "Intero da 1 a 20.",
+        reps: "Intero da 1 a 100.",
+        weightKg: "Numero da 0 a 500.",
+        restSeconds: "Intero da 0 a 3600.",
+      },
+    },
+    availableIconIds: workoutIconOptions.map(({ id }) => id),
+    example: {
+      format: "fittrack-workout-plans",
+      version: 1,
+      plans: [
+        {
+          id: "scheda-esempio",
+          name: "Full body",
+          description: "",
+          iconId: "full-body",
+          exercises: [
+            {
+              id: "esercizio-esempio-1",
+              exerciseId: exampleExercise.id,
+              sets: 3,
+              reps: 10,
+              weightKg: 2,
+              restSeconds: 90,
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
 export function initializeDataTransfer(exercises) {
   const exerciseIds = new Set(exercises.map((exercise) => exercise.id));
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -371,6 +424,7 @@ export function initializeDataTransfer(exercises) {
       version: 1,
       exportedAt: new Date().toISOString(),
       exercises,
+      planImportGuide: createPlanImportGuide(exercises[0]),
     });
   });
 
