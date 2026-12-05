@@ -4,7 +4,7 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
 } from "./workout-icons.js?v=1";
-import { getSessionCompletionPercent } from "./workout-session.js?v=8";
+import { getSessionCompletionPercent } from "./workout-session.js?v=10";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const calendarMonthLabel = document.querySelector("#calendar-month-label");

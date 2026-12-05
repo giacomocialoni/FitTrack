@@ -101,8 +101,9 @@ button {
   text-decoration: none;
 }
 
-.brand img {
+.brand-mark {
   display: block;
+  flex: 0 0 auto;
 }
 
 .brand-accent {
@@ -121,23 +122,23 @@ button {
   height: 40px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: linear-gradient(145deg, #202520, #181c18);
-  color: #b6c0b1;
+  border: 1px solid rgb(var(--accent-rgb) / 24%);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgb(var(--accent-rgb) / 13%), var(--surface));
+  color: var(--lime);
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
 }
 
 .settings-button:hover,
 .settings-button:focus-visible {
   border-color: rgb(var(--accent-rgb) / 50%);
-  color: var(--lime);
+  transform: translateY(-1px);
 }
 
 .settings-button svg {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
 }
 
 .active-workout-link {
@@ -1532,6 +1533,22 @@ button {
   margin-top: 3px;
 }
 
+.workout-sticky-header {
+  position: sticky;
+  z-index: 4;
+  top: env(safe-area-inset-top);
+  margin: -18px -22px 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 22px 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+  background: rgb(17 20 17 / 96%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.workout-sticky-header > .eyebrow {
+  margin-bottom: 5px;
+}
+
 .workout-heading .page-title {
   overflow-wrap: anywhere;
   font-size: clamp(25px, 7vw, 36px);
@@ -1603,19 +1620,90 @@ button {
   margin-top: 20px;
 }
 
-.workout-exercise-nav .section-heading,
 .workout-sets-section .section-heading {
   margin-bottom: 12px;
 }
 
-.workout-exercise-nav .section-heading h2,
 .workout-sets-section .section-heading h2 {
   font-size: 20px;
 }
 
+.workout-exercise-nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.workout-exercise-arrow,
+.workout-exercise-list-toggle {
+  display: grid;
+  min-width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.workout-exercise-arrow:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.workout-exercise-arrow svg,
+.workout-exercise-list-toggle svg {
+  width: 19px;
+  height: 19px;
+}
+
+.workout-exercise-list-toggle {
+  display: flex;
+  gap: 3px;
+  padding: 0 8px;
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.workout-exercise-list-toggle[hidden] {
+  display: none;
+}
+
+.workout-exercise-list-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.workout-current-exercise {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.workout-current-exercise-position {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.workout-current-exercise strong {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .workout-progress {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1623,6 +1711,14 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 8px;
+  overflow-y: auto;
+  max-height: 170px;
+  overscroll-behavior: contain;
+}
+
+.workout-exercise-list[hidden] {
+  display: none;
 }
 
 .workout-exercise-choice {
@@ -1754,6 +1850,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 11px;
   background: rgb(17 20 17 / 55%);
+  overflow-wrap: anywhere;
 }
 
 .workout-set-list {
@@ -1772,9 +1869,17 @@ button {
 
 .workout-set-card.is-current {
   border-color: rgb(var(--accent-rgb) / 58%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 15%);
 }
 
 .workout-set-card.is-complete {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "heading action"
+    "summary action";
+  align-items: center;
+  gap: 3px 10px;
+  padding: 9px 11px;
   background: rgb(32 37 32 / 62%);
 }
 
@@ -1783,6 +1888,10 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.workout-set-card.is-complete .workout-set-heading {
+  grid-area: heading;
 }
 
 .workout-set-heading h3 {
@@ -1798,6 +1907,34 @@ button {
 
 .workout-set-card.is-complete .workout-set-heading span {
   color: var(--lime);
+}
+
+.workout-set-summary {
+  grid-area: summary;
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.workout-set-data {
+  display: grid;
+  gap: 8px;
+}
+
+.workout-set-data[hidden] {
+  display: none;
+}
+
+.workout-set-card.is-complete .workout-set-data:not([hidden]) {
+  grid-column: 1 / -1;
+}
+
+.workout-set-edit {
+  grid-area: action;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 10px;
 }
 
 .workout-set-fields {
@@ -1857,7 +1994,9 @@ button {
 }
 
 .workout-set-field input:disabled {
-  opacity: 0.65;
+  background: #202420;
+  color: #899187;
+  opacity: 1;
 }
 
 .workout-set-field input::-webkit-inner-spin-button,
@@ -1869,6 +2008,45 @@ button {
 .workout-set-complete {
   width: 100%;
   min-height: 46px;
+}
+
+.workout-set-rir {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #141814;
+}
+
+.workout-set-rir > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--lime);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.workout-set-rir > summary::-webkit-details-marker {
+  display: none;
+}
+
+.workout-set-rir > summary::after {
+  content: "+";
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.workout-set-rir[open] > summary::after {
+  content: "−";
+}
+
+.workout-set-rir .workout-set-field {
+  max-width: 170px;
+  margin-top: 9px;
 }
 
 .workout-rest-panel {
@@ -1922,12 +2100,6 @@ button {
 
 .workout-rest-panel button[hidden] {
   display: none;
-}
-
-.workout-next-exercise {
-  width: 100%;
-  min-height: 46px;
-  margin-top: 12px;
 }
 
 .session-history-list {
@@ -3143,6 +3315,13 @@ button {
     padding-left: 14px;
   }
 
+  .workout-sticky-header {
+    margin-right: -14px;
+    margin-left: -14px;
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
   .nav-item {
     font-size: 9px;
   }
@@ -3161,6 +3340,36 @@ button {
 .nav-item[aria-current="page"] {
   background: rgb(var(--accent-rgb) / 8%);
   color: var(--lime);
+}
+
+.nav-item-workout[hidden] {
+  display: none;
+}
+
+.nav-item-workout.is-active {
+  background: rgb(var(--accent-rgb) / 12%);
+  color: var(--lime);
+}
+
+.nav-item-workout.is-active svg {
+  animation: workout-nav-pulse 1.8s ease-in-out infinite;
+}
+
+:root[data-reduce-motion="true"] .nav-item-workout.is-active svg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item-workout.is-active svg {
+    animation: none;
+  }
+}
+
+@keyframes workout-nav-pulse {
+  50% {
+    filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / 75%));
+    transform: scale(1.13);
+  }
 }
 
 #screen-workout {
@@ -3182,6 +3391,13 @@ button {
 
   .topbar {
     margin-bottom: 48px;
+  }
+
+  .workout-sticky-header {
+    margin-right: -34px;
+    margin-left: -34px;
+    padding-right: 34px;
+    padding-left: 34px;
   }
 
   .welcome-card {

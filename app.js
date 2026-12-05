@@ -1,7 +1,7 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
 import { initializeDashboard } from "./dashboard.js?v=5";
 import { initializePlanManager } from "./plan-manager.js?v=12";
-import { initializeWorkoutSession } from "./workout-session.js?v=8";
+import { initializeWorkoutSession } from "./workout-session.js?v=10";
 import { initializeDataTransfer } from "./data-transfer.js?v=5";
 import { initializeProgress } from "./progress.js?v=2";
 import { initializeRecovery } from "./recovery.js?v=1";
@@ -19,6 +19,7 @@ const settingsDialog = document.querySelector("#settings-dialog");
 const settingsButton = document.querySelector("#settings-button");
 const settingsCloseButton = document.querySelector("#settings-close");
 const resumeWorkoutButton = document.querySelector("#resume-active-workout");
+const workoutNavigationButton = document.querySelector("#workout-navigation");
 const themeStorageKey = "fittrack.accentTheme";
 const highContrastStorageKey = "fittrack.highContrast";
 const reduceMotionStorageKey = "fittrack.reduceMotion";
@@ -67,6 +68,12 @@ function showScreen(screenName) {
 function updateActiveWorkoutLink(isActive) {
   hasActiveWorkout = isActive;
   resumeWorkoutButton.hidden = !hasActiveWorkout || currentScreen === "workout";
+  workoutNavigationButton.hidden = !hasActiveWorkout;
+  workoutNavigationButton.classList.toggle("is-active", hasActiveWorkout);
+  workoutNavigationButton.setAttribute(
+    "aria-label",
+    hasActiveWorkout ? "Torna all’allenamento in corso" : "Apri allenamento",
+  );
 }
 
 for (const button of navigationButtons) {

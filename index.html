@@ -11,21 +11,24 @@
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
     <title>Oggi — FitTrack</title>
-    <link rel="stylesheet" href="./styles.css?v=8">
-    <script type="module" src="./app.js?v=24"></script>
+    <link rel="stylesheet" href="./styles.css?v=12">
+    <script type="module" src="./app.js?v=25"></script>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="#oggi" data-screen-target="today" aria-label="FitTrack, vai a Oggi">
-          <img src="./assets/mark.svg" alt="" width="34" height="34">
+          <svg class="brand-mark" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" focusable="false">
+            <rect width="64" height="64" rx="19" fill="var(--lime)"/>
+            <path d="M19 15h29v8H28v8h17v8H28v13h-9V15Z" fill="var(--lime-ink)"/>
+          </svg>
           <span>FIT<span class="brand-accent">TRACK</span></span>
         </a>
         <div class="topbar-actions">
           <button class="settings-button" id="settings-button" type="button" aria-label="Apri impostazioni">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.7"/>
-              <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/>
+              <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
             </svg>
           </button>
         </div>
@@ -120,7 +123,7 @@
           <section class="bodyweight-card" aria-labelledby="bodyweight-title">
             <div class="bodyweight-heading">
               <div>
-                <p class="eyebrow">IL TUO ANDAMENTO</p>
+                <p class="eyebrow">IL TUO PESO</p>
                 <h2 id="bodyweight-title">Peso corporeo</h2>
               </div>
               <button class="secondary-button bodyweight-add-button" id="bodyweight-add" type="button">Registra peso</button>
@@ -319,33 +322,48 @@
         </section>
 
         <section class="screen" id="screen-workout" aria-labelledby="workout-title" hidden>
-          <p class="eyebrow">ALLENAMENTO IN CORSO</p>
-          <div class="workout-heading">
-            <div>
-              <h1 class="page-title" id="workout-title">Allenamento</h1>
-              <p class="workout-started-at" id="workout-started-at"></p>
+          <div class="workout-sticky-header">
+            <p class="eyebrow">ALLENAMENTO IN CORSO</p>
+            <div class="workout-heading">
+              <div>
+                <h1 class="page-title" id="workout-title">Allenamento</h1>
+                <p class="workout-started-at" id="workout-started-at"></p>
+              </div>
+              <div class="workout-elapsed" aria-label="Tempo di allenamento">
+                <span>Tempo</span>
+                <strong id="workout-elapsed-time">00:00</strong>
+              </div>
             </div>
-            <div class="workout-elapsed" aria-label="Tempo di allenamento">
-              <span>Tempo</span>
-              <strong id="workout-elapsed-time">00:00</strong>
-            </div>
+            <section class="workout-exercise-nav" aria-label="Navigazione esercizi">
+              <button class="workout-exercise-arrow" id="workout-previous-exercise" type="button" aria-label="Esercizio precedente">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div class="workout-current-exercise">
+                <span class="workout-current-exercise-position" id="workout-current-exercise-position"></span>
+                <strong id="workout-current-exercise-name"></strong>
+                <span class="workout-progress" id="workout-overall-progress"></span>
+              </div>
+              <button class="workout-exercise-arrow" id="workout-next-exercise" type="button" aria-label="Prossimo esercizio non completato">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="workout-exercise-list-toggle" id="workout-exercise-list-toggle" type="button" aria-controls="workout-exercise-list" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Lista</span>
+              </button>
+            </section>
+            <div class="workout-exercise-list" id="workout-exercise-list" hidden></div>
           </div>
           <div class="workout-session-actions">
             <button class="secondary-button" id="workout-pause" type="button">Pausa</button>
             <button class="secondary-button workout-finish" id="workout-finish" type="button">Termina allenamento</button>
           </div>
           <p class="workout-message" id="workout-message" role="status" aria-live="polite"></p>
-
-          <section class="workout-exercise-nav" aria-labelledby="workout-exercises-title">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">LA TUA SCHEDA</p>
-                <h2 id="workout-exercises-title">Esercizi</h2>
-              </div>
-              <span class="workout-progress" id="workout-overall-progress"></span>
-            </div>
-            <div class="workout-exercise-list" id="workout-exercise-list"></div>
-          </section>
 
           <article class="workout-focus-card">
             <div class="workout-exercise-image" id="workout-exercise-image"></div>
@@ -375,9 +393,6 @@
             <button class="secondary-button" id="workout-skip-rest" type="button">Salta recupero</button>
           </section>
 
-          <button class="secondary-button workout-next-exercise" id="workout-next-exercise" type="button">
-            Prossimo esercizio
-          </button>
         </section>
 
         <dialog class="exercise-dialog" id="exercise-dialog" aria-labelledby="exercise-detail-title">
@@ -588,6 +603,12 @@
           <path d="m3.75 10 8.25-6.5L20.25 10v9.25a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
         </svg>
         <span>Oggi</span>
+      </button>
+      <button class="nav-item nav-item-workout" id="workout-navigation" type="button" data-screen-target="workout" hidden>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6.5 7v10M4 9v6M17.5 7v10M20 9v6M6.5 12h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>In corso</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="progress">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

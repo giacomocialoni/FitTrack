@@ -9,7 +9,11 @@ const workoutPauseButton = document.querySelector("#workout-pause");
 const workoutFinishButton = document.querySelector("#workout-finish");
 const workoutMessage = document.querySelector("#workout-message");
 const overallProgress = document.querySelector("#workout-overall-progress");
+const currentExercisePosition = document.querySelector("#workout-current-exercise-position");
+const currentExerciseNavName = document.querySelector("#workout-current-exercise-name");
 const exerciseNavigation = document.querySelector("#workout-exercise-list");
+const previousExerciseButton = document.querySelector("#workout-previous-exercise");
+const exerciseListToggleButton = document.querySelector("#workout-exercise-list-toggle");
 const exerciseImage = document.querySelector("#workout-exercise-image");
 const exerciseGroup = document.querySelector("#workout-exercise-group");
 const exerciseName = document.querySelector("#workout-exercise-name");
@@ -312,15 +316,18 @@ function renderPreviousSession(exerciseId) {
     return;
   }
 
-  const lastSet = previous.completedSets[previous.completedSets.length - 1];
   const exercise = exercisesById.get(exerciseId);
   const date = new Intl.DateTimeFormat("it-IT", {
     day: "numeric",
     month: "short",
   }).format(new Date(previous.session.startedAt));
-  const load = formatWeight(lastSet.weightKg, exercise);
-  previousSession.textContent =
-    `Ultima sessione (${date}): ${previous.completedSets.length} serie · ultimo set ${lastSet.reps} rip. · ${load}`;
+  const setResults = previous.completedSets
+    .map((set) => {
+      const rir = set.rir === null ? "" : ` · RIR ${set.rir}`;
+      return `S${set.number} ${formatWeight(set.weightKg, exercise)} × ${set.reps}${rir}`;
+    })
+    .join(" · ");
+  previousSession.textContent = `Ultima sessione · ${date} · ${setResults}`;
   previousSession.hidden = false;
 }
 
@@ -328,6 +335,10 @@ function renderExerciseNavigation(session) {
   const completedSets = getCompletedSetCount(session);
   const plannedSets = getPlannedSetCount(session);
   overallProgress.textContent = `${completedSets}/${plannedSets} serie`;
+  currentExercisePosition.textContent =
+    `Esercizio ${session.selectedExerciseIndex + 1} di ${session.exercises.length}`;
+  currentExerciseNavName.textContent =
+    session.exercises[session.selectedExerciseIndex].exerciseName;
   exerciseNavigation.replaceChildren(
     ...session.exercises.map((exercise, index) => {
       const button = document.createElement("button");
@@ -358,13 +369,26 @@ function renderExerciseNavigation(session) {
 }
 
 function updateSetStepperButtons(input, min, max) {
-  const decrement = input.previousElementSibling;
-  const increment = input.nextElementSibling;
+  const stepper = input.closest(".workout-set-stepper");
+  if (!stepper) {
+    return;
+  }
+  const decrement = stepper.firstElementChild;
+  const increment = stepper.lastElementChild;
   const currentValue = Number(input.value);
   decrement.disabled =
     input.disabled || (Number.isFinite(currentValue) && currentValue <= min);
   increment.disabled =
     input.disabled || (Number.isFinite(currentValue) && currentValue >= max);
+}
+
+function setSetDataDisabled(data, disabled) {
+  for (const input of data.querySelectorAll("input")) {
+    input.disabled = disabled;
+    if (input.closest(".workout-set-stepper")) {
+      updateSetStepperButtons(input, Number(input.min), Number(input.max));
+    }
+  }
 }
 
 function createSetStepperButton(direction, labelText, input, min, max, step, exerciseIndex, setIndex, field) {
@@ -387,7 +411,17 @@ function createSetStepperButton(direction, labelText, input, min, max, step, exe
   return button;
 }
 
-function createSetInput(labelText, value, min, max, step, field, exerciseIndex, setIndex) {
+function createSetInput(
+  labelText,
+  value,
+  min,
+  max,
+  step,
+  field,
+  exerciseIndex,
+  setIndex,
+  forceDisabled = false,
+) {
   const label = document.createElement("label");
   label.className = "workout-set-field";
   const labelContent = document.createElement("span");
@@ -403,7 +437,7 @@ function createSetInput(labelText, value, min, max, step, field, exerciseIndex, 
     "aria-label",
     `${labelText} serie ${setIndex + 1} di ${state.activeSession.exercises[exerciseIndex].exerciseName}`,
   );
-  input.disabled = state.activeSession.status !== "running";
+  input.disabled = forceDisabled || state.activeSession.status !== "running";
   input.addEventListener("change", () => {
     updateSetValue(exerciseIndex, setIndex, field, input);
     updateSetStepperButtons(input, min, max);
@@ -446,6 +480,32 @@ function createSetInput(labelText, value, min, max, step, field, exerciseIndex, 
   return label;
 }
 
+function createRirDisclosure(set, exerciseIndex, setIndex, disabled) {
+  const details = document.createElement("details");
+  details.className = "workout-set-rir";
+  const summary = document.createElement("summary");
+  summary.textContent =
+    set.rir === null ? "Aggiungi RIR (facoltativo)" : `RIR: ${set.rir}`;
+  const field = createSetInput(
+    "Ripetizioni in riserva",
+    set.rir,
+    0,
+    10,
+    "1",
+    "rir",
+    exerciseIndex,
+    setIndex,
+    disabled,
+  );
+  const input = field.querySelector("input");
+  input.addEventListener("change", () => {
+    summary.textContent =
+      input.value === "" ? "Aggiungi RIR (facoltativo)" : `RIR: ${input.value}`;
+  });
+  details.append(summary, field);
+  return details;
+}
+
 function renderSetList(session, exercise) {
   const exerciseIndex = session.selectedExerciseIndex;
   const firstIncomplete = getFirstIncompleteSetIndex(exercise);
@@ -483,20 +543,57 @@ function renderSetList(session, exercise) {
         exerciseIndex,
         setIndex,
       ),
-      createSetInput("RIR", set.rir, 0, 10, "1", "rir", exerciseIndex, setIndex),
     );
 
-    const completeButton = document.createElement("button");
-    completeButton.className = completed ? "secondary-button workout-set-complete" : "primary-button workout-set-complete";
-    completeButton.type = "button";
-    completeButton.textContent = completed ? "Serie registrata" : "Completa serie";
-    completeButton.disabled =
-      completed ||
-      session.status !== "running" ||
-      isResting ||
-      setIndex !== firstIncomplete;
-    completeButton.addEventListener("click", () => completeSet(exerciseIndex, setIndex));
-    card.append(heading, fields, completeButton);
+    const data = document.createElement("div");
+    data.className = "workout-set-data";
+    data.append(
+      fields,
+      createRirDisclosure(
+        set,
+        exerciseIndex,
+        setIndex,
+        completed || session.status !== "running",
+      ),
+    );
+
+    if (completed) {
+      const rir = set.rir === null ? "" : ` · RIR ${set.rir}`;
+      const setSummary = document.createElement("p");
+      setSummary.className = "workout-set-summary";
+      setSummary.textContent =
+        `${formatWeight(set.weightKg, exercisesById.get(exercise.exerciseId))} × ${set.reps} rip.${rir}`;
+      data.hidden = true;
+
+      const editButton = document.createElement("button");
+      editButton.className = "secondary-button workout-set-edit";
+      editButton.type = "button";
+      editButton.textContent = "Modifica";
+      editButton.disabled = session.status !== "running";
+      editButton.addEventListener("click", () => {
+        const isEditing = !data.hidden;
+        if (isEditing) {
+          renderWorkout();
+          return;
+        }
+        data.hidden = false;
+        setSummary.hidden = true;
+        setSetDataDisabled(data, false);
+        editButton.textContent = "Salva";
+      });
+      card.append(heading, setSummary, data, editButton);
+    } else {
+      const completeButton = document.createElement("button");
+      completeButton.className = "primary-button workout-set-complete";
+      completeButton.type = "button";
+      completeButton.textContent = "Completa serie";
+      completeButton.disabled =
+        session.status !== "running" ||
+        isResting ||
+        setIndex !== firstIncomplete;
+      completeButton.addEventListener("click", () => completeSet(exerciseIndex, setIndex));
+      card.append(heading, data, completeButton);
+    }
     return card;
   });
   setList.replaceChildren(...setCards);
@@ -531,6 +628,11 @@ function renderWorkout() {
       storageError || "Avvia una scheda per iniziare a registrare l’allenamento.";
     workoutMessage.dataset.state = storageError ? "error" : "info";
     exerciseNavigation.replaceChildren();
+    exerciseNavigation.hidden = true;
+    exerciseListToggleButton.hidden = true;
+    exerciseListToggleButton.setAttribute("aria-expanded", "false");
+    currentExercisePosition.textContent = "";
+    currentExerciseNavName.textContent = "";
     exerciseImage.replaceChildren();
     exerciseGroup.textContent = "";
     exerciseName.textContent = "";
@@ -538,6 +640,7 @@ function renderWorkout() {
     previousSession.hidden = true;
     setList.replaceChildren();
     restPanel.hidden = true;
+    previousExerciseButton.disabled = true;
     nextExerciseButton.disabled = true;
     workoutPauseButton.disabled = true;
     workoutFinishButton.disabled = true;
@@ -560,6 +663,8 @@ function renderWorkout() {
 
   const exercise = getActiveExercise(session);
   const catalogExercise = exercisesById.get(exercise.exerciseId);
+  exerciseListToggleButton.hidden = session.exercises.length < 2;
+  previousExerciseButton.disabled = session.selectedExerciseIndex === 0;
   exerciseImage.replaceChildren(getExerciseImage(catalogExercise));
   exerciseGroup.textContent = catalogExercise.group;
   exerciseName.textContent = exercise.exerciseName;
@@ -569,9 +674,10 @@ function renderWorkout() {
   renderExerciseNavigation(session);
   renderSetList(session, exercise);
   renderRestTimer(session);
+  const nextIncompleteExercise = findNextIncompleteExercise(session);
   nextExerciseButton.disabled =
-    session.exercises.length < 2 ||
-    session.exercises.every(isExerciseComplete);
+    nextIncompleteExercise < 0 ||
+    nextIncompleteExercise === session.selectedExerciseIndex;
   renderMessage();
 }
 
@@ -706,6 +812,8 @@ function selectExercise(index) {
   const nextSession = cloneSession(session);
   nextSession.selectedExerciseIndex = index;
   if (persistState({ ...state, activeSession: nextSession })) {
+    exerciseNavigation.hidden = true;
+    exerciseListToggleButton.setAttribute("aria-expanded", "false");
     setMessage("");
     renderWorkout();
   }
@@ -879,6 +987,14 @@ function goToNextExercise() {
   selectExercise(nextIndex);
 }
 
+function goToPreviousExercise() {
+  const session = state.activeSession;
+  if (!session || session.selectedExerciseIndex === 0) {
+    return;
+  }
+  selectExercise(session.selectedExerciseIndex - 1);
+}
+
 function finishSession() {
   const session = state.activeSession;
   if (!session) {
@@ -1029,6 +1145,14 @@ export function initializeWorkoutSession(exercises, options = {}) {
   workoutFinishButton.addEventListener("click", finishSession);
   skipRestButton.addEventListener("click", skipRest);
   nextExerciseButton.addEventListener("click", goToNextExercise);
+  previousExerciseButton.addEventListener("click", goToPreviousExercise);
+  exerciseListToggleButton.addEventListener("click", () => {
+    exerciseNavigation.hidden = !exerciseNavigation.hidden;
+    exerciseListToggleButton.setAttribute(
+      "aria-expanded",
+      String(!exerciseNavigation.hidden),
+    );
+  });
   document.addEventListener("visibilitychange", updateTimers);
 
   renderAll();
