@@ -2,6 +2,7 @@ import { exercises, muscleGroups } from "./exercise-data.js";
 import { initializeDashboard } from "./dashboard.js?v=5";
 import { initializePlanManager } from "./plan-manager.js?v=11";
 import { initializeWorkoutSession } from "./workout-session.js?v=8";
+import { initializeDataTransfer } from "./data-transfer.js?v=2";
 
 const screens = new Set(["today", "plans", "catalog", "history", "workout"]);
 const screenElements = document.querySelectorAll(".screen");
@@ -16,6 +17,8 @@ const settingsDialog = document.querySelector("#settings-dialog");
 const settingsButton = document.querySelector("#settings-button");
 const settingsCloseButton = document.querySelector("#settings-close");
 const resumeWorkoutButton = document.querySelector("#resume-active-workout");
+const themeStorageKey = "fittrack.accentTheme";
+const themes = new Set(["lime", "blue", "red"]);
 const svgNamespace = "http://www.w3.org/2000/svg";
 let activeMuscleGroup = "Tutti";
 let currentScreen = "today";
@@ -254,18 +257,50 @@ settingsDialog.addEventListener("click", (event) => {
   }
 });
 
-const offlineStatus = document.querySelector("#offline-status");
+function applyTheme(theme) {
+  document.documentElement.dataset.accent = theme;
+  document.querySelectorAll('input[name="accent-theme"]').forEach((input) => {
+    input.checked = input.value === theme;
+  });
+}
+
+const themeStatus = document.querySelector("#theme-status");
+let activeTheme = "lime";
+try {
+  const savedTheme = window.localStorage.getItem(themeStorageKey);
+  if (themes.has(savedTheme)) {
+    activeTheme = savedTheme;
+  }
+} catch (error) {
+  console.error("Lettura del tema salvato non riuscita.", error);
+  themeStatus.textContent = "Il colore scelto non può essere letto da questo browser.";
+  themeStatus.dataset.state = "error";
+}
+applyTheme(activeTheme);
+document.querySelectorAll('input[name="accent-theme"]').forEach((input) => {
+  input.addEventListener("change", () => {
+    if (!themes.has(input.value)) {
+      return;
+    }
+    applyTheme(input.value);
+    try {
+      window.localStorage.setItem(themeStorageKey, input.value);
+      themeStatus.textContent = "";
+      themeStatus.dataset.state = "success";
+    } catch (error) {
+      console.error("Salvataggio del tema non riuscito.", error);
+      themeStatus.textContent = "Il colore cambia ora, ma non è stato possibile salvarlo.";
+      themeStatus.dataset.state = "error";
+    }
+  });
+});
+
+initializeDataTransfer(exercises);
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
     .register("./service-worker.js")
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => {
-      offlineStatus.textContent = "Pronta anche offline";
-    })
     .catch((error) => {
       console.error("Registrazione del service worker non riuscita.", error);
-      offlineStatus.textContent = "Offline non disponibile";
     });
-} else {
-  offlineStatus.textContent = "Offline non supportato";
 }

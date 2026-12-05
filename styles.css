@@ -11,7 +11,20 @@
   --muted: #9da69b;
   --lime: #c6f36a;
   --lime-ink: #1c2710;
+  --accent-rgb: 198 243 106;
   --radius-card: 22px;
+}
+
+:root[data-accent="blue"] {
+  --lime: #78b9ff;
+  --lime-ink: #10243a;
+  --accent-rgb: 120 185 255;
+}
+
+:root[data-accent="red"] {
+  --lime: #ff8291;
+  --lime-ink: #35151b;
+  --accent-rgb: 255 130 145;
 }
 
 * {
@@ -31,7 +44,7 @@ body {
   min-height: 100dvh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 92% 8%, rgb(101 132 55 / 12%), transparent 34rem),
+    radial-gradient(ellipse at 92% 8%, rgb(var(--accent-rgb) / 12%), transparent 34rem),
     var(--background);
   color: var(--text);
   touch-action: pan-x pan-y;
@@ -83,20 +96,6 @@ button {
   color: var(--lime);
 }
 
-.status-pill {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.045em;
-}
-
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -119,7 +118,7 @@ button {
 
 .settings-button:hover,
 .settings-button:focus-visible {
-  border-color: rgb(198 243 106 / 50%);
+  border-color: rgb(var(--accent-rgb) / 50%);
   color: var(--lime);
 }
 
@@ -135,9 +134,9 @@ button {
   order: 3;
   margin-top: 8px;
   padding: 0 13px;
-  border: 1px solid rgb(198 243 106 / 40%);
+  border: 1px solid rgb(var(--accent-rgb) / 40%);
   border-radius: 13px;
-  background: rgb(198 243 106 / 10%);
+  background: rgb(var(--accent-rgb) / 10%);
   color: var(--lime);
   cursor: pointer;
   font-size: 12px;
@@ -147,15 +146,6 @@ button {
 
 .active-workout-link[hidden] {
   display: none;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 10px rgb(198 243 106 / 45%);
 }
 
 .screen[hidden] {
@@ -300,8 +290,8 @@ button {
 }
 
 .calendar-day[aria-pressed="true"] {
-  border-color: rgb(198 243 106 / 55%);
-  background: rgb(198 243 106 / 9%);
+  border-color: rgb(var(--accent-rgb) / 55%);
+  background: rgb(var(--accent-rgb) / 9%);
 }
 
 .calendar-day.is-today .calendar-day-number {
@@ -585,7 +575,7 @@ button {
 .bodyweight-range-button[aria-pressed="true"] {
   background: #2a3325;
   color: var(--lime);
-  box-shadow: inset 0 0 0 1px rgb(198 243 106 / 18%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 18%);
 }
 
 .bodyweight-chart-empty {
@@ -667,10 +657,10 @@ button {
   overflow: hidden;
   margin: 30px 0 32px;
   padding: 23px 22px 22px;
-  border: 1px solid rgb(198 243 106 / 20%);
+  border: 1px solid rgb(var(--accent-rgb) / 20%);
   border-radius: var(--radius-card);
   background:
-    radial-gradient(ellipse at 100% 0%, rgb(198 243 106 / 12%), transparent 58%),
+    radial-gradient(ellipse at 100% 0%, rgb(var(--accent-rgb) / 12%), transparent 58%),
     linear-gradient(145deg, #20271c, #1a1e1a 72%);
 }
 
@@ -680,9 +670,9 @@ button {
   height: 42px;
   place-items: center;
   margin-bottom: 25px;
-  border: 1px solid rgb(198 243 106 / 22%);
+  border: 1px solid rgb(var(--accent-rgb) / 22%);
   border-radius: 14px;
-  background: rgb(198 243 106 / 9%);
+  background: rgb(var(--accent-rgb) / 9%);
   color: var(--lime);
 }
 
@@ -853,14 +843,141 @@ button {
 
 .plans-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 14px;
   margin: 0 0 22px;
 }
 
-.plans-toolbar .primary-button {
+.plans-toolbar-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.plans-toolbar-actions .primary-button {
+  grid-column: 1 / -1;
+}
+
+.plans-toolbar-actions button,
+.catalog-actions button,
+.settings-backup button {
+  min-width: 0;
+  padding-right: 10px;
+  padding-left: 10px;
+  font-size: 12px;
+}
+
+.catalog-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.data-transfer-status,
+.settings-inline-status {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.data-transfer-status[data-state="error"],
+.settings-inline-status[data-state="error"] {
+  color: #ffc0b2;
+}
+
+.theme-options {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 15px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.theme-options legend {
+  padding: 15px 0 0;
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.theme-choice-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.theme-choice {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.theme-choice:has(input:checked) {
+  border-color: var(--lime);
+  color: var(--text);
+}
+
+.theme-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.theme-choice input:focus-visible + .theme-swatch {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.theme-swatch {
+  width: 17px;
+  height: 17px;
   flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.theme-swatch-lime {
+  background: #c6f36a;
+}
+
+.theme-swatch-blue {
+  background: #78b9ff;
+}
+
+.theme-swatch-red {
+  background: #ff8291;
+}
+
+.settings-backup {
+  display: grid;
+  gap: 12px;
+  margin-top: 19px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-backup h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.settings-backup p,
+.settings-dialog .settings-data-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 .plan-hint {
@@ -1126,7 +1243,7 @@ button {
 
 .workout-exercise-choice.is-selected {
   border-color: var(--lime);
-  background: rgb(198 243 106 / 8%);
+  background: rgb(var(--accent-rgb) / 8%);
 }
 
 .workout-exercise-choice.is-complete {
@@ -1225,7 +1342,7 @@ button {
 }
 
 .workout-set-card.is-current {
-  border-color: rgb(198 243 106 / 58%);
+  border-color: rgb(var(--accent-rgb) / 58%);
 }
 
 .workout-set-card.is-complete {
@@ -1307,7 +1424,7 @@ button {
 
 .workout-set-field input:focus-visible {
   border-color: var(--lime);
-  box-shadow: 0 0 0 3px rgb(198 243 106 / 15%);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 15%);
 }
 
 .workout-set-field input:disabled {
@@ -1337,9 +1454,9 @@ button {
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid rgb(198 243 106 / 32%);
+  border: 1px solid rgb(var(--accent-rgb) / 32%);
   border-radius: 15px;
-  background: rgb(198 243 106 / 8%);
+  background: rgb(var(--accent-rgb) / 8%);
   box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
   transform: translateX(-50%);
 }
@@ -1425,7 +1542,7 @@ button {
 }
 
 .session-history-badge.is-complete {
-  border-color: rgb(198 243 106 / 35%);
+  border-color: rgb(var(--accent-rgb) / 35%);
   color: var(--lime);
 }
 
@@ -1549,8 +1666,8 @@ button {
 .plan-form-field textarea:focus,
 .plan-form-field select:focus,
 .plan-number-field input:focus {
-  border-color: rgb(198 243 106 / 70%);
-  box-shadow: 0 0 0 3px rgb(198 243 106 / 9%);
+  border-color: rgb(var(--accent-rgb) / 70%);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 9%);
 }
 
 .plan-form-field input::placeholder,
@@ -1608,8 +1725,8 @@ button {
 }
 
 .plan-icon-option:has(input:checked) {
-  border-color: rgb(198 243 106 / 65%);
-  background: rgb(198 243 106 / 9%);
+  border-color: rgb(var(--accent-rgb) / 65%);
+  background: rgb(var(--accent-rgb) / 9%);
   color: var(--text);
 }
 
@@ -2193,8 +2310,8 @@ button {
 }
 
 .search-field:focus-within {
-  border-color: rgb(198 243 106 / 65%);
-  box-shadow: 0 0 0 3px rgb(198 243 106 / 9%);
+  border-color: rgb(var(--accent-rgb) / 65%);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 9%);
 }
 
 .search-field svg {
@@ -2301,10 +2418,10 @@ button {
   display: grid;
   overflow: hidden;
   place-items: center;
-  border: 1px solid rgb(198 243 106 / 9%);
+  border: 1px solid rgb(var(--accent-rgb) / 9%);
   border-radius: 13px;
   background:
-    radial-gradient(ellipse at 50% 20%, rgb(198 243 106 / 9%), transparent 72%),
+    radial-gradient(ellipse at 50% 20%, rgb(var(--accent-rgb) / 9%), transparent 72%),
     #202620;
 }
 
@@ -2595,7 +2712,7 @@ button {
 }
 
 .nav-item[aria-current="page"] {
-  background: rgb(198 243 106 / 8%);
+  background: rgb(var(--accent-rgb) / 8%);
   color: var(--lime);
 }
 
