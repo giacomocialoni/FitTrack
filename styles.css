@@ -22,6 +22,7 @@ html {
   min-width: 320px;
   min-height: 100%;
   background: var(--background);
+  touch-action: pan-x pan-y;
 }
 
 body {
@@ -33,6 +34,7 @@ body {
     radial-gradient(ellipse at 92% 8%, rgb(101 132 55 / 12%), transparent 34rem),
     var(--background);
   color: var(--text);
+  touch-action: pan-x pan-y;
 }
 
 button,
@@ -93,6 +95,37 @@ button {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.045em;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #202520, #181c18);
+  color: #b6c0b1;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.settings-button:hover,
+.settings-button:focus-visible {
+  border-color: rgb(198 243 106 / 50%);
+  color: var(--lime);
+}
+
+.settings-button svg {
+  width: 19px;
+  height: 19px;
 }
 
 .active-workout-link {
@@ -510,6 +543,106 @@ button {
 .bodyweight-history strong {
   color: var(--text);
   font-size: 11px;
+}
+
+.bodyweight-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.bodyweight-chart-controls > span {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 720;
+}
+
+.bodyweight-range-toggle {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #141814;
+}
+
+.bodyweight-range-button {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bodyweight-range-button[aria-pressed="true"] {
+  background: #2a3325;
+  color: var(--lime);
+  box-shadow: inset 0 0 0 1px rgb(198 243 106 / 18%);
+}
+
+.bodyweight-chart-empty {
+  margin: 15px 0 0;
+  padding: 25px 12px;
+  border: 1px dashed #353d34;
+  border-radius: 15px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.bodyweight-chart-empty[hidden] {
+  display: none;
+}
+
+.bodyweight-chart {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.bodyweight-chart[hidden] {
+  display: none;
+}
+
+.bodyweight-chart-grid {
+  stroke: #2b312b;
+  stroke-width: 1;
+}
+
+.bodyweight-chart-label,
+.bodyweight-chart-axis-title {
+  fill: #929c90;
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.bodyweight-chart-axis-title {
+  fill: #b5c0b2;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.bodyweight-chart-line {
+  fill: none;
+  stroke: var(--lime);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.bodyweight-chart-point {
+  fill: var(--lime);
+  stroke: #181c18;
+  stroke-width: 2.5;
 }
 
 .bodyweight-dialog form {
@@ -1123,7 +1256,7 @@ button {
 
 .workout-set-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1152,6 +1285,26 @@ button {
   appearance: textfield;
 }
 
+.workout-set-stepper {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(34px, 40px) minmax(0, 1fr) minmax(34px, 40px);
+  align-items: center;
+  gap: 4px;
+}
+
+.workout-set-stepper .plan-step-button {
+  min-width: 34px;
+  min-height: 44px;
+}
+
+.workout-set-stepper input {
+  min-height: 44px;
+  padding-right: 2px;
+  padding-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
 .workout-set-field input:focus-visible {
   border-color: var(--lime);
   box-shadow: 0 0 0 3px rgb(198 243 106 / 15%);
@@ -1173,19 +1326,31 @@ button {
 }
 
 .workout-rest-panel {
+  position: fixed;
+  z-index: 8;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 50%;
   display: flex;
+  width: min(calc(100% - 24px), 676px);
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 13px;
+  margin: 0;
   padding: 12px 14px;
   border: 1px solid rgb(198 243 106 / 32%);
   border-radius: 15px;
   background: rgb(198 243 106 / 8%);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
+  transform: translateX(-50%);
 }
 
 .workout-rest-panel[hidden] {
   display: none;
+}
+
+.workout-rest-panel.is-finished {
+  border-color: rgb(255 112 94 / 55%);
+  background: linear-gradient(135deg, rgb(105 42 36 / 96%), rgb(65 31 29 / 96%));
 }
 
 .workout-rest-panel .eyebrow {
@@ -1198,10 +1363,19 @@ button {
   font-size: 22px;
 }
 
+.workout-rest-panel.is-finished .eyebrow,
+.workout-rest-panel.is-finished strong {
+  color: #ff8a78;
+}
+
 .workout-rest-panel button {
   min-height: 42px;
   padding: 0 11px;
   font-size: 11px;
+}
+
+.workout-rest-panel button[hidden] {
+  display: none;
 }
 
 .workout-next-exercise {
@@ -2322,6 +2496,24 @@ button {
   line-height: 1.2;
 }
 
+.settings-dialog {
+  max-width: 420px;
+}
+
+.settings-dialog .dialog-header h2 {
+  margin: 5px 0 0;
+  font-size: 25px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+}
+
+.settings-dialog > p {
+  margin: 18px 0 3px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .detail-muscles {
   margin: 9px 0 21px;
   color: var(--muted);
@@ -2405,6 +2597,18 @@ button {
 .nav-item[aria-current="page"] {
   background: rgb(198 243 106 / 8%);
   color: var(--lime);
+}
+
+#screen-workout {
+  padding-bottom: 90px;
+}
+
+.app-shell input,
+.app-shell textarea,
+.exercise-dialog input,
+.exercise-dialog textarea,
+.exercise-picker-dialog input {
+  font-size: max(16px, 1em);
 }
 
 @media (min-width: 600px) {

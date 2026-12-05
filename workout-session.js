@@ -17,6 +17,7 @@ const exerciseTargets = document.querySelector("#workout-exercise-targets");
 const previousSession = document.querySelector("#workout-previous-session");
 const setList = document.querySelector("#workout-set-list");
 const restPanel = document.querySelector("#workout-rest-panel");
+const restLabel = document.querySelector("#workout-rest-label");
 const restCountdown = document.querySelector("#workout-rest-countdown");
 const skipRestButton = document.querySelector("#workout-skip-rest");
 const nextExerciseButton = document.querySelector("#workout-next-exercise");
@@ -85,6 +86,8 @@ function isValidSession(session) {
         typeof session.restTimer === "object" &&
         Number.isInteger(session.restTimer.durationSeconds) &&
         session.restTimer.durationSeconds > 0 &&
+        (session.restTimer.completed === undefined ||
+          typeof session.restTimer.completed === "boolean") &&
         (session.restTimer.endsAt === null || Number.isFinite(session.restTimer.endsAt)) &&
         (session.restTimer.remainingSeconds === null ||
           Number.isFinite(session.restTimer.remainingSeconds)))) &&
@@ -354,6 +357,36 @@ function renderExerciseNavigation(session) {
   );
 }
 
+function updateSetStepperButtons(input, min, max) {
+  const decrement = input.previousElementSibling;
+  const increment = input.nextElementSibling;
+  const currentValue = Number(input.value);
+  decrement.disabled =
+    input.disabled || (Number.isFinite(currentValue) && currentValue <= min);
+  increment.disabled =
+    input.disabled || (Number.isFinite(currentValue) && currentValue >= max);
+}
+
+function createSetStepperButton(direction, labelText, input, min, max, step, exerciseIndex, setIndex, field) {
+  const button = document.createElement("button");
+  button.className = "plan-step-button";
+  button.type = "button";
+  button.textContent = direction < 0 ? "−" : "+";
+  button.setAttribute(
+    "aria-label",
+    `${direction < 0 ? "Diminuisci" : "Aumenta"} ${labelText.toLocaleLowerCase("it-IT")} per la serie ${setIndex + 1}`,
+  );
+  button.addEventListener("click", () => {
+    const enteredValue = Number(input.value);
+    const currentValue = Number.isFinite(enteredValue) ? enteredValue : min;
+    const nextValue = Math.min(max, Math.max(min, currentValue + direction * step));
+    input.value = String(Number(nextValue.toFixed(2)));
+    updateSetValue(exerciseIndex, setIndex, field, input);
+    updateSetStepperButtons(input, min, max);
+  });
+  return button;
+}
+
 function createSetInput(labelText, value, min, max, step, field, exerciseIndex, setIndex) {
   const label = document.createElement("label");
   label.className = "workout-set-field";
@@ -371,10 +404,45 @@ function createSetInput(labelText, value, min, max, step, field, exerciseIndex, 
     `${labelText} serie ${setIndex + 1} di ${state.activeSession.exercises[exerciseIndex].exerciseName}`,
   );
   input.disabled = state.activeSession.status !== "running";
-  input.addEventListener("change", () =>
-    updateSetValue(exerciseIndex, setIndex, field, input),
-  );
-  label.append(labelContent, input);
+  input.addEventListener("change", () => {
+    updateSetValue(exerciseIndex, setIndex, field, input);
+    updateSetStepperButtons(input, min, max);
+  });
+
+  if (field === "weightKg" || field === "reps") {
+    const stepper = document.createElement("div");
+    stepper.className = "workout-set-stepper";
+    const incrementStep = 1;
+    const decrement = createSetStepperButton(
+      -1,
+      labelText,
+      input,
+      min,
+      max,
+      incrementStep,
+      exerciseIndex,
+      setIndex,
+      field,
+    );
+    const increment = createSetStepperButton(
+      1,
+      labelText,
+      input,
+      min,
+      max,
+      incrementStep,
+      exerciseIndex,
+      setIndex,
+      field,
+    );
+    input.addEventListener("input", () => updateSetStepperButtons(input, min, max));
+    input.addEventListener("change", () => updateSetStepperButtons(input, min, max));
+    stepper.append(decrement, input, increment);
+    label.append(labelContent, stepper);
+    updateSetStepperButtons(input, min, max);
+  } else {
+    label.append(labelContent, input);
+  }
   return label;
 }
 
@@ -407,9 +475,9 @@ function renderSetList(session, exercise) {
       createSetInput("Peso (kg)", set.weightKg, 0, 500, "any", "weightKg", exerciseIndex, setIndex),
       createSetInput(
         "Ripetizioni",
-        Math.min(set.reps, exercise.repsTarget),
+        set.reps,
         1,
-        exercise.repsTarget,
+        100,
         "1",
         "reps",
         exerciseIndex,
@@ -435,11 +503,22 @@ function renderSetList(session, exercise) {
 }
 
 function renderRestTimer(session) {
-  const remaining = getRemainingRestSeconds(session);
-  restPanel.hidden = remaining <= 0;
-  if (remaining > 0) {
-    restCountdown.textContent = formatClock(remaining);
+  const timer = session.restTimer;
+  restPanel.hidden = timer === null;
+  if (!timer) {
+    restPanel.classList.remove("is-finished");
+    restLabel.textContent = "RECUPERO";
+    restCountdown.textContent = "00:00";
+    skipRestButton.hidden = false;
+    return;
   }
+
+  const remaining = getRemainingRestSeconds(session);
+  const finished = timer.completed === true || remaining === 0;
+  restPanel.classList.toggle("is-finished", finished);
+  restLabel.textContent = finished ? "RECUPERO TERMINATO" : "RECUPERO";
+  restCountdown.textContent = formatClock(remaining);
+  skipRestButton.hidden = finished;
 }
 
 function renderWorkout() {
@@ -646,7 +725,6 @@ function updateSetValue(exerciseIndex, setIndex, field, input) {
   }
 
   const rawValue = input.value.trim();
-  const repsTarget = session.exercises[exerciseIndex]?.repsTarget;
   let value = null;
   if (!(field === "rir" && rawValue === "")) {
     value = Number(rawValue);
@@ -655,7 +733,7 @@ function updateSetValue(exerciseIndex, setIndex, field, input) {
       (field === "weightKg"
         ? value >= 0 && value <= 500
         : field === "reps"
-          ? Number.isInteger(value) && value >= 1 && value <= repsTarget
+          ? Number.isInteger(value) && value >= 1 && value <= 100
           : Number.isInteger(value) && value >= 0 && value <= 10);
     if (!valid) {
       input.value = set[field] === null ? "" : String(set[field]);
@@ -663,7 +741,7 @@ function updateSetValue(exerciseIndex, setIndex, field, input) {
         field === "rir"
           ? "Il RIR deve essere un numero intero da 0 a 10, oppure vuoto."
           : field === "reps"
-            ? `Le ripetizioni registrate non possono superare il target di ${repsTarget}.`
+            ? "Le ripetizioni devono essere un numero intero da 1 a 100."
             : "Il peso deve essere compreso tra 0 e 500 kg.",
       );
       return;
@@ -695,7 +773,6 @@ function completeSet(exerciseIndex, setIndex) {
 
   const nextSession = cloneSession(session);
   const set = nextSession.exercises[exerciseIndex].sets[setIndex];
-  set.reps = Math.min(set.reps, exercise.repsTarget);
   set.completedAt = new Date().toISOString();
   const remainingInExercise = nextSession.exercises[exerciseIndex].sets.some(
     (item) => item.completedAt === null,
@@ -707,6 +784,7 @@ function completeSet(exerciseIndex, setIndex) {
       durationSeconds,
       endsAt: Date.now() + durationSeconds * 1000,
       remainingSeconds: null,
+      completed: false,
     };
   } else {
     nextSession.restTimer = null;
@@ -757,7 +835,7 @@ function togglePause() {
       nextSession.restTimer.remainingSeconds = getRemainingRestSeconds(session, now);
       nextSession.restTimer.endsAt = null;
       if (nextSession.restTimer.remainingSeconds === 0) {
-        nextSession.restTimer = null;
+        nextSession.restTimer.completed = true;
       }
     }
   } else {
@@ -817,11 +895,6 @@ function finishSession() {
 
   const now = Date.now();
   const finishedSession = cloneSession(session);
-  for (const exercise of finishedSession.exercises) {
-    for (const set of exercise.sets) {
-      set.reps = Math.min(set.reps, exercise.repsTarget);
-    }
-  }
   finishedSession.elapsedSeconds = getElapsedSeconds(session, now);
   finishedSession.planIconId = isWorkoutIconId(finishedSession.planIconId)
     ? finishedSession.planIconId
@@ -923,14 +996,20 @@ function updateTimers() {
   }
 
   workoutElapsedTime.textContent = formatClock(getElapsedSeconds(session));
-  if (session.restTimer && getRemainingRestSeconds(session) === 0 && session.status === "running") {
+  if (
+    session.restTimer &&
+    getRemainingRestSeconds(session) === 0 &&
+    session.status === "running" &&
+    session.restTimer.completed !== true
+  ) {
     const nextSession = cloneSession(session);
-    nextSession.restTimer = null;
+    nextSession.restTimer.completed = true;
     if (persistState({ ...state, activeSession: nextSession })) {
       setMessage("Recupero terminato. Quando sei pronto, continua con la prossima serie.");
       renderWorkout();
     } else {
       state = { ...state, activeSession: nextSession };
+      setMessage("Recupero terminato. Quando sei pronto, continua con la prossima serie.");
       renderWorkout();
     }
     return;

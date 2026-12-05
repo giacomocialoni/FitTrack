@@ -4,7 +4,7 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
 } from "./workout-icons.js?v=1";
-import { getSessionCompletionPercent } from "./workout-session.js?v=7";
+import { getSessionCompletionPercent } from "./workout-session.js?v=8";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const calendarMonthLabel = document.querySelector("#calendar-month-label");
@@ -23,6 +23,10 @@ const bodyWeightForm = document.querySelector("#bodyweight-form");
 const bodyWeightInput = document.querySelector("#bodyweight-value");
 const bodyWeightFormStatus = document.querySelector("#bodyweight-form-status");
 const bodyWeightAddButton = document.querySelector("#bodyweight-add");
+const bodyWeightChart = document.querySelector("#bodyweight-chart");
+const bodyWeightChartEmpty = document.querySelector("#bodyweight-chart-empty");
+const bodyWeightRangeButtons = document.querySelectorAll(".bodyweight-range-button");
+const svgNamespace = "http://www.w3.org/2000/svg";
 
 let getPlans = () => [];
 let getSessions = () => [];
@@ -30,6 +34,7 @@ let plans = [];
 let sessions = [];
 let bodyWeightEntries = [];
 let bodyWeightReadFailed = false;
+let selectedBodyWeightRange = 7;
 let displayedMonth = firstDayOfMonth(new Date());
 let selectedDate = new Date();
 
@@ -281,12 +286,175 @@ function formatWeight(weightKg) {
   })} kg`;
 }
 
+function createChartElement(name, attributes = {}) {
+  const element = document.createElementNS(svgNamespace, name);
+  for (const [attribute, value] of Object.entries(attributes)) {
+    element.setAttribute(attribute, String(value));
+  }
+  return element;
+}
+
+function renderBodyWeightChart() {
+  const rangeLabel =
+    selectedBodyWeightRange === 365 ? "ultimi 12 mesi" : `ultimi ${selectedBodyWeightRange} giorni`;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const firstDay = new Date(today);
+  firstDay.setDate(firstDay.getDate() - selectedBodyWeightRange + 1);
+  const entriesByDay = new Map();
+
+  for (const entry of bodyWeightEntries) {
+    const measuredAt = new Date(entry.measuredAt);
+    const day = new Date(measuredAt.getFullYear(), measuredAt.getMonth(), measuredAt.getDate());
+    if (day < firstDay || day > today) {
+      continue;
+    }
+    const key = getDateKey(day);
+    const previous = entriesByDay.get(key);
+    if (!previous || new Date(entry.measuredAt) > new Date(previous.measuredAt)) {
+      entriesByDay.set(key, entry);
+    }
+  }
+
+  const days = Array.from({ length: selectedBodyWeightRange }, (_, index) => {
+    const date = new Date(firstDay);
+    date.setDate(firstDay.getDate() + index);
+    return { date, entry: entriesByDay.get(getDateKey(date)) ?? null };
+  });
+  const measuredDays = days
+    .map((day, index) => (day.entry ? { ...day, index } : null))
+    .filter((day) => day !== null);
+  bodyWeightChart.replaceChildren();
+
+  if (measuredDays.length === 0) {
+    bodyWeightChart.setAttribute("hidden", "");
+    bodyWeightChartEmpty.hidden = false;
+    bodyWeightChartEmpty.textContent =
+      bodyWeightEntries.length === 0
+        ? "Registra una misura per vedere il grafico."
+        : "Nessuna misura nell’intervallo selezionato.";
+    return;
+  }
+
+  bodyWeightChart.removeAttribute("hidden");
+  bodyWeightChartEmpty.hidden = true;
+  const weights = measuredDays.map(({ entry }) => entry.weightKg);
+  const recordedMinimum = Math.min(...weights);
+  const recordedMaximum = Math.max(...weights);
+  const recordedRange = recordedMaximum - recordedMinimum;
+  const padding = Math.max(0.5, recordedRange * 0.1);
+  const minimum = recordedMinimum - padding;
+  const maximum = recordedMaximum + padding;
+  const plot = { left: 50, right: 350, top: 18, bottom: 176 };
+  const yForWeight = (weight) =>
+    plot.bottom - ((weight - minimum) / (maximum - minimum)) * (plot.bottom - plot.top);
+  const xForIndex = (index) =>
+    plot.left + (index / Math.max(1, days.length - 1)) * (plot.right - plot.left);
+  const axisTitle = createChartElement("text", {
+    class: "bodyweight-chart-axis-title",
+    x: 11,
+    y: (plot.top + plot.bottom) / 2,
+    transform: `rotate(-90 11 ${(plot.top + plot.bottom) / 2})`,
+    "text-anchor": "middle",
+  });
+  axisTitle.textContent = "Peso (kg)";
+  const chartElements = [axisTitle];
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const y = plot.bottom - (tick / 4) * (plot.bottom - plot.top);
+    const value = minimum + (tick / 4) * (maximum - minimum);
+    const gridLine = createChartElement("line", {
+      class: "bodyweight-chart-grid",
+      x1: plot.left,
+      x2: plot.right,
+      y1: y,
+      y2: y,
+    });
+    const label = createChartElement("text", {
+      class: "bodyweight-chart-label",
+      x: plot.left - 7,
+      y: y + 3,
+      "text-anchor": "end",
+    });
+    label.textContent = value.toLocaleString("it-IT", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    chartElements.push(gridLine, label);
+  }
+
+  const path = measuredDays
+    .map(({ index, entry }, pointIndex) => {
+      const command = pointIndex === 0 ? "M" : "L";
+      return `${command}${xForIndex(index).toFixed(2)},${yForWeight(entry.weightKg).toFixed(2)}`;
+    })
+    .join(" ");
+  chartElements.push(
+    createChartElement("path", {
+      class: "bodyweight-chart-line",
+      d: path,
+    }),
+  );
+
+  for (const { date, entry, index } of measuredDays) {
+    const dot = createChartElement("circle", {
+      class: "bodyweight-chart-point",
+      cx: xForIndex(index),
+      cy: yForWeight(entry.weightKg),
+      r: 4,
+    });
+    const tooltip = createChartElement("title");
+    tooltip.textContent = `${getDateLabel(date, { day: "numeric", month: "long" })}: ${formatWeight(entry.weightKg)}`;
+    dot.append(tooltip);
+    chartElements.push(dot);
+  }
+
+  const tickIndices =
+    selectedBodyWeightRange === 7
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : selectedBodyWeightRange === 30
+        ? [0, 6, 12, 18, 24, 29]
+        : Array.from({ length: 12 }, (_, index) =>
+            Math.round((index * (selectedBodyWeightRange - 1)) / 11),
+          );
+  for (const index of tickIndices) {
+    const date = days[index].date;
+    const label = createChartElement("text", {
+      class: "bodyweight-chart-label bodyweight-chart-date",
+      x: xForIndex(index),
+      y: 193,
+      "text-anchor": "middle",
+    });
+    label.textContent =
+      selectedBodyWeightRange === 365
+        ? new Intl.DateTimeFormat("it-IT", { month: "short" }).format(date).replace(/\.$/, "")
+        : new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "numeric" }).format(date);
+    chartElements.push(label);
+  }
+
+  const xAxisTitle = createChartElement("text", {
+    class: "bodyweight-chart-axis-title",
+    x: (plot.left + plot.right) / 2,
+    y: 217,
+    "text-anchor": "middle",
+  });
+  xAxisTitle.textContent = "Giorni";
+  chartElements.push(xAxisTitle);
+  bodyWeightChart.setAttribute(
+    "aria-label",
+    `Grafico del peso negli ${rangeLabel}, da ${minimum.toLocaleString("it-IT", { maximumFractionDigits: 1 })} a ${maximum.toLocaleString("it-IT", { maximumFractionDigits: 1 })} kg. ${measuredDays.length} giorni con una misura; i giorni senza misure non hanno un punto.`,
+  );
+  bodyWeightChart.replaceChildren(...chartElements);
+}
+
 function renderBodyWeight() {
   if (bodyWeightReadFailed) {
     bodyWeightSummary.textContent =
       "Le misure salvate non sono leggibili. Non verranno sovrascritte con dati vuoti.";
     bodyWeightSummary.dataset.state = "error";
     bodyWeightHistory.replaceChildren();
+    bodyWeightChart.setAttribute("hidden", "");
+    bodyWeightChartEmpty.hidden = true;
     bodyWeightAddButton.disabled = true;
     return;
   }
@@ -300,6 +468,7 @@ function renderBodyWeight() {
   if (recentEntries.length === 0) {
     bodyWeightSummary.textContent = "Registra una misura per iniziare a seguire il tuo andamento.";
     bodyWeightHistory.replaceChildren();
+    renderBodyWeightChart();
     return;
   }
 
@@ -329,6 +498,7 @@ function renderBodyWeight() {
     summary.append(change);
   }
   bodyWeightSummary.replaceChildren(summary);
+  renderBodyWeightChart();
 
   bodyWeightHistory.replaceChildren(
     ...recentEntries.map((entry) => {
@@ -422,6 +592,18 @@ export function initializeDashboard(options) {
     bodyWeightDialog.showModal();
     bodyWeightInput.focus();
   });
+  for (const button of bodyWeightRangeButtons) {
+    button.addEventListener("click", () => {
+      selectedBodyWeightRange = Number(button.dataset.days);
+      for (const rangeButton of bodyWeightRangeButtons) {
+        rangeButton.setAttribute(
+          "aria-pressed",
+          String(rangeButton === button),
+        );
+      }
+      renderBodyWeightChart();
+    });
+  }
   document.querySelector("#bodyweight-close").addEventListener("click", () => bodyWeightDialog.close());
   document.querySelector("#bodyweight-cancel").addEventListener("click", () => bodyWeightDialog.close());
   bodyWeightDialog.addEventListener("click", (event) => {

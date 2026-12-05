@@ -1,7 +1,7 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
-import { initializeDashboard } from "./dashboard.js?v=2";
+import { initializeDashboard } from "./dashboard.js?v=5";
 import { initializePlanManager } from "./plan-manager.js?v=11";
-import { initializeWorkoutSession } from "./workout-session.js?v=7";
+import { initializeWorkoutSession } from "./workout-session.js?v=8";
 
 const screens = new Set(["today", "plans", "catalog", "history", "workout"]);
 const screenElements = document.querySelectorAll(".screen");
@@ -12,6 +12,9 @@ const exerciseFilters = document.querySelector("#exercise-filters");
 const exerciseResultCount = document.querySelector("#exercise-result-count");
 const noExerciseResults = document.querySelector("#exercise-no-results");
 const exerciseDialog = document.querySelector("#exercise-dialog");
+const settingsDialog = document.querySelector("#settings-dialog");
+const settingsButton = document.querySelector("#settings-button");
+const settingsCloseButton = document.querySelector("#settings-close");
 const resumeWorkoutButton = document.querySelector("#resume-active-workout");
 const svgNamespace = "http://www.w3.org/2000/svg";
 let activeMuscleGroup = "Tutti";
@@ -241,6 +244,13 @@ document.querySelector(".dialog-close").addEventListener("click", () => exercise
 exerciseDialog.addEventListener("click", (event) => {
   if (event.target === exerciseDialog) {
     exerciseDialog.close();
+  }
+});
+settingsButton.addEventListener("click", () => settingsDialog.showModal());
+settingsCloseButton.addEventListener("click", () => settingsDialog.close());
+settingsDialog.addEventListener("click", (event) => {
+  if (event.target === settingsDialog) {
+    settingsDialog.close();
   }
 });
 
