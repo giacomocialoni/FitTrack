@@ -3,7 +3,7 @@ import { initializeDashboard } from "./dashboard.js?v=7";
 import { initializePlanManager } from "./plan-manager.js?v=12";
 import { initializeWorkoutSession } from "./workout-session.js?v=12";
 import { initializeDataTransfer } from "./data-transfer.js?v=7";
-import { initializeProgress } from "./progress.js?v=4";
+import { initializeProgress } from "./progress.js?v=5";
 import { initializeRecovery } from "./recovery.js?v=3";
 
 const screens = new Set(["today", "progress", "plans", "catalog", "history", "workout"]);

@@ -199,9 +199,12 @@ function renderMuscleGroupChart(records, group) {
     }
     const history = byExercise.get(record.exerciseId) ?? {
       name: record.exerciseName,
-      values: Array(30).fill(0),
+      dailyCounts: new Map(),
     };
-    history.values[dayIndex] += 1;
+    history.dailyCounts.set(
+      dayIndex,
+      (history.dailyCounts.get(dayIndex) ?? 0) + 1,
+    );
     byExercise.set(record.exerciseId, history);
   }
 
@@ -223,7 +226,7 @@ function renderMuscleGroupChart(records, group) {
   const bottom = 178;
   const maximum = Math.max(
     1,
-    ...histories.flatMap((history) => history.values),
+    ...histories.flatMap((history) => [...history.dailyCounts.values()]),
   );
   const x = (index) => left + (index / 29) * (right - left);
   const y = (value) => bottom - (value / maximum) * (bottom - top);
@@ -274,9 +277,12 @@ function renderMuscleGroupChart(records, group) {
 
   histories.forEach((history, index) => {
     const color = muscleChartColors[index % muscleChartColors.length];
-    const path = history.values
-      .map((value, pointIndex) =>
-        `${pointIndex === 0 ? "M" : "L"} ${x(pointIndex)} ${y(value)}`,
+    const points = [...history.dailyCounts].sort(
+      ([firstDayIndex], [secondDayIndex]) => firstDayIndex - secondDayIndex,
+    );
+    const path = points
+      .map(([dayIndex, value], pointIndex) =>
+        `${pointIndex === 0 ? "M" : "L"} ${x(dayIndex)} ${y(value)}`,
       )
       .join(" ");
     elements.push(
@@ -286,19 +292,16 @@ function renderMuscleGroupChart(records, group) {
         stroke: color,
       }),
     );
-    history.values.forEach((value, pointIndex) => {
-      if (value === 0) {
-        return;
-      }
+    points.forEach(([dayIndex, value]) => {
       const marker = createSvgElement("circle", {
-        cx: x(pointIndex),
+        cx: x(dayIndex),
         cy: y(value),
         r: 3.5,
         class: "progress-chart-point",
         fill: color,
       });
       const date = new Date(firstDay);
-      date.setDate(firstDay.getDate() + pointIndex);
+      date.setDate(firstDay.getDate() + dayIndex);
       const tooltip = createSvgElement("title");
       tooltip.textContent = `${formatShortDate(date)}: ${value} serie`;
       marker.append(tooltip);
