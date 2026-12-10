@@ -11,8 +11,8 @@
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
     <title>Oggi — FitTrack</title>
-    <link rel="stylesheet" href="./styles.css?v=12">
-    <script type="module" src="./app.js?v=25"></script>
+    <link rel="stylesheet" href="./styles.css?v=14">
+    <script type="module" src="./app.js?v=27"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -27,8 +27,8 @@
         <div class="topbar-actions">
           <button class="settings-button" id="settings-button" type="button" aria-label="Apri impostazioni">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/>
-              <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.73v.5a2 2 0 0 1-1 1.73l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.73l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
             </svg>
           </button>
         </div>
@@ -74,6 +74,16 @@
               </div>
             </div>
             <div class="calendar-day-sessions" id="calendar-day-sessions"></div>
+            <label class="creatine-checkin" id="creatine-checkin">
+              <input id="creatine-toggle" type="checkbox" aria-describedby="creatine-date-label">
+              <span class="creatine-checkin-mark" aria-hidden="true"></span>
+              <span class="creatine-checkin-copy">
+                <strong>Creatina</strong>
+                <small id="creatine-date-label">Assunzione non registrata</small>
+              </span>
+              <span class="creatine-checkin-state" id="creatine-state">Da segnare</span>
+            </label>
+            <p class="creatine-message" id="creatine-message" role="status" aria-live="polite"></p>
           </section>
 
           <section class="recovery-card" aria-labelledby="recovery-title">
@@ -83,13 +93,9 @@
                 <h2 id="recovery-title">Check-in recupero</h2>
               </div>
             </div>
-            <p class="recovery-intro">Segna sonno, energia e indolenzimento. Le risposte restano private su questo dispositivo.</p>
+            <p class="recovery-intro">Segna energia e indolenzimento. I dati restano privati su questo dispositivo.</p>
             <form id="recovery-form" novalidate>
               <div class="recovery-form-grid">
-                <label class="plan-form-field">
-                  <span>Sonno <small>(ore)</small></span>
-                  <input id="recovery-sleep" name="sleepHours" type="number" inputmode="decimal" min="0" max="16" step="0.5" required>
-                </label>
                 <label class="plan-form-field">
                   <span>Energia</span>
                   <select id="recovery-energy" name="energy" required>
@@ -175,6 +181,93 @@
             </div>
             <p class="insight-empty" id="muscle-volume-empty">Completa un allenamento per iniziare a vedere il volume.</p>
             <div class="muscle-volume-list" id="muscle-volume-list"></div>
+          </section>
+
+          <section class="insight-panel muscle-analysis-panel" aria-labelledby="muscle-analysis-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">ULTIMI 30 GIORNI</p>
+                <h2 id="muscle-analysis-title">Andamento per muscolo</h2>
+              </div>
+            </div>
+            <p class="muscle-analysis-intro">Seleziona un’area del corpo. Sono conteggiate le serie completate degli esercizi che coinvolgono quel gruppo, anche come muscolo secondario.</p>
+            <div class="muscle-map-layout">
+              <div class="muscle-body-map" role="group" aria-label="Mappa interattiva dei gruppi muscolari">
+                <div class="muscle-body-view">
+                  <svg class="muscle-body-svg" viewBox="0 0 100 190" role="group" aria-label="Vista frontale">
+                    <circle class="body-silhouette" cx="50" cy="17" r="10"/>
+                    <path class="body-silhouette" d="M43 29h14v8H43zM40 37h20l8 13-5 47H37l-5-47zM32 43 23 48l-8 39 8 3 12-34m33-13 9 5 8 39-8 3-12-34M38 94h24l-3 15-2 33-8 1-2-31-2 31-8-1-2-33zM38 142h9l-2 35h-9zm15 0h9l2 35h-9z"/>
+                    <g class="muscle-region" data-muscle-group="Spalle" role="button" tabindex="0" aria-label="Seleziona Spalle">
+                      <path d="M38 39q6-5 12 1l-2 13-12-2-4-5zM62 39q-6-5-12 1l2 13 12-2 4-5z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Petto" role="button" tabindex="0" aria-label="Seleziona Petto">
+                      <path d="M39 51q11-5 21 0l-2 15H41z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Bicipiti" role="button" tabindex="0" aria-label="Seleziona Bicipiti">
+                      <path d="m31 53-7 32-5-1 7-33zM69 53l7 32 5-1-7-33z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Addome" role="button" tabindex="0" aria-label="Seleziona Addome">
+                      <path d="M42 67h16l2 25H40z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Quadricipiti" role="button" tabindex="0" aria-label="Seleziona Quadricipiti">
+                      <path d="M39 96h9l-2 39h-7zm13 0h9l2 39h-7z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Polpacci" role="button" tabindex="0" aria-label="Seleziona Polpacci">
+                      <path d="M38 143h8l-2 31h-8zm16 0h8l2 31h-8z"/>
+                    </g>
+                  </svg>
+                  <span>Davanti</span>
+                </div>
+                <div class="muscle-body-view">
+                  <svg class="muscle-body-svg" viewBox="0 0 100 190" role="group" aria-label="Vista posteriore">
+                    <circle class="body-silhouette" cx="50" cy="17" r="10"/>
+                    <path class="body-silhouette" d="M43 29h14v8H43zM40 37h20l8 13-5 47H37l-5-47zM32 43 23 48l-8 39 8 3 12-34m33-13 9 5 8 39-8 3-12-34M38 94h24l-3 15-2 33-8 1-2-31-2 31-8-1-2-33zM38 142h9l-2 35h-9zm15 0h9l2 35h-9z"/>
+                    <g class="muscle-region" data-muscle-group="Spalle" role="button" tabindex="0" aria-label="Seleziona Spalle">
+                      <path d="M38 39q6-5 12 1l-2 13-12-2-4-5zM62 39q-6-5-12 1l2 13 12-2 4-5z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Tricipiti" role="button" tabindex="0" aria-label="Seleziona Tricipiti">
+                      <path d="m31 53-7 32-5-1 7-33zM69 53l7 32 5-1-7-33z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Schiena" role="button" tabindex="0" aria-label="Seleziona Schiena">
+                      <path d="M40 49h20l4 24-14 8-14-8z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Glutei" role="button" tabindex="0" aria-label="Seleziona Glutei">
+                      <path d="M38 80h24l1 14H37z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Femorali" role="button" tabindex="0" aria-label="Seleziona Femorali">
+                      <path d="M39 96h9l-2 39h-7zm13 0h9l2 39h-7z"/>
+                    </g>
+                    <g class="muscle-region" data-muscle-group="Polpacci" role="button" tabindex="0" aria-label="Seleziona Polpacci">
+                      <path d="M38 143h8l-2 31h-8zm16 0h8l2 31h-8z"/>
+                    </g>
+                  </svg>
+                  <span>Dietro</span>
+                </div>
+              </div>
+              <div class="muscle-map-options" id="muscle-map-options" role="group" aria-label="Seleziona gruppo muscolare"></div>
+            </div>
+            <h3 class="selected-muscle-title" id="selected-muscle-title">Petto</h3>
+            <div class="muscle-change-grid" aria-label="Variazione rispetto al periodo precedente">
+              <article class="muscle-change-card">
+                <span>Settimana</span>
+                <strong id="muscle-change-week">—</strong>
+                <small id="muscle-volume-week">0 serie</small>
+              </article>
+              <article class="muscle-change-card">
+                <span>Mese</span>
+                <strong id="muscle-change-month">—</strong>
+                <small id="muscle-volume-month">0 serie</small>
+              </article>
+              <article class="muscle-change-card">
+                <span>Anno</span>
+                <strong id="muscle-change-year">—</strong>
+                <small id="muscle-volume-year">0 serie</small>
+              </article>
+            </div>
+            <p class="muscle-change-note">Variazione delle serie completate rispetto ai 7, 30 o 365 giorni precedenti.</p>
+            <p class="insight-empty" id="muscle-group-empty">Non ci sono ancora serie completate per questo gruppo negli ultimi 30 giorni.</p>
+            <div class="muscle-chart-legend" id="muscle-chart-legend" aria-label="Esercizi nel grafico"></div>
+            <svg class="muscle-group-chart" id="muscle-group-chart" viewBox="0 0 360 224" role="img" hidden></svg>
           </section>
 
           <section class="insight-panel exercise-progress-panel" aria-labelledby="exercise-progress-title">
@@ -307,8 +400,30 @@
         <section class="screen" id="screen-history" aria-labelledby="history-title" hidden>
           <p class="eyebrow">IL TUO PERCORSO</p>
           <h1 class="page-title" id="history-title">Storico</h1>
-          <p class="intro">Le sessioni completate, raccolte in un unico posto.</p>
+          <p class="intro">Una panoramica rapida dei tuoi allenamenti, con i dettagli completi quando ti servono.</p>
           <p class="history-message" id="history-message" role="status" aria-live="polite" hidden></p>
+          <section class="history-overview" aria-label="Riepilogo dello storico">
+            <article class="history-overview-card">
+              <span>Allenamenti</span>
+              <strong id="history-total-sessions">0</strong>
+              <small>in totale</small>
+            </article>
+            <article class="history-overview-card">
+              <span>Serie</span>
+              <strong id="history-total-sets">0</strong>
+              <small>completate</small>
+            </article>
+            <article class="history-overview-card">
+              <span>Tempo</span>
+              <strong id="history-total-time">0 min</strong>
+              <small>di allenamento</small>
+            </article>
+          </section>
+          <div class="history-filters" id="history-filters" role="group" aria-label="Filtra allenamenti">
+            <button class="history-filter-button" type="button" data-history-filter="all" aria-pressed="true">Tutti</button>
+            <button class="history-filter-button" type="button" data-history-filter="completed" aria-pressed="false">Completati</button>
+            <button class="history-filter-button" type="button" data-history-filter="partial" aria-pressed="false">Parziali</button>
+          </div>
           <article class="empty-state" id="history-empty">
             <span class="empty-icon large" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -318,6 +433,7 @@
             <h2>Il tuo storico comincia con la prima sessione</h2>
             <p>Quando salverai un allenamento, potrai ritrovarlo qui.</p>
           </article>
+          <p class="history-filter-empty" id="history-filter-empty" role="status" hidden>Nessun allenamento corrisponde a questo filtro.</p>
           <div class="session-history-list" id="session-history-list" hidden></div>
         </section>
 

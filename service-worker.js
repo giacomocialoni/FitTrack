@@ -1,15 +1,15 @@
-const cacheName = "fittrack-shell-v37";
+const cacheName = "fittrack-shell-v39";
 const appFiles = [
   "./",
   "./index.html",
-  "./styles.css?v=12",
-  "./app.js?v=25",
-  "./data-transfer.js?v=5",
-  "./progress.js?v=2",
-  "./recovery.js?v=1",
+  "./styles.css?v=14",
+  "./app.js?v=27",
+  "./data-transfer.js?v=7",
+  "./progress.js?v=4",
+  "./recovery.js?v=3",
   "./plan-manager.js?v=12",
-  "./workout-session.js?v=10",
-  "./dashboard.js?v=5",
+  "./workout-session.js?v=12",
+  "./dashboard.js?v=7",
   "./workout-icons.js?v=1",
   "./assets/workout-icons.svg",
   "./exercise-data.js",

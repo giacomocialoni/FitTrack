@@ -1,4 +1,28 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
+const muscleAliases = new Map([
+  ["pettorali", "Petto"],
+  ["deltoidi anteriori", "Spalle"],
+  ["deltoidi posteriori", "Spalle"],
+  ["deltoidi stabilizzatori", "Spalle"],
+  ["trapezio", "Schiena"],
+  ["trapezio superiore", "Schiena"],
+  ["trapezio medio", "Schiena"],
+  ["romboidi", "Schiena"],
+  ["muscoli della parte alta della schiena", "Schiena"],
+  ["erettori spinali", "Schiena"],
+  ["brachiale", "Bicipiti"],
+  ["brachioradiale", "Bicipiti"],
+  ["avambracci", "Bicipiti"],
+  ["addominali", "Addome"],
+]);
+const muscleChartColors = [
+  "#c6f36a",
+  "#78b9ff",
+  "#ff8291",
+  "#d5a5ff",
+  "#f2bd6d",
+  "#69d8c6",
+];
 const completedSet = (set) =>
   typeof set.completedAt === "string" && Number.isFinite(Date.parse(set.completedAt));
 
@@ -51,6 +75,263 @@ function getSessionSetCount(session) {
     (total, exercise) => total + getCompletedSets(exercise).length,
     0,
   );
+}
+
+function getTargetMuscleGroups(exercise, exerciseById, knownGroups) {
+  const definition = exerciseById.get(exercise.exerciseId);
+  const candidates = [
+    exercise.group ?? definition?.group,
+    ...(definition?.secondaryMuscles ?? []),
+  ];
+  const groups = new Set();
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") {
+      continue;
+    }
+    const normalized = candidate.trim().toLocaleLowerCase("it-IT");
+    const group =
+      knownGroups.find((item) => item.toLocaleLowerCase("it-IT") === normalized) ??
+      muscleAliases.get(normalized);
+    if (group) {
+      groups.add(group);
+    }
+  }
+  return groups;
+}
+
+function getDateNumber(date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+}
+
+function getMuscleSetRecords(sessions, exerciseById, knownGroups) {
+  const records = [];
+  for (const session of sessions) {
+    const date = new Date(session.startedAt);
+    if (!Number.isFinite(date.getTime())) {
+      continue;
+    }
+    for (const exercise of session.exercises) {
+      const groups = getTargetMuscleGroups(exercise, exerciseById, knownGroups);
+      if (groups.size === 0) {
+        continue;
+      }
+      const sets = getCompletedSets(exercise);
+      for (const set of sets) {
+        records.push({
+          date,
+          exerciseId: exercise.exerciseId,
+          exerciseName: getExerciseName(
+            exercise.exerciseId,
+            exerciseById,
+            exercise.exerciseName,
+          ),
+          groups,
+        });
+      }
+    }
+  }
+  return records;
+}
+
+function getPeriodSetCounts(records, group, days) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayNumber = getDateNumber(today);
+  const currentStart = todayNumber - days + 1;
+  const previousStart = currentStart - days;
+  let current = 0;
+  let previous = 0;
+  for (const record of records) {
+    if (!record.groups.has(group)) {
+      continue;
+    }
+    const day = getDateNumber(record.date);
+    if (day >= currentStart && day <= todayNumber) {
+      current += 1;
+    } else if (day >= previousStart && day < currentStart) {
+      previous += 1;
+    }
+  }
+  return { current, previous };
+}
+
+function formatPeriodChange(current, previous) {
+  if (previous === 0) {
+    return current === 0 ? "—" : "Nuovo";
+  }
+  const change = Math.round(((current - previous) / previous) * 100);
+  return `${change > 0 ? "+" : ""}${change}%`;
+}
+
+function renderMuscleChanges(records, group) {
+  const periods = [
+    { days: 7, changeId: "#muscle-change-week", volumeId: "#muscle-volume-week" },
+    { days: 30, changeId: "#muscle-change-month", volumeId: "#muscle-volume-month" },
+    { days: 365, changeId: "#muscle-change-year", volumeId: "#muscle-volume-year" },
+  ];
+  for (const period of periods) {
+    const { current, previous } = getPeriodSetCounts(records, group, period.days);
+    document.querySelector(period.changeId).textContent =
+      formatPeriodChange(current, previous);
+    document.querySelector(period.volumeId).textContent =
+      `${current} serie · prima ${previous} serie`;
+  }
+}
+
+function renderMuscleGroupChart(records, group) {
+  const chart = document.querySelector("#muscle-group-chart");
+  const legend = document.querySelector("#muscle-chart-legend");
+  const empty = document.querySelector("#muscle-group-empty");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const firstDay = new Date(today);
+  firstDay.setDate(firstDay.getDate() - 29);
+  const firstDayNumber = getDateNumber(firstDay);
+  const byExercise = new Map();
+
+  for (const record of records) {
+    if (!record.groups.has(group)) {
+      continue;
+    }
+    const dayIndex = getDateNumber(record.date) - firstDayNumber;
+    if (dayIndex < 0 || dayIndex > 29) {
+      continue;
+    }
+    const history = byExercise.get(record.exerciseId) ?? {
+      name: record.exerciseName,
+      values: Array(30).fill(0),
+    };
+    history.values[dayIndex] += 1;
+    byExercise.set(record.exerciseId, history);
+  }
+
+  const histories = [...byExercise.values()].sort((first, second) =>
+    first.name.localeCompare(second.name, "it-IT"),
+  );
+  empty.hidden = histories.length > 0;
+  legend.replaceChildren();
+  if (histories.length === 0) {
+    chart.setAttribute("hidden", "");
+    chart.replaceChildren();
+    return;
+  }
+  chart.removeAttribute("hidden");
+
+  const left = 40;
+  const right = 344;
+  const top = 16;
+  const bottom = 178;
+  const maximum = Math.max(
+    1,
+    ...histories.flatMap((history) => history.values),
+  );
+  const x = (index) => left + (index / 29) * (right - left);
+  const y = (value) => bottom - (value / maximum) * (bottom - top);
+  const elements = [
+    createSvgElement("line", {
+      x1: left,
+      x2: right,
+      y1: bottom,
+      y2: bottom,
+      class: "progress-chart-axis",
+    }),
+    createSvgElement("line", {
+      x1: left,
+      x2: left,
+      y1: top,
+      y2: bottom,
+      class: "progress-chart-axis",
+    }),
+  ];
+  const maxLabel = createSvgElement("text", {
+    x: left - 7,
+    y: top + 4,
+    class: "progress-chart-axis-label",
+    "text-anchor": "end",
+  });
+  maxLabel.textContent = String(maximum);
+  const zeroLabel = createSvgElement("text", {
+    x: left - 7,
+    y: bottom + 3,
+    class: "progress-chart-axis-label",
+    "text-anchor": "end",
+  });
+  zeroLabel.textContent = "0";
+  elements.push(maxLabel, zeroLabel);
+
+  for (const index of [0, 7, 14, 21, 29]) {
+    const date = new Date(firstDay);
+    date.setDate(firstDay.getDate() + index);
+    const label = createSvgElement("text", {
+      x: x(index),
+      y: bottom + 19,
+      class: "progress-chart-date",
+      "text-anchor": index === 0 ? "start" : index === 29 ? "end" : "middle",
+    });
+    label.textContent = formatShortDate(date);
+    elements.push(label);
+  }
+
+  histories.forEach((history, index) => {
+    const color = muscleChartColors[index % muscleChartColors.length];
+    const path = history.values
+      .map((value, pointIndex) =>
+        `${pointIndex === 0 ? "M" : "L"} ${x(pointIndex)} ${y(value)}`,
+      )
+      .join(" ");
+    elements.push(
+      createSvgElement("path", {
+        d: path,
+        class: "progress-chart-line",
+        stroke: color,
+      }),
+    );
+    history.values.forEach((value, pointIndex) => {
+      if (value === 0) {
+        return;
+      }
+      const marker = createSvgElement("circle", {
+        cx: x(pointIndex),
+        cy: y(value),
+        r: 3.5,
+        class: "progress-chart-point",
+        fill: color,
+      });
+      const date = new Date(firstDay);
+      date.setDate(firstDay.getDate() + pointIndex);
+      const tooltip = createSvgElement("title");
+      tooltip.textContent = `${formatShortDate(date)}: ${value} serie`;
+      marker.append(tooltip);
+      elements.push(marker);
+    });
+    const legendItem = document.createElement("span");
+    legendItem.className = "muscle-chart-legend-item";
+    const swatch = document.createElement("span");
+    swatch.className = "muscle-chart-legend-swatch";
+    swatch.style.backgroundColor = color;
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.textContent = history.name;
+    legendItem.append(swatch, name);
+    legend.append(legendItem);
+  });
+  chart.setAttribute(
+    "aria-label",
+    `Serie completate per esercizio del gruppo ${group} negli ultimi 30 giorni.`,
+  );
+  chart.replaceChildren(...elements);
+}
+
+function renderMuscleAnalysis(records, group) {
+  document.querySelector("#selected-muscle-title").textContent = group;
+  for (const button of document.querySelectorAll(".muscle-map-option")) {
+    button.setAttribute("aria-pressed", String(button.dataset.muscleGroup === group));
+  }
+  for (const region of document.querySelectorAll(".muscle-region")) {
+    region.classList.toggle("is-selected", region.dataset.muscleGroup === group);
+  }
+  renderMuscleChanges(records, group);
+  renderMuscleGroupChart(records, group);
 }
 
 function renderMuscleVolumes(sessions, exerciseById) {
@@ -301,11 +582,46 @@ function renderPersonalRecords(historyByExercise) {
   );
 }
 
-export function initializeProgress(exercises, getSessions) {
+export function initializeProgress(exercises, getSessions, muscleGroups) {
   const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const exerciseSelect = document.querySelector("#progress-exercise-select");
   const metricSelect = document.querySelector("#progress-metric-select");
+  const muscleMapOptions = document.querySelector("#muscle-map-options");
+  const knownMuscleGroups = [...new Set(muscleGroups)];
+  let selectedMuscleGroup = knownMuscleGroups[0] ?? "Petto";
   let historyByExercise = new Map();
+  let muscleRecords = [];
+
+  const selectMuscleGroup = (group) => {
+    if (!knownMuscleGroups.includes(group)) {
+      return;
+    }
+    selectedMuscleGroup = group;
+    renderMuscleAnalysis(muscleRecords, selectedMuscleGroup);
+  };
+  muscleMapOptions.replaceChildren(
+    ...knownMuscleGroups.map((group) => {
+      const button = document.createElement("button");
+      button.className = "muscle-map-option";
+      button.type = "button";
+      button.dataset.muscleGroup = group;
+      button.textContent = group;
+      button.setAttribute("aria-pressed", String(group === selectedMuscleGroup));
+      button.addEventListener("click", () => selectMuscleGroup(group));
+      return button;
+    }),
+  );
+  for (const region of document.querySelectorAll(".muscle-region")) {
+    region.addEventListener("click", () =>
+      selectMuscleGroup(region.dataset.muscleGroup),
+    );
+    region.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectMuscleGroup(region.dataset.muscleGroup);
+      }
+    });
+  }
 
   const renderSelectedExercise = () => {
     const history = historyByExercise.get(exerciseSelect.value);
@@ -350,6 +666,8 @@ export function initializeProgress(exercises, getSessions) {
       `${formatNumber(weeklyLoad, 0)} kg`;
 
     renderMuscleVolumes(sessions, exerciseById);
+    muscleRecords = getMuscleSetRecords(sessions, exerciseById, knownMuscleGroups);
+    renderMuscleAnalysis(muscleRecords, selectedMuscleGroup);
     historyByExercise = getExerciseHistory(sessions, exerciseById);
     const hadExercises = renderExerciseOptions(historyByExercise, exerciseSelect);
     renderPersonalRecords(historyByExercise);

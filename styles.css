@@ -15,16 +15,326 @@
   --radius-card: 22px;
 }
 
+.creatine-checkin {
+  position: relative;
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgb(var(--accent-rgb) / 22%);
+  border-radius: 17px;
+  background:
+    linear-gradient(120deg, rgb(var(--accent-rgb) / 10%), rgb(255 255 255 / 3%)),
+    rgb(17 20 17 / 55%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.creatine-checkin.is-taken {
+  border-color: rgb(var(--accent-rgb) / 50%);
+  background:
+    linear-gradient(120deg, rgb(var(--accent-rgb) / 17%), rgb(255 255 255 / 4%)),
+    rgb(17 20 17 / 62%);
+}
+
+.creatine-checkin input {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 23px;
+  height: 23px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.creatine-checkin-mark {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1.5px solid var(--muted);
+  border-radius: 8px;
+  color: var(--lime-ink);
+  pointer-events: none;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.creatine-checkin-mark::after {
+  width: 10px;
+  height: 6px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  content: "";
+  opacity: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.creatine-checkin input:checked + .creatine-checkin-mark {
+  border-color: var(--lime);
+  background: var(--lime);
+}
+
+.creatine-checkin input:checked + .creatine-checkin-mark::after {
+  opacity: 1;
+}
+
+.creatine-checkin input:focus-visible + .creatine-checkin-mark {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.creatine-checkin-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.creatine-checkin-copy strong {
+  font-size: 13px;
+}
+
+.creatine-checkin-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.creatine-checkin-state {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.creatine-checkin.is-taken .creatine-checkin-state {
+  color: var(--lime);
+}
+
+.creatine-checkin input:disabled ~ .creatine-checkin-state {
+  color: var(--muted);
+}
+
+.creatine-message {
+  margin: 6px 2px 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.creatine-message:empty {
+  display: none;
+}
+
+.creatine-message[data-state="error"] {
+  color: #ffc0b2;
+}
+
 :root[data-accent="blue"] {
   --lime: #78b9ff;
   --lime-ink: #10243a;
   --accent-rgb: 120 185 255;
 }
 
+.muscle-analysis-intro {
+  margin: -2px 0 13px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.muscle-map-layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 5%);
+  border-radius: 18px;
+  background: rgb(9 12 9 / 28%);
+}
+
+.muscle-body-map {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+}
+
+.muscle-body-view {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.muscle-body-svg {
+  display: block;
+  width: min(100%, 74px);
+  overflow: visible;
+}
+
+.body-silhouette {
+  fill: rgb(157 166 155 / 13%);
+  stroke: rgb(157 166 155 / 34%);
+  stroke-width: 1;
+}
+
+.muscle-region {
+  fill: rgb(var(--accent-rgb) / 20%);
+  stroke: rgb(var(--accent-rgb) / 44%);
+  stroke-width: 1;
+  cursor: pointer;
+  transition: fill 130ms ease, stroke 130ms ease;
+}
+
+.muscle-region:hover,
+.muscle-region:focus-visible,
+.muscle-region.is-selected {
+  fill: var(--lime);
+  stroke: var(--lime);
+  outline: none;
+}
+
+.muscle-map-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.muscle-map-option {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 3%);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 650;
+  transition: border-color 130ms ease, color 130ms ease, background 130ms ease;
+}
+
+.muscle-map-option[aria-pressed="true"] {
+  border-color: rgb(var(--accent-rgb) / 52%);
+  background: rgb(var(--accent-rgb) / 12%);
+  color: var(--lime);
+}
+
+.muscle-map-option:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.selected-muscle-title {
+  margin: 16px 0 9px;
+  font-size: 15px;
+}
+
+.muscle-change-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.muscle-change-card {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid rgb(255 255 255 / 6%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 3%);
+}
+
+.muscle-change-card span,
+.muscle-change-card small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.muscle-change-card strong {
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 4vw, 18px);
+}
+
+.muscle-change-card small {
+  line-height: 1.35;
+}
+
+.muscle-change-note {
+  margin: 8px 0 2px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.muscle-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  margin-top: 12px;
+}
+
+.muscle-chart-legend:empty {
+  display: none;
+}
+
+.muscle-chart-legend-item {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.muscle-chart-legend-swatch {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.muscle-group-chart {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  overflow: visible;
+}
+
+.muscle-group-chart[hidden] {
+  display: none;
+}
+
 :root[data-accent="red"] {
   --lime: #ff8291;
   --lime-ink: #35151b;
   --accent-rgb: 255 130 145;
+}
+
+.session-history-exercise {
+  display: grid;
+  gap: 3px;
+}
+
+.session-history-exercise strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.session-history-exercise span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 :root[data-high-contrast="true"] {
@@ -204,7 +514,12 @@ button {
 .progress-stat-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: linear-gradient(145deg, #1d221d, #181c18);
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 5%), rgb(var(--accent-rgb) / 2%)),
+    linear-gradient(145deg, #1d221d, #181c18);
+  box-shadow: 0 16px 38px rgb(0 0 0 / 16%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 .dashboard-plan-prompt {
@@ -327,6 +642,26 @@ button {
   content: "";
 }
 
+.calendar-day.has-creatine {
+  background: rgb(var(--accent-rgb) / 5%);
+}
+
+.calendar-creatine-marker {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  width: 12px;
+  height: 12px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-size: 8px;
+  font-weight: 850;
+  line-height: 1;
+}
+
 .calendar-day-number {
   font-size: 11px;
   line-height: 1.2;
@@ -384,6 +719,19 @@ button {
   width: 15px;
   height: 15px;
   color: var(--lime);
+}
+
+.calendar-legend-creatine {
+  display: grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-size: 9px;
+  font-weight: 850;
+  line-height: 1;
 }
 
 .calendar-day-panel {
@@ -504,10 +852,6 @@ button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
   margin-top: 15px;
-}
-
-.recovery-form-grid > :first-child {
-  grid-column: 1 / -1;
 }
 
 .recovery-form-actions {
@@ -2115,7 +2459,12 @@ button {
   padding: 17px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: linear-gradient(145deg, #1d221d, #181c18);
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 5%), rgb(var(--accent-rgb) / 2%)),
+    linear-gradient(145deg, #1d221d, #181c18);
+  box-shadow: 0 16px 38px rgb(0 0 0 / 17%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 .session-history-heading {
@@ -2159,6 +2508,37 @@ button {
   color: #c8d0c4;
 }
 
+.session-history-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.session-history-metric {
+  display: grid;
+  gap: 3px;
+  padding: 9px 8px;
+  border: 1px solid rgb(255 255 255 / 5%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 3%);
+}
+
+.session-history-metric strong {
+  font-size: 14px;
+}
+
+.session-history-metric span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.session-history-duration {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
 .session-history-details {
   margin-top: 12px;
   border-top: 1px solid var(--border);
@@ -2192,6 +2572,88 @@ button {
 
 .history-message[data-state="error"] {
   color: #ffc0b2;
+}
+
+.history-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 16px 0 13px;
+}
+
+.history-overview-card {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 13px 10px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 5%), rgb(var(--accent-rgb) / 2%)),
+    rgb(26 30 26 / 72%);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 14%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.history-overview-card span,
+.history-overview-card small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.history-overview-card strong {
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 4.5vw, 21px);
+  letter-spacing: -0.035em;
+}
+
+.history-overview-card small {
+  line-height: 1.3;
+}
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 13px;
+}
+
+.history-filter-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 3%);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.history-filter-button[aria-pressed="true"] {
+  border-color: rgb(var(--accent-rgb) / 45%);
+  background: rgb(var(--accent-rgb) / 11%);
+  color: var(--lime);
+}
+
+.history-filter-button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.history-filter-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.history-filter-empty[hidden] {
+  display: none;
 }
 
 .session-history-actions {
@@ -3450,6 +3912,22 @@ button {
     width: 44px;
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .muscle-map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .muscle-map-options {
+    justify-content: center;
+  }
+
+  .session-history-card {
+    padding: 14px;
+  }
+
+  .session-history-metrics {
+    gap: 5px;
   }
 }
 

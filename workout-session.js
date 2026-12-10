@@ -28,9 +28,15 @@ const nextExerciseButton = document.querySelector("#workout-next-exercise");
 const historyEmpty = document.querySelector("#history-empty");
 const historyList = document.querySelector("#session-history-list");
 const historyMessage = document.querySelector("#history-message");
+const historyFilterEmpty = document.querySelector("#history-filter-empty");
+const historyFilterButtons = document.querySelectorAll(".history-filter-button");
+const historyTotalSessions = document.querySelector("#history-total-sessions");
+const historyTotalSets = document.querySelector("#history-total-sets");
+const historyTotalTime = document.querySelector("#history-total-time");
 
 let exercisesById = new Map();
 let state = { version: 1, activeSession: null, history: [] };
+let historyFilter = "all";
 let storageUnavailable = false;
 let storageError = "";
 let message = "";
@@ -697,10 +703,41 @@ function renderHistory() {
   const sessions = [...state.history].sort(
     (first, second) => new Date(second.endedAt).getTime() - new Date(first.endedAt).getTime(),
   );
+  const completedSessions = sessions.filter((session) => session.status === "completed");
+  const partialSessions = sessions.filter((session) => session.status !== "completed");
+  historyTotalSessions.textContent = String(sessions.length);
+  historyTotalSets.textContent = String(
+    sessions.reduce((total, session) => total + getCompletedSetCount(session), 0),
+  );
+  const totalTrainingSeconds = sessions.reduce(
+    (total, session) => total + session.elapsedSeconds,
+    0,
+  );
+  historyTotalTime.textContent =
+    sessions.length === 0 ? "0 min" : formatDuration(totalTrainingSeconds);
+  const counts = {
+    all: sessions.length,
+    completed: completedSessions.length,
+    partial: partialSessions.length,
+  };
+  for (const button of historyFilterButtons) {
+    const filter = button.dataset.historyFilter;
+    button.setAttribute("aria-pressed", String(filter === historyFilter));
+    const label =
+      filter === "all" ? "Tutti" : filter === "completed" ? "Completati" : "Parziali";
+    button.textContent = `${label} (${counts[filter] ?? 0})`;
+  }
+  const visibleSessions =
+    historyFilter === "completed"
+      ? completedSessions
+      : historyFilter === "partial"
+        ? partialSessions
+        : sessions;
   historyEmpty.hidden = sessions.length > 0;
-  historyList.hidden = sessions.length === 0;
+  historyFilterEmpty.hidden = sessions.length === 0 || visibleSessions.length > 0;
+  historyList.hidden = visibleSessions.length === 0;
   historyList.replaceChildren(
-    ...sessions.map((session) => {
+    ...visibleSessions.map((session) => {
       const card = document.createElement("article");
       card.className = "session-history-card";
       const heading = document.createElement("div");
@@ -723,18 +760,36 @@ function renderHistory() {
       }).format(new Date(session.startedAt));
       const completed = getCompletedSetCount(session);
       const total = getPlannedSetCount(session);
-      const summary = document.createElement("p");
-      summary.className = "session-history-summary";
-      summary.textContent =
-        `${getSessionCompletionPercent(session)}% completato · ${formatDuration(session.elapsedSeconds)} · ${completed}/${total} serie · ${session.exercises.length} ${session.exercises.length === 1 ? "esercizio" : "esercizi"}`;
+      const metrics = document.createElement("div");
+      metrics.className = "session-history-metrics";
+      for (const [value, label] of [
+        [`${getSessionCompletionPercent(session)}%`, "completato"],
+        [`${completed}/${total}`, "serie"],
+        [String(session.exercises.length), session.exercises.length === 1 ? "esercizio" : "esercizi"],
+      ]) {
+        const metric = document.createElement("div");
+        metric.className = "session-history-metric";
+        const metricValue = document.createElement("strong");
+        metricValue.textContent = value;
+        const metricLabel = document.createElement("span");
+        metricLabel.textContent = label;
+        metric.append(metricValue, metricLabel);
+        metrics.append(metric);
+      }
+      const duration = document.createElement("p");
+      duration.className = "session-history-duration";
+      duration.textContent = `Durata · ${formatDuration(session.elapsedSeconds)}`;
 
       const details = document.createElement("details");
       details.className = "session-history-details";
       const detailsSummary = document.createElement("summary");
-      detailsSummary.textContent = "Dettagli esercizi e serie";
+      detailsSummary.textContent = "Esercizi e risultati";
       const exerciseList = document.createElement("ul");
       for (const exercise of session.exercises) {
         const exerciseItem = document.createElement("li");
+        exerciseItem.className = "session-history-exercise";
+        const exerciseTitle = document.createElement("strong");
+        exerciseTitle.textContent = exercise.exerciseName;
         const completedSets = exercise.sets.filter((set) => set.completedAt !== null);
         const results =
           completedSets.length === 0
@@ -746,10 +801,12 @@ function renderHistory() {
                     exercisesById.get(exercise.exerciseId),
                   );
                   const rir = set.rir === null ? "" : ` · RIR ${set.rir}`;
-                  return `serie ${set.number}: ${set.reps} rip. · ${load}${rir}`;
+                  return `Serie ${set.number}: ${load} × ${set.reps} rip.${rir}`;
                 })
-                .join(" | ");
-        exerciseItem.textContent = `${exercise.exerciseName} — ${results}`;
+                .join(" · ");
+        const exerciseResults = document.createElement("span");
+        exerciseResults.textContent = results;
+        exerciseItem.append(exerciseTitle, exerciseResults);
         exerciseList.append(exerciseItem);
       }
       details.append(detailsSummary, exerciseList);
@@ -764,7 +821,7 @@ function renderHistory() {
       deleteButton.addEventListener("click", () => deleteHistorySession(session.id));
       actions.append(deleteButton);
 
-      card.append(heading, date, summary, details, actions);
+      card.append(heading, date, metrics, duration, details, actions);
       return card;
     }),
   );
@@ -1139,6 +1196,12 @@ export function initializeWorkoutSession(exercises, options = {}) {
   openWorkoutScreen = options.openWorkoutScreen ?? (() => {});
   onActiveSessionChange = options.onActiveSessionChange ?? (() => {});
   onHistoryChange = options.onHistoryChange ?? (() => {});
+  for (const button of historyFilterButtons) {
+    button.addEventListener("click", () => {
+      historyFilter = button.dataset.historyFilter;
+      renderHistory();
+    });
+  }
   loadState();
 
   workoutPauseButton.addEventListener("click", togglePause);

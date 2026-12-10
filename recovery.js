@@ -1,6 +1,5 @@
 const storageKey = "fittrack.recoveryCheckins";
 const form = document.querySelector("#recovery-form");
-const sleepInput = document.querySelector("#recovery-sleep");
 const energyInput = document.querySelector("#recovery-energy");
 const sorenessInput = document.querySelector("#recovery-soreness");
 const status = document.querySelector("#recovery-status");
@@ -36,9 +35,10 @@ function isValidEntry(entry) {
     typeof entry.id === "string" &&
     typeof entry.date === "string" &&
     isValidDateKey(entry.date) &&
-    Number.isFinite(entry.sleepHours) &&
-    entry.sleepHours >= 0 &&
-    entry.sleepHours <= 16 &&
+    (entry.sleepHours === undefined ||
+      (Number.isFinite(entry.sleepHours) &&
+        entry.sleepHours >= 0 &&
+        entry.sleepHours <= 16)) &&
     Number.isInteger(entry.energy) &&
     entry.energy >= 1 &&
     entry.energy <= 5 &&
@@ -83,11 +83,9 @@ function setStatus(message, isError = false) {
 function render() {
   const todayEntry = getTodayEntry();
   if (todayEntry) {
-    sleepInput.value = String(todayEntry.sleepHours);
     energyInput.value = String(todayEntry.energy);
     sorenessInput.value = String(todayEntry.soreness);
   } else {
-    sleepInput.value = "";
     energyInput.value = "3";
     sorenessInput.value = "3";
   }
@@ -103,7 +101,7 @@ function render() {
     const energyText = energyInput.selectedOptions[0].textContent.toLocaleLowerCase("it-IT");
     const sorenessText = sorenessInput.selectedOptions[0].textContent.toLocaleLowerCase("it-IT");
     summary.textContent =
-      `Oggi: ${todayEntry.sleepHours.toLocaleString("it-IT")} ore di sonno · energia ${energyText} · indolenzimento ${sorenessText}. È un promemoria personale, non una valutazione clinica.`;
+      `Oggi: energia ${energyText} · indolenzimento ${sorenessText}. È un promemoria personale, non una valutazione clinica.`;
   } else {
     summary.textContent = "Puoi aggiornare il check-in di oggi in qualsiasi momento.";
   }
@@ -120,7 +118,7 @@ function render() {
         month: "short",
       }).format(new Date(`${entry.date}T12:00:00`));
       const metrics = document.createElement("strong");
-      metrics.textContent = `${entry.sleepHours.toLocaleString("it-IT")} h · energia ${entry.energy}/5 · indolenzimento ${entry.soreness}/5`;
+      metrics.textContent = `Energia ${entry.energy}/5 · indolenzimento ${entry.soreness}/5`;
       item.append(date, metrics);
       return item;
     }),
@@ -129,15 +127,9 @@ function render() {
 
 function saveCheckin(event) {
   event.preventDefault();
-  const sleepHours = Number(sleepInput.value);
   const energy = Number(energyInput.value);
   const soreness = Number(sorenessInput.value);
   if (
-    sleepInput.value.trim() === "" ||
-    !Number.isFinite(sleepHours) ||
-    sleepHours < 0 ||
-    sleepHours > 16 ||
-    !Number.isInteger(sleepHours * 2) ||
     !Number.isInteger(energy) ||
     energy < 1 ||
     energy > 5 ||
@@ -145,16 +137,16 @@ function saveCheckin(event) {
     soreness < 1 ||
     soreness > 5
   ) {
-    setStatus("Inserisci sonno tra 0 e 16 ore e valori di energia e indolenzimento da 1 a 5.", true);
+    setStatus("Seleziona un valore di energia e indolenzimento da 1 a 5.", true);
     return;
   }
 
   const today = getLocalDateKey(new Date());
   const existing = entries.find((entry) => entry.date === today);
   const nextEntry = {
+    ...existing,
     id: existing?.id ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
     date: today,
-    sleepHours,
     energy,
     soreness,
     savedAt: new Date().toISOString(),

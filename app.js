@@ -1,10 +1,10 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
-import { initializeDashboard } from "./dashboard.js?v=5";
+import { initializeDashboard } from "./dashboard.js?v=7";
 import { initializePlanManager } from "./plan-manager.js?v=12";
-import { initializeWorkoutSession } from "./workout-session.js?v=10";
-import { initializeDataTransfer } from "./data-transfer.js?v=5";
-import { initializeProgress } from "./progress.js?v=2";
-import { initializeRecovery } from "./recovery.js?v=1";
+import { initializeWorkoutSession } from "./workout-session.js?v=12";
+import { initializeDataTransfer } from "./data-transfer.js?v=7";
+import { initializeProgress } from "./progress.js?v=4";
+import { initializeRecovery } from "./recovery.js?v=3";
 
 const screens = new Set(["today", "progress", "plans", "catalog", "history", "workout"]);
 const screenElements = document.querySelectorAll(".screen");
@@ -265,7 +265,7 @@ dashboardManager = initializeDashboard({
   getSessions: workoutManager.getHistory,
   getRestDays: () => restDays,
 });
-progressManager = initializeProgress(exercises, workoutManager.getHistory);
+progressManager = initializeProgress(exercises, workoutManager.getHistory, muscleGroups);
 initializeRecovery();
 
 const restDayOptions = document.querySelector("#rest-day-options");

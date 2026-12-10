@@ -9,6 +9,7 @@ const storageKeys = {
   sessions: "fittrack.workoutSessions",
   bodyWeight: "fittrack.bodyWeightEntries",
   recovery: "fittrack.recoveryCheckins",
+  creatine: "fittrack.creatineLog",
   accentTheme: "fittrack.accentTheme",
   highContrast: "fittrack.highContrast",
   reduceMotion: "fittrack.reduceMotion",
@@ -291,9 +292,10 @@ function isValidRecoveryEntry(entry) {
     typeof entry.id === "string" &&
     typeof entry.date === "string" &&
     isValidRecoveryDate(entry.date) &&
-    Number.isFinite(entry.sleepHours) &&
-    entry.sleepHours >= 0 &&
-    entry.sleepHours <= 16 &&
+    (entry.sleepHours === undefined ||
+      (Number.isFinite(entry.sleepHours) &&
+        entry.sleepHours >= 0 &&
+        entry.sleepHours <= 16)) &&
     Number.isInteger(entry.energy) &&
     entry.energy >= 1 &&
     entry.energy <= 5 &&
@@ -302,6 +304,17 @@ function isValidRecoveryEntry(entry) {
     entry.soreness <= 5 &&
     typeof entry.savedAt === "string" &&
     Number.isFinite(Date.parse(entry.savedAt))
+  );
+}
+
+function isValidCreatineState(state) {
+  return (
+    state !== null &&
+    typeof state === "object" &&
+    state.version === 1 &&
+    Array.isArray(state.dates) &&
+    state.dates.every((date) => typeof date === "string" && isValidRecoveryDate(date)) &&
+    new Set(state.dates).size === state.dates.length
   );
 }
 
@@ -345,6 +358,7 @@ function parseImport(data, exerciseIds) {
       sessions: null,
       bodyWeight: null,
       recovery: null,
+      creatine: null,
       preferences: null,
     };
   }
@@ -360,6 +374,7 @@ function parseImport(data, exerciseIds) {
     !isValidSessionState(data.sessions) ||
     !isValidBodyWeightState(data.bodyWeight) ||
     (data.recovery !== undefined && !isValidRecoveryState(data.recovery)) ||
+    (data.creatine !== undefined && !isValidCreatineState(data.creatine)) ||
     (data.preferences !== undefined && !isValidPreferences(data.preferences))
   ) {
     throw new Error("Il backup è incompleto o contiene dati non validi.");
@@ -370,6 +385,7 @@ function parseImport(data, exerciseIds) {
     sessions: data.sessions,
     bodyWeight: data.bodyWeight,
     recovery: data.recovery ?? { version: 1, entries: [] },
+    creatine: data.creatine ?? { version: 1, dates: [] },
     preferences: data.preferences ?? null,
   };
 }
@@ -384,6 +400,15 @@ function mergeRecoveryByDate(existing, imported) {
   const dates = new Set(existing.map((entry) => entry.date));
   const additions = imported.filter((entry) => !dates.has(entry.date));
   return { values: [...existing, ...additions], added: additions.length };
+}
+
+function mergeCreatineDates(existing, imported) {
+  const dates = new Set(existing);
+  const additions = imported.filter((date) => !dates.has(date));
+  return {
+    values: [...dates, ...additions].sort(),
+    added: additions.length,
+  };
 }
 
 function readPreferences() {
@@ -449,6 +474,7 @@ function readCurrentData(exerciseIds, exerciseById) {
   });
   const bodyWeight = readStoredJson(storageKeys.bodyWeight, { version: 1, entries: [] });
   const recovery = readStoredJson(storageKeys.recovery, { version: 1, entries: [] });
+  const creatine = readStoredJson(storageKeys.creatine, { version: 1, dates: [] });
   const preferences = readPreferences();
   if (!isValidSessionState(sessions)) {
     throw new Error("Lo storico già presente sul dispositivo non è leggibile; non è stato modificato.");
@@ -459,11 +485,15 @@ function readCurrentData(exerciseIds, exerciseById) {
   if (!isValidRecoveryState(recovery)) {
     throw new Error("I check-in già presenti sul dispositivo non sono leggibili; non sono stati modificati.");
   }
+  if (!isValidCreatineState(creatine)) {
+    throw new Error("Il registro della creatina già presente sul dispositivo non è leggibile; non è stato modificato.");
+  }
   return {
     plans,
     sessions,
     bodyWeight,
     recovery,
+    creatine,
     preferences: preferences.value,
     preferenceStorage: preferences.stored,
   };
@@ -475,6 +505,7 @@ function persistImportedData(nextData) {
     [storageKeys.sessions, nextData.sessions],
     [storageKeys.bodyWeight, nextData.bodyWeight],
     [storageKeys.recovery, nextData.recovery],
+    [storageKeys.creatine, nextData.creatine],
   ];
   if (nextData.preferences) {
     values.push(
@@ -609,6 +640,7 @@ export function initializeDataTransfer(exercises) {
         sessions: data.sessions,
         bodyWeight: data.bodyWeight,
         recovery: data.recovery,
+        creatine: data.creatine,
         preferences: data.preferences,
       });
       setTransferStatus("");
@@ -649,6 +681,9 @@ export function initializeDataTransfer(exercises) {
       const recovery = imported.recovery
         ? mergeRecoveryByDate(current.recovery.entries, imported.recovery.entries)
         : { values: current.recovery.entries, added: 0 };
+      const creatine = imported.creatine
+        ? mergeCreatineDates(current.creatine.dates, imported.creatine.dates)
+        : { values: current.creatine.dates, added: 0 };
       const preferences = imported.preferences
         ? mergePreferences(
             { value: current.preferences, stored: current.preferenceStorage },
@@ -677,6 +712,7 @@ export function initializeDataTransfer(exercises) {
         sessions: nextSessions,
         bodyWeight: { version: 1, entries: bodyWeight.values },
         recovery: { version: 1, entries: recovery.values },
+        creatine: { version: 1, dates: creatine.values },
         preferences,
       });
 
@@ -685,6 +721,7 @@ export function initializeDataTransfer(exercises) {
         history.added +
         bodyWeight.added +
         recovery.added +
+        creatine.added +
         Number(activeSessionAdded) +
         Number(preferencesChanged);
       if (importedCount === 0) {
@@ -697,7 +734,7 @@ export function initializeDataTransfer(exercises) {
       }
 
       setTransferStatus(
-        `Importazione riuscita: ${plans.added} schede, ${history.added} allenamenti nello storico, ${bodyWeight.added} misure e ${recovery.added} check-in aggiunti${activeSessionAdded ? "; 1 allenamento in corso importato" : ""}${preferencesChanged ? "; preferenze aggiornate" : ""}. I dati esistenti sono stati mantenuti.${activeSessionConflict ? " L’allenamento già in corso sul dispositivo ha la precedenza su quello del file." : ""} L’app si aggiornerà.`,
+        `Importazione riuscita: ${plans.added} schede, ${history.added} allenamenti nello storico, ${bodyWeight.added} misure, ${recovery.added} check-in e ${creatine.added} giorni con creatina aggiunti${activeSessionAdded ? "; 1 allenamento in corso importato" : ""}${preferencesChanged ? "; preferenze aggiornate" : ""}. I dati esistenti sono stati mantenuti.${activeSessionConflict ? " L’allenamento già in corso sul dispositivo ha la precedenza su quello del file." : ""} L’app si aggiornerà.`,
       );
       window.setTimeout(() => window.location.reload(), 800);
     } catch (error) {

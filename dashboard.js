@@ -4,15 +4,21 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
 } from "./workout-icons.js?v=1";
-import { getSessionCompletionPercent } from "./workout-session.js?v=10";
+import { getSessionCompletionPercent } from "./workout-session.js?v=12";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
+const creatineStorageKey = "fittrack.creatineLog";
 const calendarMonthLabel = document.querySelector("#calendar-month-label");
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarWeekdays = document.querySelector("#calendar-weekdays");
 const calendarLegend = document.querySelector("#calendar-legend");
 const calendarSelectedDate = document.querySelector("#calendar-selected-date");
 const calendarDaySessions = document.querySelector("#calendar-day-sessions");
+const creatineCheckin = document.querySelector("#creatine-checkin");
+const creatineToggle = document.querySelector("#creatine-toggle");
+const creatineDateLabel = document.querySelector("#creatine-date-label");
+const creatineState = document.querySelector("#creatine-state");
+const creatineMessage = document.querySelector("#creatine-message");
 const previousMonthButton = document.querySelector("#calendar-previous-month");
 const nextMonthButton = document.querySelector("#calendar-next-month");
 const planPrompt = document.querySelector("#dashboard-plan-prompt");
@@ -35,6 +41,8 @@ let plans = [];
 let sessions = [];
 let bodyWeightEntries = [];
 let bodyWeightReadFailed = false;
+let creatineDates = new Set();
+let creatineReadFailed = false;
 let selectedBodyWeightRange = 7;
 let displayedMonth = firstDayOfMonth(new Date());
 let selectedDate = new Date();
@@ -49,6 +57,39 @@ function padDatePart(value) {
 
 function getDateKey(date) {
   return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+}
+
+function isValidDateKey(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function getCreatineDates() {
+  const stored = window.localStorage.getItem(creatineStorageKey);
+  if (stored === null) {
+    return new Set();
+  }
+  const parsed = JSON.parse(stored);
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    parsed.version !== 1 ||
+    !Array.isArray(parsed.dates) ||
+    !parsed.dates.every((date) => typeof date === "string" && isValidDateKey(date)) ||
+    new Set(parsed.dates).size !== parsed.dates.length
+  ) {
+    throw new Error("Il registro della creatina salvato non ha un formato valido.");
+  }
+  return new Set(parsed.dates);
 }
 
 function getDateLabel(date, options = { weekday: "long", day: "numeric", month: "long" }) {
@@ -92,17 +133,29 @@ function renderCalendarLegend() {
     iconIds.add(getSessionIconId(session));
   }
 
+  const items = [...iconIds].map((iconId) => {
+    const item = document.createElement("span");
+    item.className = "calendar-legend-item";
+    item.setAttribute("role", "listitem");
+    item.append(createWorkoutIcon(iconId, "calendar-legend-icon"));
+    const label = document.createElement("span");
+    label.textContent = getWorkoutIconLabel(iconId);
+    item.append(label);
+    return item;
+  });
+  const creatineItem = document.createElement("span");
+  creatineItem.className = "calendar-legend-item";
+  creatineItem.setAttribute("role", "listitem");
+  const creatineIcon = document.createElement("span");
+  creatineIcon.className = "calendar-legend-creatine";
+  creatineIcon.setAttribute("aria-hidden", "true");
+  creatineIcon.textContent = "✓";
+  const creatineLabel = document.createElement("span");
+  creatineLabel.textContent = "Creatina";
+  creatineItem.append(creatineIcon, creatineLabel);
+  items.push(creatineItem);
   calendarLegend.replaceChildren(
-    ...[...iconIds].map((iconId) => {
-      const item = document.createElement("span");
-      item.className = "calendar-legend-item";
-      item.setAttribute("role", "listitem");
-      item.append(createWorkoutIcon(iconId, "calendar-legend-icon"));
-      const label = document.createElement("span");
-      label.textContent = getWorkoutIconLabel(iconId);
-      item.append(label);
-      return item;
-    }),
+    ...items,
   );
 }
 
@@ -146,6 +199,7 @@ function renderCalendar() {
       const date = new Date(year, month, dayNumber);
       const dateKey = getDateKey(date);
       const daySessions = groupedSessions.get(dateKey) ?? [];
+      const hasCreatine = creatineDates.has(dateKey);
       const isRestDay = restDays.has(date.getDay());
       const dayButton = document.createElement("button");
       dayButton.className = "calendar-day";
@@ -157,11 +211,20 @@ function renderCalendar() {
       }
       dayButton.classList.toggle("has-session", daySessions.length > 0);
       dayButton.classList.toggle("is-rest-day", isRestDay);
+      dayButton.classList.toggle("has-creatine", hasCreatine);
 
       const dayNumberLabel = document.createElement("span");
       dayNumberLabel.className = "calendar-day-number";
       dayNumberLabel.textContent = String(dayNumber);
       dayButton.append(dayNumberLabel);
+
+      if (hasCreatine) {
+        const creatineMarker = document.createElement("span");
+        creatineMarker.className = "calendar-creatine-marker";
+        creatineMarker.setAttribute("aria-hidden", "true");
+        creatineMarker.textContent = "✓";
+        dayButton.append(creatineMarker);
+      }
 
       if (daySessions.length > 0) {
         const markers = document.createElement("span");
@@ -190,7 +253,7 @@ function renderCalendar() {
               .join("; ");
       dayButton.setAttribute(
         "aria-label",
-        `${getDateLabel(date)}: ${sessionDescription}${isRestDay ? "; giorno di riposo programmato" : ""}`,
+        `${getDateLabel(date)}: ${sessionDescription}${isRestDay ? "; giorno di riposo programmato" : ""}${hasCreatine ? "; creatina segnata" : ""}`,
       );
       dayButton.addEventListener("click", () => {
         selectedDate = date;
@@ -211,9 +274,61 @@ function formatDuration(seconds) {
   return hours > 0 ? `${hours} h ${minutes} min` : `${totalMinutes} min`;
 }
 
+function renderCreatineControl() {
+  const selectedKey = getDateKey(selectedDate);
+  const todayKey = getDateKey(new Date());
+  const isFutureDate = selectedKey > todayKey;
+  const isTaken = creatineDates.has(selectedKey);
+  creatineToggle.checked = isTaken;
+  creatineToggle.disabled = creatineReadFailed || isFutureDate;
+  creatineDateLabel.textContent =
+    selectedKey === todayKey ? "Oggi" : getDateLabel(selectedDate);
+  creatineState.textContent = isTaken ? "Presa" : "Da segnare";
+  creatineCheckin.classList.toggle("is-taken", isTaken);
+  creatineMessage.dataset.state = creatineReadFailed ? "error" : "info";
+  creatineMessage.textContent = creatineReadFailed
+    ? "Il registro esistente non è leggibile e non verrà sovrascritto."
+    : isFutureDate
+      ? "Puoi registrare l’assunzione solo per oggi o per i giorni passati."
+      : isTaken
+        ? "Assunzione registrata per questo giorno."
+        : "";
+}
+
+function saveCreatineForSelectedDate() {
+  const dateKey = getDateKey(selectedDate);
+  if (dateKey > getDateKey(new Date()) || creatineReadFailed) {
+    renderCreatineControl();
+    return;
+  }
+  const nextDates = new Set(creatineDates);
+  if (creatineToggle.checked) {
+    nextDates.add(dateKey);
+  } else {
+    nextDates.delete(dateKey);
+  }
+  try {
+    window.localStorage.setItem(
+      creatineStorageKey,
+      JSON.stringify({ version: 1, dates: [...nextDates].sort() }),
+    );
+  } catch (error) {
+    console.error("Salvataggio dell’assunzione di creatina non riuscito.", error);
+    renderCreatineControl();
+    creatineMessage.dataset.state = "error";
+    creatineMessage.textContent =
+      "Salvataggio non riuscito; il registro precedente è rimasto intatto.";
+    return;
+  }
+  creatineDates = nextDates;
+  renderCalendar();
+  renderCreatineControl();
+}
+
 function renderSelectedDay() {
   const selectedSessions = getSessionsByDate().get(getDateKey(selectedDate)) ?? [];
   calendarSelectedDate.textContent = getDateLabel(selectedDate);
+  renderCreatineControl();
   if (selectedSessions.length === 0) {
     const empty = document.createElement("p");
     empty.className = "calendar-day-empty";
@@ -579,6 +694,12 @@ export function initializeDashboard(options) {
     console.error("Caricamento del peso corporeo non riuscito.", error);
     bodyWeightReadFailed = true;
   }
+  try {
+    creatineDates = getCreatineDates();
+  } catch (error) {
+    console.error("Caricamento del registro della creatina non riuscito.", error);
+    creatineReadFailed = true;
+  }
 
   const monday = new Date(2024, 0, 1);
   calendarWeekdays.replaceChildren(
@@ -592,6 +713,7 @@ export function initializeDashboard(options) {
   );
   previousMonthButton.addEventListener("click", () => changeMonth(-1));
   nextMonthButton.addEventListener("click", () => changeMonth(1));
+  creatineToggle.addEventListener("change", saveCreatineForSelectedDate);
   bodyWeightAddButton.addEventListener("click", () => {
     bodyWeightFormStatus.textContent = "";
     bodyWeightDialog.showModal();
