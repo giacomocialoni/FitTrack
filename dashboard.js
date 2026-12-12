@@ -4,7 +4,7 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
 } from "./workout-icons.js?v=4";
-import { getSessionCompletionPercent } from "./workout-session.js?v=15";
+import { getSessionCompletionPercent } from "./workout-session.js?v=16";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const creatineStorageKey = "fittrack.creatineLog";
@@ -23,7 +23,6 @@ const previousMonthButton = document.querySelector("#calendar-previous-month");
 const nextMonthButton = document.querySelector("#calendar-next-month");
 const todayButton = document.querySelector("#calendar-today");
 const calendarMonthSummary = document.querySelector("#calendar-month-summary");
-const planPrompt = document.querySelector("#dashboard-plan-prompt");
 const bodyWeightSummary = document.querySelector("#bodyweight-summary");
 const bodyWeightHistory = document.querySelector("#bodyweight-history");
 const bodyWeightDialog = document.querySelector("#bodyweight-dialog");
@@ -853,7 +852,6 @@ export function initializeDashboard(options) {
   const refresh = () => {
     plans = getPlans();
     sessions = getSessions();
-    planPrompt.hidden = plans.length > 0;
     renderCalendar();
     renderSelectedDay();
     renderBodyWeight();

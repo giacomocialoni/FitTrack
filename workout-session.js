@@ -1,4 +1,4 @@
-import { defaultWorkoutIconId, isWorkoutIconId } from "./workout-icons.js?v=4";
+import { createWorkoutIcon, defaultWorkoutIconId, isWorkoutIconId } from "./workout-icons.js?v=4";
 
 const storageKey = "fittrack.workoutSessions";
 const svgNamespace = "http://www.w3.org/2000/svg";
@@ -24,6 +24,19 @@ const restPanel = document.querySelector("#workout-rest-panel");
 const restLabel = document.querySelector("#workout-rest-label");
 const restCountdown = document.querySelector("#workout-rest-countdown");
 const skipRestButton = document.querySelector("#workout-skip-rest");
+const restRing = document.querySelector("#workout-rest-ring");
+const restNext = document.querySelector("#workout-rest-next");
+const restMinusButton = document.querySelector("#workout-rest-minus");
+const restPlusButton = document.querySelector("#workout-rest-plus");
+const summaryDialog = document.querySelector("#workout-summary-dialog");
+const summaryRing = document.querySelector("#workout-summary-ring");
+const summaryPercent = document.querySelector("#workout-summary-percent");
+const summaryStatus = document.querySelector("#workout-summary-status");
+const summaryTitle = document.querySelector("#workout-summary-title");
+const summaryPlan = document.querySelector("#workout-summary-plan");
+const summaryMetrics = document.querySelector("#workout-summary-metrics");
+const summaryRecords = document.querySelector("#workout-summary-records");
+const restAlertStorageKey = "fittrack.restAlert";
 const nextExerciseButton = document.querySelector("#workout-next-exercise");
 const historyEmpty = document.querySelector("#history-empty");
 const historyList = document.querySelector("#session-history-list");
@@ -43,6 +56,9 @@ let message = "";
 let openWorkoutScreen = () => {};
 let onActiveSessionChange = () => {};
 let onHistoryChange = () => {};
+let openHistoryScreen = () => {};
+let openHomeScreen = () => {};
+let audioContext = null;
 
 function createId() {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -605,23 +621,109 @@ function renderSetList(session, exercise) {
   setList.replaceChildren(...setCards);
 }
 
+function getNextSetLabel(session) {
+  const exerciseIndex = getActiveExercise(session) && !isExerciseComplete(getActiveExercise(session))
+    ? session.selectedExerciseIndex
+    : findNextIncompleteExercise(session);
+  const exercise = session.exercises[exerciseIndex];
+  if (!exercise) {
+    return "";
+  }
+  const setIndex = getFirstIncompleteSetIndex(exercise);
+  return `Prossima: serie ${setIndex + 1} · ${exercise.exerciseName}`;
+}
+
 function renderRestTimer(session) {
   const timer = session.restTimer;
   restPanel.hidden = timer === null;
   if (!timer) {
     restPanel.classList.remove("is-finished");
-    restLabel.textContent = "RECUPERO";
+    restLabel.textContent = "Recupero";
     restCountdown.textContent = "00:00";
+    restNext.textContent = "";
     skipRestButton.hidden = false;
     return;
   }
 
   const remaining = getRemainingRestSeconds(session);
   const finished = timer.completed === true || remaining === 0;
+  const duration = Math.max(1, timer.durationSeconds ?? remaining);
   restPanel.classList.toggle("is-finished", finished);
-  restLabel.textContent = finished ? "RECUPERO TERMINATO" : "RECUPERO";
+  restRing.style.setProperty("--ring-value", String(finished ? 100 : Math.min(100, (remaining / duration) * 100)));
+  restLabel.textContent = finished ? "Recupero terminato" : session.status === "paused" ? "Recupero in pausa" : "Recupero";
   restCountdown.textContent = formatClock(remaining);
+  restNext.textContent = getNextSetLabel(session);
   skipRestButton.hidden = finished;
+}
+
+function adjustRest(deltaSeconds) {
+  const session = state.activeSession;
+  if (!session?.restTimer || session.restTimer.completed) {
+    return;
+  }
+  const nextSession = cloneSession(session);
+  const timer = nextSession.restTimer;
+  const remaining = getRemainingRestSeconds(session);
+  const nextRemaining = Math.max(0, remaining + deltaSeconds);
+  if (session.status === "paused") {
+    timer.remainingSeconds = nextRemaining;
+  } else {
+    timer.endsAt = Date.now() + nextRemaining * 1000;
+  }
+  timer.durationSeconds = Math.max(nextRemaining, (timer.durationSeconds ?? 0) + deltaSeconds, 1);
+  if (persistState({ ...state, activeSession: nextSession })) {
+    updateTimers();
+    renderRestTimer(state.activeSession);
+  }
+}
+
+function isRestAlertEnabled() {
+  try {
+    return window.localStorage.getItem(restAlertStorageKey) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function unlockAudio() {
+  if (!isRestAlertEnabled()) {
+    return;
+  }
+  try {
+    const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
+    if (!AudioContextClass) {
+      return;
+    }
+    audioContext ??= new AudioContextClass();
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+  } catch (error) {
+    console.error("Audio non disponibile.", error);
+  }
+}
+
+function playRestAlert() {
+  if (!isRestAlertEnabled()) {
+    return;
+  }
+  navigator.vibrate?.([180, 90, 180]);
+  if (!audioContext || audioContext.state !== "running") {
+    return;
+  }
+  const start = audioContext.currentTime;
+  for (const [offset, frequency] of [[0, 880], [0.18, 1175]]) {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.16);
+    oscillator.connect(gain).connect(audioContext.destination);
+    oscillator.start(start + offset);
+    oscillator.stop(start + offset + 0.18);
+  }
 }
 
 function renderWorkout() {
@@ -714,7 +816,11 @@ function renderHistory() {
     0,
   );
   historyTotalTime.textContent =
-    sessions.length === 0 ? "0 min" : formatDuration(totalTrainingSeconds);
+    sessions.length === 0
+      ? "0 min"
+      : totalTrainingSeconds >= 10 * 3600
+        ? `${Math.round(totalTrainingSeconds / 3600)} h`
+        : formatDuration(totalTrainingSeconds);
   const counts = {
     all: sessions.length,
     completed: completedSessions.length,
@@ -736,95 +842,124 @@ function renderHistory() {
   historyEmpty.hidden = sessions.length > 0;
   historyFilterEmpty.hidden = sessions.length === 0 || visibleSessions.length > 0;
   historyList.hidden = visibleSessions.length === 0;
-  historyList.replaceChildren(
-    ...visibleSessions.map((session) => {
-      const card = document.createElement("article");
-      card.className = "session-history-card";
-      const heading = document.createElement("div");
-      heading.className = "session-history-heading";
-      const title = document.createElement("h2");
-      title.textContent = session.planName;
-      const badge = document.createElement("span");
-      badge.className = session.status === "completed" ? "session-history-badge is-complete" : "session-history-badge";
-      badge.textContent = session.status === "completed" ? "Completato" : "Parziale";
-      heading.append(title, badge);
+  const monthFormatter = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
+  const monthCounts = new Map();
+  for (const session of visibleSessions) {
+    const key = monthFormatter.format(new Date(session.startedAt));
+    monthCounts.set(key, (monthCounts.get(key) ?? 0) + 1);
+  }
+  let currentMonth = "";
+  const historyNodes = [];
+  for (const session of visibleSessions) {
+    const monthKey = monthFormatter.format(new Date(session.startedAt));
+    if (monthKey !== currentMonth) {
+      currentMonth = monthKey;
+      const monthHeading = document.createElement("h3");
+      monthHeading.className = "history-month";
+      const count = monthCounts.get(monthKey);
+      const monthCount = document.createElement("span");
+      monthCount.textContent = `${count} ${count === 1 ? "allenamento" : "allenamenti"}`;
+      monthHeading.append(monthKey, monthCount);
+      historyNodes.push(monthHeading);
+    }
+    historyNodes.push(createHistoryCard(session));
+  }
+  historyList.replaceChildren(...historyNodes);
+}
 
-      const date = document.createElement("p");
-      date.className = "session-history-date";
-      date.textContent = new Intl.DateTimeFormat("it-IT", {
-        weekday: "short",
-        day: "numeric",
-        month: "long",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(session.startedAt));
-      const completed = getCompletedSetCount(session);
-      const total = getPlannedSetCount(session);
-      const metrics = document.createElement("div");
-      metrics.className = "session-history-metrics";
-      for (const [value, label] of [
-        [`${getSessionCompletionPercent(session)}%`, "completato"],
-        [`${completed}/${total}`, "serie"],
-        [String(session.exercises.length), session.exercises.length === 1 ? "esercizio" : "esercizi"],
-      ]) {
-        const metric = document.createElement("div");
-        metric.className = "session-history-metric";
-        const metricValue = document.createElement("strong");
-        metricValue.textContent = value;
-        const metricLabel = document.createElement("span");
-        metricLabel.textContent = label;
-        metric.append(metricValue, metricLabel);
-        metrics.append(metric);
-      }
-      const duration = document.createElement("p");
-      duration.className = "session-history-duration";
-      duration.textContent = `Durata · ${formatDuration(session.elapsedSeconds)}`;
-
-      const details = document.createElement("details");
-      details.className = "session-history-details";
-      const detailsSummary = document.createElement("summary");
-      detailsSummary.textContent = "Esercizi e risultati";
-      const exerciseList = document.createElement("ul");
-      for (const exercise of session.exercises) {
-        const exerciseItem = document.createElement("li");
-        exerciseItem.className = "session-history-exercise";
-        const exerciseTitle = document.createElement("strong");
-        exerciseTitle.textContent = exercise.exerciseName;
-        const completedSets = exercise.sets.filter((set) => set.completedAt !== null);
-        const results =
-          completedSets.length === 0
-            ? "nessuna serie completata"
-            : completedSets
-                .map((set) => {
-                  const load = formatWeight(
-                    set.weightKg,
-                    exercisesById.get(exercise.exerciseId),
-                  );
-                  const rir = set.rir === null ? "" : ` · RIR ${set.rir}`;
-                  return `Serie ${set.number}: ${load} × ${set.reps} rip.${rir}`;
-                })
-                .join(" · ");
-        const exerciseResults = document.createElement("span");
-        exerciseResults.textContent = results;
-        exerciseItem.append(exerciseTitle, exerciseResults);
-        exerciseList.append(exerciseItem);
-      }
-      details.append(detailsSummary, exerciseList);
-
-      const actions = document.createElement("div");
-      actions.className = "session-history-actions";
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "secondary-button plan-delete-button session-history-delete";
-      deleteButton.type = "button";
-      deleteButton.textContent = "Elimina sessione";
-      deleteButton.setAttribute("aria-label", `Elimina sessione ${session.planName}`);
-      deleteButton.addEventListener("click", () => deleteHistorySession(session.id));
-      actions.append(deleteButton);
-
-      card.append(heading, date, metrics, duration, details, actions);
-      return card;
-    }),
+function createHistoryCard(session) {
+  const card = document.createElement("article");
+  card.className = "session-history-card";
+  const heading = document.createElement("div");
+  heading.className = "session-history-heading";
+  const titleBlock = document.createElement("div");
+  titleBlock.className = "session-history-title";
+  const title = document.createElement("h2");
+  title.textContent = session.planName;
+  const date = document.createElement("p");
+  date.className = "session-history-date";
+  date.textContent = new Intl.DateTimeFormat("it-IT", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(session.startedAt));
+  titleBlock.append(title, date);
+  const percent = getSessionCompletionPercent(session);
+  const ring = document.createElement("span");
+  ring.className = session.status === "completed" ? "history-ring" : "history-ring is-partial";
+  ring.style.setProperty("--ring-value", String(percent));
+  ring.textContent = `${percent}%`;
+  ring.setAttribute(
+    "aria-label",
+    `${session.status === "completed" ? "Completato" : "Parziale"}, ${percent}%`,
   );
+  heading.append(
+    createWorkoutIcon(isWorkoutIconId(session.planIconId) ? session.planIconId : defaultWorkoutIconId, "session-history-icon"),
+    titleBlock,
+    ring,
+  );
+
+  const completed = getCompletedSetCount(session);
+  const total = getPlannedSetCount(session);
+  const metrics = document.createElement("div");
+  metrics.className = "session-history-metrics";
+  for (const [value, label] of [
+    [formatDuration(session.elapsedSeconds), ""],
+    [`${completed}/${total}`, " serie"],
+    [String(session.exercises.length), session.exercises.length === 1 ? " esercizio" : " esercizi"],
+  ]) {
+    const metric = document.createElement("span");
+    metric.className = "session-history-metric";
+    const metricValue = document.createElement("strong");
+    metricValue.textContent = value;
+    metric.append(metricValue, label);
+    metrics.append(metric);
+  }
+
+  const details = document.createElement("details");
+  details.className = "session-history-details";
+  const detailsSummary = document.createElement("summary");
+  detailsSummary.textContent = "Esercizi e risultati";
+  const exerciseList = document.createElement("ul");
+  for (const exercise of session.exercises) {
+    const exerciseItem = document.createElement("li");
+    exerciseItem.className = "session-history-exercise";
+    const exerciseTitle = document.createElement("strong");
+    exerciseTitle.textContent = exercise.exerciseName;
+    const completedSets = exercise.sets.filter((set) => set.completedAt !== null);
+    const results =
+      completedSets.length === 0
+        ? "nessuna serie completata"
+        : completedSets
+            .map((set) => {
+              const load = formatWeight(
+                set.weightKg,
+                exercisesById.get(exercise.exerciseId),
+              );
+              const rir = set.rir === null ? "" : ` · RIR ${set.rir}`;
+              return `Serie ${set.number}: ${load} × ${set.reps} rip.${rir}`;
+            })
+            .join(" · ");
+    const exerciseResults = document.createElement("span");
+    exerciseResults.textContent = results;
+    exerciseItem.append(exerciseTitle, exerciseResults);
+    exerciseList.append(exerciseItem);
+  }
+  const actions = document.createElement("div");
+  actions.className = "session-history-actions";
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "secondary-button plan-delete-button session-history-delete";
+  deleteButton.type = "button";
+  deleteButton.textContent = "Elimina sessione";
+  deleteButton.setAttribute("aria-label", `Elimina sessione ${session.planName}`);
+  deleteButton.addEventListener("click", () => deleteHistorySession(session.id));
+  actions.append(deleteButton);
+  details.append(detailsSummary, exerciseList, actions);
+
+  card.append(heading, metrics, details);
+  return card;
 }
 
 function deleteHistorySession(sessionId) {
@@ -926,6 +1061,7 @@ function hasIncompleteSets(session) {
 }
 
 function completeSet(exerciseIndex, setIndex) {
+  unlockAudio();
   const session = state.activeSession;
   if (!session || session.status !== "running" || getRemainingRestSeconds(session) > 0) {
     return;
@@ -1091,7 +1227,112 @@ function finishSession() {
   onHistoryChange();
   setMessage("");
   renderAll();
-  document.querySelector('[data-screen-target="history"]').click();
+  showSummary(finishedSession);
+}
+
+function getSessionVolume(session) {
+  return session.exercises.reduce(
+    (total, exercise) =>
+      total +
+      exercise.sets
+        .filter((set) => set.completedAt !== null)
+        .reduce((sum, set) => sum + set.weightKg * set.reps, 0),
+    0,
+  );
+}
+
+function getNewRecords(session) {
+  const records = [];
+  for (const exercise of session.exercises) {
+    const completed = exercise.sets.filter((set) => set.completedAt !== null && set.weightKg > 0);
+    if (completed.length === 0) {
+      continue;
+    }
+    const best = completed.reduce((top, set) =>
+      set.weightKg > top.weightKg || (set.weightKg === top.weightKg && set.reps > top.reps) ? set : top,
+    );
+    let previousBest = null;
+    for (const previous of state.history) {
+      if (previous.id === session.id) {
+        continue;
+      }
+      for (const item of previous.exercises) {
+        if (item.exerciseId !== exercise.exerciseId) {
+          continue;
+        }
+        for (const set of item.sets) {
+          if (set.completedAt !== null && (previousBest === null || set.weightKg > previousBest)) {
+            previousBest = set.weightKg;
+          }
+        }
+      }
+    }
+    if (previousBest !== null && best.weightKg > previousBest) {
+      records.push({ exercise, set: best, previousBest });
+    }
+  }
+  return records;
+}
+
+function showSummary(session) {
+  if (!summaryDialog) {
+    openHistoryScreen();
+    return;
+  }
+  const percent = getSessionCompletionPercent(session);
+  const completed = session.status === "completed";
+  summaryRing.style.setProperty("--ring-value", "0");
+  summaryPercent.textContent = `${percent}%`;
+  summaryStatus.textContent = completed ? "Allenamento completato" : "Allenamento salvato come parziale";
+  summaryTitle.textContent = completed ? "Ottimo lavoro" : percent >= 50 ? "Buona sessione" : "Ogni serie conta";
+  summaryPlan.textContent = session.planName;
+
+  const volume = getSessionVolume(session);
+  const metrics = [
+    ["Durata", session.elapsedSeconds < 60 ? "< 1 min" : formatDuration(session.elapsedSeconds)],
+    ["Serie", `${getCompletedSetCount(session)}/${getPlannedSetCount(session)}`],
+    ["Volume", volume > 0 ? `${Math.round(volume).toLocaleString("it-IT")} kg` : "—"],
+    ["Esercizi", String(session.exercises.filter((exercise) => exercise.sets.some((set) => set.completedAt !== null)).length)],
+  ];
+  summaryMetrics.replaceChildren(
+    ...metrics.map(([label, value]) => {
+      const metric = document.createElement("div");
+      metric.className = "summary-metric";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const amount = document.createElement("strong");
+      amount.textContent = value;
+      metric.append(name, amount);
+      return metric;
+    }),
+  );
+
+  const records = getNewRecords(session);
+  summaryRecords.hidden = records.length === 0;
+  if (records.length > 0) {
+    const heading = document.createElement("h3");
+    heading.textContent = records.length === 1 ? "Nuovo record" : `${records.length} nuovi record`;
+    summaryRecords.replaceChildren(
+      heading,
+      ...records.map(({ exercise, set, previousBest }) => {
+        const line = document.createElement("p");
+        const name = document.createElement("strong");
+        name.textContent = exercise.exerciseName;
+        const catalogExercise = exercisesById.get(exercise.exerciseId);
+        line.append(
+          name,
+          ` · ${formatWeight(set.weightKg, catalogExercise)} × ${set.reps} (prima ${formatWeight(previousBest, catalogExercise)})`,
+        );
+        return line;
+      }),
+    );
+  }
+
+  openHomeScreen();
+  summaryDialog.showModal();
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => summaryRing.style.setProperty("--ring-value", String(percent)));
+  });
 }
 
 function startSession(plan) {
@@ -1177,6 +1418,7 @@ function updateTimers() {
   ) {
     const nextSession = cloneSession(session);
     nextSession.restTimer.completed = true;
+    playRestAlert();
     if (persistState({ ...state, activeSession: nextSession })) {
       setMessage("Recupero terminato. Quando sei pronto, continua con la prossima serie.");
       renderWorkout();
@@ -1196,6 +1438,8 @@ export function initializeWorkoutSession(exercises, options = {}) {
   openWorkoutScreen = options.openWorkoutScreen ?? (() => {});
   onActiveSessionChange = options.onActiveSessionChange ?? (() => {});
   onHistoryChange = options.onHistoryChange ?? (() => {});
+  openHistoryScreen = options.openHistoryScreen ?? (() => {});
+  openHomeScreen = options.openHomeScreen ?? (() => {});
   for (const button of historyFilterButtons) {
     button.addEventListener("click", () => {
       historyFilter = button.dataset.historyFilter;
@@ -1207,6 +1451,17 @@ export function initializeWorkoutSession(exercises, options = {}) {
   workoutPauseButton.addEventListener("click", togglePause);
   workoutFinishButton.addEventListener("click", finishSession);
   skipRestButton.addEventListener("click", skipRest);
+  restMinusButton.addEventListener("click", () => adjustRest(-15));
+  restPlusButton.addEventListener("click", () => adjustRest(15));
+  if (summaryDialog) {
+    document.querySelector("#workout-summary-close").addEventListener("click", () => {
+      summaryDialog.close();
+    });
+    document.querySelector("#workout-summary-history").addEventListener("click", () => {
+      summaryDialog.close();
+      openHistoryScreen();
+    });
+  }
   nextExerciseButton.addEventListener("click", goToNextExercise);
   previousExerciseButton.addEventListener("click", goToPreviousExercise);
   exerciseListToggleButton.addEventListener("click", () => {
@@ -1226,6 +1481,20 @@ export function initializeWorkoutSession(exercises, options = {}) {
     start: startSession,
     resume: resumeSession,
     hasActiveSession: () => state.activeSession !== null,
+    getActiveSummary: () => {
+      const session = state.activeSession;
+      if (!session) {
+        return null;
+      }
+      return {
+        planName: session.planName,
+        planIconId: isWorkoutIconId(session.planIconId) ? session.planIconId : defaultWorkoutIconId,
+        status: session.status,
+        elapsedSeconds: getElapsedSeconds(session),
+        completedSets: getCompletedSetCount(session),
+        plannedSets: getPlannedSetCount(session),
+      };
+    },
     getHistory: () =>
       state.history.map((session) => ({
         ...cloneSession(session),

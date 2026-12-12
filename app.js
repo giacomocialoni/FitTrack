@@ -1,10 +1,11 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
-import { initializeDashboard } from "./dashboard.js?v=12";
-import { initializePlanManager } from "./plan-manager.js?v=15";
-import { initializeWorkoutSession } from "./workout-session.js?v=15";
-import { initializeDataTransfer } from "./data-transfer.js?v=11";
+import { initializeDashboard } from "./dashboard.js?v=13";
+import { initializePlanManager } from "./plan-manager.js?v=16";
+import { initializeWorkoutSession } from "./workout-session.js?v=16";
+import { initializeDataTransfer } from "./data-transfer.js?v=12";
 import { initializeProgress } from "./progress.js?v=5";
-import { initializeRecovery } from "./recovery.js?v=3";
+import { initializeRecovery } from "./recovery.js?v=4";
+import { initializeHome } from "./home.js?v=1";
 
 const screens = new Set(["today", "progress", "plans", "catalog", "history", "workout"]);
 const screenElements = document.querySelectorAll(".screen");
@@ -35,6 +36,7 @@ let workoutManager = null;
 let dashboardManager = null;
 let progressManager = null;
 let planManager = null;
+let homeManager = null;
 let restDays = [];
 const titles = {
   today: "Oggi",
@@ -62,6 +64,12 @@ function showScreen(screenName) {
     }
   }
 
+  if (currentScreen !== screenName) {
+    window.scrollTo({ top: 0 });
+  }
+  if (screenName === "today") {
+    homeManager?.refresh();
+  }
   currentScreen = screenName;
   document.title = `${titles[screenName]} — FitTrack`;
   resumeWorkoutButton.hidden = !hasActiveWorkout || screenName === "workout";
@@ -76,6 +84,7 @@ function updateActiveWorkoutLink(isActive) {
     "aria-label",
     hasActiveWorkout ? "Torna all’allenamento in corso" : "Apri allenamento",
   );
+  homeManager?.refresh();
 }
 
 for (const button of navigationButtons) {
@@ -250,17 +259,39 @@ renderExerciseList();
 exerciseSearch.addEventListener("input", renderExerciseList);
 workoutManager = initializeWorkoutSession(exercises, {
   openWorkoutScreen: () => showScreen("workout"),
+  openHistoryScreen: () => showScreen("history"),
+  openHomeScreen: () => showScreen("today"),
   onActiveSessionChange: updateActiveWorkoutLink,
   onHistoryChange: () => {
     dashboardManager?.refresh();
     progressManager?.refresh();
     planManager?.refresh();
+    homeManager?.refresh();
   },
 });
 planManager = initializePlanManager(exercises, {
   onStartWorkout: workoutManager.start,
-  onPlansChange: () => dashboardManager?.refresh(),
+  onPlansChange: () => {
+    dashboardManager?.refresh();
+    homeManager?.refresh();
+  },
   getSessions: workoutManager.getHistory,
+});
+homeManager = initializeHome({
+  getPlans: planManager.getPlans,
+  getSessions: workoutManager.getHistory,
+  getActiveSession: workoutManager.getActiveSummary,
+  onStart: (plan) => {
+    const fullPlan = planManager.getPlans().find((item) => item.id === plan.id);
+    if (fullPlan) {
+      workoutManager.start(fullPlan);
+    }
+  },
+  onResume: () => workoutManager.resume(),
+  onCreatePlan: () => {
+    showScreen("plans");
+    document.querySelector("#screen-plans [data-open-plan-editor]")?.click();
+  },
 });
 dashboardManager = initializeDashboard({
   getPlans: planManager.getPlans,
@@ -381,7 +412,33 @@ setupAccessibilityPreference(
   "reduceMotion",
   "riduzione animazioni",
 );
-document.querySelector(".dialog-close").addEventListener("click", () => exerciseDialog.close());
+const restAlertToggle = document.querySelector("#rest-alert-toggle");
+try {
+  restAlertToggle.checked = window.localStorage.getItem("fittrack.restAlert") !== "false";
+} catch {
+  restAlertToggle.checked = true;
+}
+restAlertToggle.addEventListener("change", () => {
+  try {
+    window.localStorage.setItem("fittrack.restAlert", String(restAlertToggle.checked));
+    accessibilityStatus.textContent = restAlertToggle.checked
+      ? "Avviso di fine recupero attivo."
+      : "Avviso di fine recupero disattivato.";
+    accessibilityStatus.dataset.state = "success";
+  } catch (error) {
+    console.error("Salvataggio dell’avviso di recupero non riuscito.", error);
+    accessibilityStatus.textContent = "La preferenza non è stata salvata.";
+    accessibilityStatus.dataset.state = "error";
+  }
+});
+const summaryDialog = document.querySelector("#workout-summary-dialog");
+summaryDialog.addEventListener("click", (event) => {
+  if (event.target === summaryDialog) {
+    summaryDialog.close();
+  }
+});
+
+document.querySelector("#exercise-dialog .dialog-close").addEventListener("click", () => exerciseDialog.close());
 exerciseDialog.addEventListener("click", (event) => {
   if (event.target === exerciseDialog) {
     exerciseDialog.close();

@@ -23,8 +23,8 @@
         document.documentElement.dataset.mode = light ? "light" : "dark";
       } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=21">
-    <script type="module" src="./app.js?v=33"></script>
+    <link rel="stylesheet" href="./styles.css?v=22">
+    <script type="module" src="./app.js?v=34"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -51,13 +51,20 @@
 
       <main>
         <section class="screen" id="screen-today" aria-labelledby="today-title">
-          <p class="eyebrow">IL TUO PERCORSO</p>
-          <h1 class="page-title" id="today-title">Calendario</h1>
-          <p class="intro">Riconosci le tue schede dal simbolo e tieni d’occhio ogni sessione.</p>
-          <article class="dashboard-plan-prompt" id="dashboard-plan-prompt" hidden>
-            <p>Le icone ti aiuteranno a distinguere i tuoi allenamenti. Crea la prima scheda per iniziare.</p>
-            <button class="primary-button" type="button" data-screen-target="plans">Vai alle schede</button>
-          </article>
+          <h1 class="visually-hidden" id="today-title">Oggi</h1>
+          <section class="home-hero" id="home-hero" aria-label="Riepilogo di oggi">
+            <div class="home-hero-top">
+              <div class="home-hero-heading">
+                <p class="home-date" id="home-date"></p>
+                <h2 class="home-greeting" id="home-greeting">Ciao</h2>
+              </div>
+              <div class="goal-ring" id="home-goal-ring" role="img" aria-label="Obiettivo settimanale">
+                <span class="goal-ring-value"><strong id="home-goal-count">0</strong><small id="home-goal-target">/3</small></span>
+              </div>
+            </div>
+            <div class="home-stats" id="home-stats"></div>
+            <div class="home-next" id="home-next"></div>
+          </section>
 
           <section class="dashboard-calendar" aria-labelledby="calendar-month-label">
             <div class="calendar-month-navigation">
@@ -86,10 +93,7 @@
 
           <section class="calendar-day-panel" id="calendar-day-panel" aria-live="polite">
             <div class="section-heading">
-              <div>
-                <p class="eyebrow">GIORNO SELEZIONATO</p>
-                <h2 id="calendar-selected-date"></h2>
-              </div>
+              <h2 id="calendar-selected-date"></h2>
             </div>
             <div class="calendar-day-sessions" id="calendar-day-sessions"></div>
             <label class="creatine-checkin" id="creatine-checkin">
@@ -107,33 +111,40 @@
           <section class="recovery-card" aria-labelledby="recovery-title">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">ASCOLTA IL TUO CORPO</p>
+                <p class="eyebrow">COME TI SENTI</p>
                 <h2 id="recovery-title">Check-in recupero</h2>
               </div>
             </div>
-            <p class="recovery-intro">Segna energia e indolenzimento. I dati restano privati su questo dispositivo.</p>
             <form id="recovery-form" novalidate>
               <div class="recovery-form-grid">
-                <label class="plan-form-field">
-                  <span>Energia</span>
-                  <select id="recovery-energy" name="energy" required>
+                <div class="recovery-scale">
+                  <div class="recovery-scale-label">
+                    <span id="recovery-energy-label">Energia</span>
+                    <output id="recovery-energy-text" for="recovery-energy">Normale</output>
+                  </div>
+                  <div class="segmented" data-scale-for="recovery-energy" role="group" aria-labelledby="recovery-energy-label"></div>
+                  <select class="visually-hidden" id="recovery-energy" name="energy" required tabindex="-1" aria-hidden="true">
                     <option value="1">Molto bassa</option>
                     <option value="2">Bassa</option>
                     <option value="3" selected>Normale</option>
                     <option value="4">Buona</option>
                     <option value="5">Ottima</option>
                   </select>
-                </label>
-                <label class="plan-form-field">
-                  <span>Indolenzimento</span>
-                  <select id="recovery-soreness" name="soreness" required>
+                </div>
+                <div class="recovery-scale">
+                  <div class="recovery-scale-label">
+                    <span id="recovery-soreness-label">Indolenzimento</span>
+                    <output id="recovery-soreness-text" for="recovery-soreness">Moderato</output>
+                  </div>
+                  <div class="segmented" data-scale-for="recovery-soreness" role="group" aria-labelledby="recovery-soreness-label"></div>
+                  <select class="visually-hidden" id="recovery-soreness" name="soreness" required tabindex="-1" aria-hidden="true">
                     <option value="1">Minimo</option>
                     <option value="2">Leggero</option>
                     <option value="3" selected>Moderato</option>
                     <option value="4">Alto</option>
                     <option value="5">Molto alto</option>
                   </select>
-                </label>
+                </div>
               </div>
               <div class="recovery-form-actions">
                 <button class="primary-button" id="recovery-submit" type="submit">Salva check-in</button>
@@ -168,9 +179,10 @@
         </section>
 
         <section class="screen" id="screen-progress" aria-labelledby="progress-title" hidden>
-          <p class="eyebrow">DATI, NON IMPRESSIONI</p>
-          <h1 class="page-title" id="progress-title">Progressi</h1>
-          <p class="intro">Un riepilogo del lavoro svolto e dei carichi registrati.</p>
+          <header class="page-header">
+            <h1 class="page-title" id="progress-title">Progressi</h1>
+            <p class="page-subtitle">Lavoro svolto e carichi registrati</p>
+          </header>
 
           <section class="progress-stat-grid" aria-label="Riepilogo di questa settimana">
             <article class="progress-stat-card">
@@ -327,11 +339,16 @@
         </section>
 
         <section class="screen" id="screen-plans" aria-labelledby="plans-title" hidden>
-          <p class="eyebrow">IL TUO PROGRAMMA</p>
-          <h1 class="page-title" id="plans-title">Le tue schede</h1>
-          <p class="intro">Organizza i tuoi allenamenti in routine libere: Giorno A, Push/Pull, Full Body o come preferisci.</p>
+          <header class="page-header page-header-with-action">
+            <div>
+              <h1 class="page-title" id="plans-title">Schede</h1>
+              <p class="page-subtitle" id="plans-subtitle">Le tue routine di allenamento</p>
+            </div>
+            <button class="icon-button icon-button-accent" type="button" data-open-plan-editor aria-label="Nuova scheda">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </header>
           <div class="plans-toolbar">
-            <p class="plan-hint">Ogni scheda può contenere esercizi, serie, ripetizioni e recuperi personalizzati.</p>
             <div class="plans-toolbar-actions">
               <button class="secondary-button" id="export-plans-button" type="button">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -348,10 +365,6 @@
                 Importa JSON
               </button>
               <input id="import-plans-file" type="file" accept=".json,application/json" hidden>
-              <button class="primary-button" id="create-plan-button" type="button" data-open-plan-editor>
-                Nuova scheda
-                <span aria-hidden="true">+</span>
-              </button>
             </div>
           </div>
           <p class="data-transfer-status" id="plans-transfer-status" data-data-transfer-status role="status" aria-live="polite" hidden></p>
@@ -379,15 +392,19 @@
         </section>
 
         <section class="screen" id="screen-catalog" aria-labelledby="catalog-title" hidden>
-          <p class="eyebrow">ALLENATI CON QUELLO CHE HAI</p>
-          <h1 class="page-title" id="catalog-title">Esercizi</h1>
-          <p class="intro">Esercizi selezionati per la tua attrezzatura, con istruzioni e schemi del movimento.</p>
+          <header class="page-header">
+            <h1 class="page-title" id="catalog-title">Esercizi</h1>
+            <p class="page-subtitle">Selezionati per la tua attrezzatura</p>
+          </header>
 
-          <aside class="inventory-note" aria-label="Attrezzatura considerata nel catalogo">
-            <p class="eyebrow">LA TUA ATTREZZATURA</p>
+          <details class="inventory-note">
+            <summary>
+              <span>La tua attrezzatura</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
             <p><strong>Bilanciere 10 kg</strong> e fino a 120 kg di dischi complessivi; <strong>manubri da 2 kg</strong>; panca piana e inclinabile a 30°/45°; sbarra, tappetino e tapis roulant.</p>
             <p class="inventory-caution">Le distensioni con bilanciere su panca richiedono un rack stabile o uno spotter: se non sono disponibili, scegli la variante con manubri. Non sono inclusi esercizi con parallele, cavi o macchine.</p>
-          </aside>
+          </details>
 
           <label class="search-field">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -416,9 +433,10 @@
         </section>
 
         <section class="screen" id="screen-history" aria-labelledby="history-title" hidden>
-          <p class="eyebrow">IL TUO PERCORSO</p>
-          <h1 class="page-title" id="history-title">Storico</h1>
-          <p class="intro">Una panoramica rapida dei tuoi allenamenti, con i dettagli completi quando ti servono.</p>
+          <header class="page-header">
+            <h1 class="page-title" id="history-title">Storico</h1>
+            <p class="page-subtitle">Tutti i tuoi allenamenti</p>
+          </header>
           <p class="history-message" id="history-message" role="status" aria-live="polite" hidden></p>
           <section class="history-overview" aria-label="Riepilogo dello storico">
             <article class="history-overview-card">
@@ -520,14 +538,35 @@
           </section>
 
           <section class="workout-rest-panel" id="workout-rest-panel" aria-live="polite" aria-atomic="true" hidden>
-            <div>
-              <p class="eyebrow" id="workout-rest-label">RECUPERO</p>
+            <div class="rest-ring" id="workout-rest-ring" aria-hidden="true"></div>
+            <div class="rest-copy">
+              <p class="rest-label" id="workout-rest-label">Recupero</p>
               <strong id="workout-rest-countdown">00:00</strong>
+              <span class="rest-next" id="workout-rest-next"></span>
             </div>
-            <button class="secondary-button" id="workout-skip-rest" type="button">Salta recupero</button>
+            <div class="rest-actions">
+              <button class="rest-adjust" id="workout-rest-minus" type="button" aria-label="Togli 15 secondi al recupero">−15</button>
+              <button class="rest-adjust" id="workout-rest-plus" type="button" aria-label="Aggiungi 15 secondi al recupero">+15</button>
+              <button class="rest-skip" id="workout-skip-rest" type="button">Salta</button>
+            </div>
           </section>
 
         </section>
+
+        <dialog class="exercise-dialog summary-dialog" id="workout-summary-dialog" aria-labelledby="workout-summary-title">
+          <div class="summary-hero">
+            <div class="summary-ring" id="workout-summary-ring"><strong id="workout-summary-percent">0%</strong></div>
+            <p class="eyebrow" id="workout-summary-status">ALLENAMENTO COMPLETATO</p>
+            <h2 id="workout-summary-title">Ottimo lavoro</h2>
+            <p class="summary-plan" id="workout-summary-plan"></p>
+          </div>
+          <div class="summary-metrics" id="workout-summary-metrics"></div>
+          <div class="summary-records" id="workout-summary-records" hidden></div>
+          <div class="summary-actions">
+            <button class="secondary-button" id="workout-summary-history" type="button">Vedi storico</button>
+            <button class="primary-button" id="workout-summary-close" type="button">Fatto</button>
+          </div>
+        </dialog>
 
         <dialog class="exercise-dialog" id="exercise-dialog" aria-labelledby="exercise-detail-title">
           <div class="dialog-header">
@@ -690,9 +729,19 @@
           </fieldset>
           <p class="settings-inline-status" id="theme-status" role="status" aria-live="polite"></p>
           <fieldset class="settings-options">
+            <legend>Obiettivo settimanale</legend>
+            <p>Quanti allenamenti vuoi fare ogni settimana. Serve per l’anello e la serie di settimane nella schermata Oggi.</p>
+            <div class="goal-options" id="weekly-goal-options" role="radiogroup" aria-label="Allenamenti a settimana"></div>
+            <p class="settings-inline-status" id="weekly-goal-status" role="status" aria-live="polite"></p>
+          </fieldset>
+          <fieldset class="settings-options">
             <legend>Allenamento e accessibilità</legend>
             <p>Le preferenze restano salvate su questo dispositivo.</p>
             <div class="settings-toggle-list">
+              <label class="settings-toggle">
+                <span><strong>Avviso fine recupero</strong><small>Suono breve e vibrazione, dove supportata.</small></span>
+                <input id="rest-alert-toggle" type="checkbox">
+              </label>
               <label class="settings-toggle">
                 <span><strong>Contrasto elevato</strong><small>Rende più visibili bordi e testi secondari.</small></span>
                 <input id="high-contrast-toggle" type="checkbox">

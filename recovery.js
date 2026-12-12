@@ -6,6 +6,8 @@ const status = document.querySelector("#recovery-status");
 const summary = document.querySelector("#recovery-summary");
 const historyList = document.querySelector("#recovery-history");
 
+const scaleGroups = document.querySelectorAll("[data-scale-for]");
+
 let entries = [];
 let readFailed = false;
 
@@ -80,6 +82,38 @@ function setStatus(message, isError = false) {
   status.dataset.state = isError ? "error" : "success";
 }
 
+function syncScales() {
+  for (const group of scaleGroups) {
+    const select = document.getElementById(group.dataset.scaleFor);
+    const output = document.getElementById(`${group.dataset.scaleFor}-text`);
+    for (const button of group.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.value === select.value));
+      button.disabled = select.disabled;
+    }
+    output.textContent = select.selectedOptions[0]?.textContent ?? "";
+  }
+}
+
+function buildScales() {
+  for (const group of scaleGroups) {
+    const select = document.getElementById(group.dataset.scaleFor);
+    group.replaceChildren(
+      ...[...select.options].map((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.value = option.value;
+        button.textContent = option.value;
+        button.setAttribute("aria-label", option.textContent);
+        button.addEventListener("click", () => {
+          select.value = option.value;
+          syncScales();
+        });
+        return button;
+      }),
+    );
+  }
+}
+
 function render() {
   const todayEntry = getTodayEntry();
   if (todayEntry) {
@@ -118,11 +152,16 @@ function render() {
         month: "short",
       }).format(new Date(`${entry.date}T12:00:00`));
       const metrics = document.createElement("strong");
-      metrics.textContent = `Energia ${entry.energy}/5 · indolenzimento ${entry.soreness}/5`;
+      metrics.textContent = `E ${entry.energy} · I ${entry.soreness}`;
+      item.setAttribute(
+        "aria-label",
+        `${date.textContent}: energia ${entry.energy} su 5, indolenzimento ${entry.soreness} su 5`,
+      );
       item.append(date, metrics);
       return item;
     }),
   );
+  syncScales();
 }
 
 function saveCheckin(event) {
@@ -179,5 +218,6 @@ export function initializeRecovery() {
     setStatus("I check-in salvati non sono leggibili e non verranno sovrascritti.", true);
   }
   form.addEventListener("submit", saveCheckin);
+  buildScales();
   render();
 }

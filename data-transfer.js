@@ -15,6 +15,8 @@ const storageKeys = {
   highContrast: "fittrack.highContrast",
   reduceMotion: "fittrack.reduceMotion",
   restDays: "fittrack.restDays",
+  weeklyGoal: "fittrack.weeklyGoal",
+  restAlert: "fittrack.restAlert",
 };
 const themes = new Set(["lime", "blue", "red", "mono"]);
 const colorModes = new Set(["dark", "light", "system"]);
@@ -339,6 +341,9 @@ function isValidPreferences(preferences) {
     preferences.version === 1 &&
     themes.has(preferences.accentTheme) &&
     (preferences.colorMode === undefined || colorModes.has(preferences.colorMode)) &&
+    (preferences.weeklyGoal === undefined ||
+      (Number.isInteger(preferences.weeklyGoal) && preferences.weeklyGoal >= 1 && preferences.weeklyGoal <= 7)) &&
+    (preferences.restAlert === undefined || typeof preferences.restAlert === "boolean") &&
     typeof preferences.highContrast === "boolean" &&
     typeof preferences.reduceMotion === "boolean" &&
     Array.isArray(preferences.restDays) &&
@@ -420,7 +425,12 @@ function readPreferences() {
   const highContrast = window.localStorage.getItem(storageKeys.highContrast);
   const reduceMotion = window.localStorage.getItem(storageKeys.reduceMotion);
   const restDaysState = readStoredJson(storageKeys.restDays, { version: 1, days: [] });
+  const weeklyGoalValue = window.localStorage.getItem(storageKeys.weeklyGoal);
+  const weeklyGoal = weeklyGoalValue === null ? null : Number(weeklyGoalValue);
+  const restAlert = window.localStorage.getItem(storageKeys.restAlert);
   if (
+    (weeklyGoal !== null && !(Number.isInteger(weeklyGoal) && weeklyGoal >= 1 && weeklyGoal <= 7)) ||
+    (restAlert !== null && !["true", "false"].includes(restAlert)) ||
     (accentTheme !== null && !themes.has(accentTheme)) ||
     (colorMode !== null && !colorModes.has(colorMode)) ||
     (highContrast !== null && !["true", "false"].includes(highContrast)) ||
@@ -441,6 +451,8 @@ function readPreferences() {
       highContrast: highContrast === "true",
       reduceMotion: reduceMotion === "true",
       restDays: restDaysState.days,
+      weeklyGoal: weeklyGoal ?? 3,
+      restAlert: restAlert !== "false",
     },
     stored: {
       accentTheme: accentTheme !== null,
@@ -448,6 +460,8 @@ function readPreferences() {
       highContrast: highContrast !== null,
       reduceMotion: reduceMotion !== null,
       restDays: window.localStorage.getItem(storageKeys.restDays) !== null,
+      weeklyGoal: weeklyGoal !== null,
+      restAlert: restAlert !== null,
     },
   };
 }
@@ -468,6 +482,12 @@ function mergePreferences(current, imported) {
       ? current.value.reduceMotion
       : imported.reduceMotion,
     restDays: current.stored.restDays ? current.value.restDays : imported.restDays,
+    weeklyGoal: current.stored.weeklyGoal
+      ? current.value.weeklyGoal
+      : imported.weeklyGoal ?? current.value.weeklyGoal,
+    restAlert: current.stored.restAlert
+      ? current.value.restAlert
+      : imported.restAlert ?? current.value.restAlert,
   };
 }
 
@@ -528,6 +548,8 @@ function persistImportedData(nextData) {
         JSON.stringify({ version: 1, days: nextData.preferences.restDays }),
         false,
       ],
+      [storageKeys.weeklyGoal, String(nextData.preferences.weeklyGoal), false],
+      [storageKeys.restAlert, String(nextData.preferences.restAlert), false],
     );
   }
   const previous = values.map(([key]) => [key, window.localStorage.getItem(key)]);

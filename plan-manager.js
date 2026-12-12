@@ -1,3 +1,4 @@
+import { estimatePlanMinutes } from "./home.js?v=1";
 import {
   createWorkoutIcon,
   defaultWorkoutIconId,
@@ -729,18 +730,37 @@ function createPlanCard(plan) {
 
   const titleBlock = document.createElement("div");
   titleBlock.className = "plan-card-title";
+  const copy = document.createElement("div");
+  copy.className = "plan-card-heading-copy";
   const eyebrow = document.createElement("p");
   eyebrow.className = "eyebrow";
   eyebrow.textContent = getWorkoutIconLabel(plan.iconId);
   const title = document.createElement("h2");
   title.textContent = plan.name;
-  titleBlock.append(createWorkoutIcon(plan.iconId, "plan-card-icon"), eyebrow, title);
 
   const totalSets = plan.exercises.reduce((total, config) => total + config.sets, 0);
   const summary = document.createElement("p");
   summary.className = "plan-card-summary";
-  summary.textContent = `${plan.exercises.length} ${plan.exercises.length === 1 ? "esercizio" : "esercizi"} · ${totalSets} serie totali`;
-  heading.append(titleBlock, summary);
+  const summaryParts = [
+    `${plan.exercises.length} ${plan.exercises.length === 1 ? "esercizio" : "esercizi"}`,
+    `${totalSets} serie`,
+  ];
+  if (plan.exercises.length > 0) {
+    summaryParts.push(`~${estimatePlanMinutes(plan)} min`);
+  }
+  const planSessions = getSessions().filter((session) => session.planId === plan.id);
+  if (planSessions.length > 0) {
+    const last = planSessions.reduce((latest, session) =>
+      new Date(session.startedAt) > new Date(latest.startedAt) ? session : latest,
+    );
+    summaryParts.push(
+      `ultima ${new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(last.startedAt))}`,
+    );
+  }
+  summary.textContent = summaryParts.join(" · ");
+  copy.append(eyebrow, title, summary);
+  titleBlock.append(createWorkoutIcon(plan.iconId, "plan-card-icon"), copy);
+  heading.append(titleBlock);
 
   card.append(heading);
   if (plan.description) {
@@ -750,6 +770,10 @@ function createPlanCard(plan) {
     card.append(description);
   }
 
+  const exerciseDetails = document.createElement("details");
+  exerciseDetails.className = "plan-card-details";
+  const exerciseSummary = document.createElement("summary");
+  exerciseSummary.textContent = `Esercizi (${plan.exercises.length})`;
   const exerciseList = document.createElement("ul");
   exerciseList.className = "plan-card-exercises";
   for (const config of plan.exercises) {
@@ -771,34 +795,44 @@ function createPlanCard(plan) {
     item.append(name, details);
     exerciseList.append(item);
   }
-  card.append(exerciseList);
+  exerciseDetails.append(exerciseSummary, exerciseList);
+  if (plan.exercises.length > 0) {
+    card.append(exerciseDetails);
+  }
 
-  for (const config of plan.exercises) {
-    const suggestion = getProgressionSuggestion(plan, config);
-    if (!suggestion) {
-      continue;
-    }
-
-    const panel = document.createElement("aside");
+  const suggestions = plan.exercises
+    .map((config) => ({ config, suggestion: getProgressionSuggestion(plan, config) }))
+    .filter((item) => item.suggestion);
+  if (suggestions.length > 0) {
+    const panel = document.createElement("details");
     panel.className = "plan-progression-suggestion";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = "PROGRESSIONE SUGGERITA";
-    const message = document.createElement("p");
-    message.textContent =
-      `Hai completato tutte le ${config.sets} serie da ${config.reps} ripetizioni nella sessione più recente. Per la prossima puoi provare ${suggestion.label}.`;
-    const applyButton = document.createElement("button");
-    applyButton.className = "secondary-button";
-    applyButton.type = "button";
-    applyButton.textContent = `Applica ${suggestion.label}`;
-    applyButton.setAttribute(
-      "aria-label",
-      `Applica il suggerimento per ${exerciseById.get(config.exerciseId).name}: ${suggestion.label}`,
-    );
-    applyButton.addEventListener("click", () =>
-      applyProgressionSuggestion(plan.id, config.id, suggestion),
-    );
-    panel.append(eyebrow, message, applyButton);
+    const panelSummary = document.createElement("summary");
+    const panelTitle = document.createElement("span");
+    panelTitle.className = "eyebrow";
+    panelTitle.textContent =
+      suggestions.length === 1 ? "1 progressione suggerita" : `${suggestions.length} progressioni suggerite`;
+    const panelHint = document.createElement("span");
+    panelHint.className = "plan-progression-hint";
+    panelHint.textContent = "Serie completate tutte: puoi aumentare";
+    panelSummary.append(panelTitle, panelHint);
+    const list = document.createElement("ul");
+    for (const { config, suggestion } of suggestions) {
+      const exerciseName = exerciseById.get(config.exerciseId).name;
+      const row = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = exerciseName;
+      const applyButton = document.createElement("button");
+      applyButton.className = "secondary-button";
+      applyButton.type = "button";
+      applyButton.textContent = suggestion.label;
+      applyButton.setAttribute("aria-label", `Applica ${suggestion.label} a ${exerciseName}`);
+      applyButton.addEventListener("click", () =>
+        applyProgressionSuggestion(plan.id, config.id, suggestion),
+      );
+      row.append(name, applyButton);
+      list.append(row);
+    }
+    panel.append(panelSummary, list);
     card.append(panel);
   }
 
@@ -808,7 +842,8 @@ function createPlanCard(plan) {
   const startButton = document.createElement("button");
   startButton.className = "primary-button plan-start-button";
   startButton.type = "button";
-  startButton.textContent = "Avvia allenamento";
+  startButton.textContent = "Inizia allenamento";
+  startButton.disabled = plan.exercises.length === 0;
   startButton.addEventListener("click", () => startWorkoutHandler(plan));
 
   const editButton = document.createElement("button");
@@ -1001,7 +1036,13 @@ export function initializePlanManager(
   updatePickerControls();
 
   return {
-    getPlans: () => plans.map(({ id, name, iconId }) => ({ id, name, iconId })),
+    getPlans: () =>
+      plans.map(({ id, name, iconId, exercises: planExercises }) => ({
+        id,
+        name,
+        iconId,
+        exercises: planExercises.map((config) => ({ ...config })),
+      })),
     refresh: renderPlans,
   };
 }
