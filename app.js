@@ -1,8 +1,8 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
-import { initializeDashboard } from "./dashboard.js?v=10";
-import { initializePlanManager } from "./plan-manager.js?v=13";
-import { initializeWorkoutSession } from "./workout-session.js?v=13";
-import { initializeDataTransfer } from "./data-transfer.js?v=9";
+import { initializeDashboard } from "./dashboard.js?v=11";
+import { initializePlanManager } from "./plan-manager.js?v=14";
+import { initializeWorkoutSession } from "./workout-session.js?v=14";
+import { initializeDataTransfer } from "./data-transfer.js?v=10";
 import { initializeProgress } from "./progress.js?v=5";
 import { initializeRecovery } from "./recovery.js?v=3";
 

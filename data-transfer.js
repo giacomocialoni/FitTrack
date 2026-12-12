@@ -2,7 +2,7 @@ import {
   defaultWorkoutIconId,
   isWorkoutIconId,
   workoutIconOptions,
-} from "./workout-icons.js?v=2";
+} from "./workout-icons.js?v=3";
 
 const storageKeys = {
   plans: "fittrack.workoutPlans",

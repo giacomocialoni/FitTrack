@@ -983,7 +983,7 @@ button {
 .calendar-session-icon {
   width: 11px;
   height: 11px;
-  --icon-stroke: 2.5;
+  --icon-stroke: 1.9;
 }
 
 .calendar-day-meta {
@@ -1052,7 +1052,7 @@ button {
 .calendar-legend-icon {
   width: 12px;
   height: 12px;
-  --icon-stroke: 2.2;
+  --icon-stroke: 1.8;
   color: var(--lime);
 }
 
