@@ -1,3 +1,10 @@
 .DS_Store
 ._*
 .AppleDouble
+
+# Dipendenze e build
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
