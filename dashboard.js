@@ -4,7 +4,7 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
 } from "./workout-icons.js?v=4";
-import { getSessionCompletionPercent } from "./workout-session.js?v=16";
+import { getSessionCompletionPercent } from "./workout-session.js?v=17";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const creatineStorageKey = "fittrack.creatineLog";

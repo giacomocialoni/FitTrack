@@ -95,7 +95,7 @@
   --glass-border: rgb(255 255 255 / 8%);
   --glass-highlight: rgb(255 255 255 / 7%);
   --glass-blur: blur(28px) saturate(170%);
-  --bar-glass: rgb(22 24 22 / 72%);
+  --bar-glass: rgb(20 22 20 / 82%);
   --fill-1: rgb(var(--fg-rgb) / 4%);
   --fill-2: rgb(var(--fg-rgb) / 7%);
   --fill-3: rgb(var(--fg-rgb) / 12%);
@@ -141,7 +141,7 @@
   --sheet: #131313;
   --text-secondary: #c4c4c4;
   --text-tertiary: #808080;
-  --bar-glass: rgb(22 22 22 / 72%);
+  --bar-glass: rgb(20 20 20 / 82%);
 }
 
 /* Modalità chiara */
@@ -183,7 +183,7 @@
   --glass-strong: rgb(255 255 255 / 90%);
   --glass-border: rgb(0 0 0 / 6%);
   --glass-highlight: rgb(255 255 255 / 100%);
-  --bar-glass: rgb(255 255 255 / 74%);
+  --bar-glass: rgb(255 255 255 / 84%);
   --shadow-card: 0 10px 30px rgb(var(--shadow-rgb) / 9%);
   --shadow-float: 0 16px 44px rgb(var(--shadow-rgb) / 20%);
   --backdrop: rgb(30 34 30 / 38%);
@@ -411,42 +411,6 @@ dialog select {
   color: var(--lime-ink);
 }
 
-.active-workout-link {
-  display: flex;
-  min-height: 44px;
-  flex: 1 0 100%;
-  order: 3;
-  align-items: center;
-  gap: 10px;
-  margin-top: var(--sp-3);
-  padding: 0 var(--sp-4);
-  border: 1px solid rgb(var(--accent-rgb) / 30%);
-  border-radius: var(--r-pill);
-  background: rgb(var(--accent-rgb) / 12%);
-  color: var(--lime);
-  cursor: pointer;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  text-align: left;
-}
-
-.active-workout-link::before {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 18%);
-  content: "";
-  animation: live-dot 1.6s ease-in-out infinite;
-}
-
-@keyframes live-dot {
-  50% {
-    box-shadow: 0 0 0 7px rgb(var(--accent-rgb) / 0%);
-  }
-}
-
 .screen {
   animation: screen-enter var(--dur) var(--ease);
 }
@@ -462,79 +426,293 @@ dialog select {
 .bottom-nav {
   position: fixed;
   z-index: 20;
-  right: max(12px, calc((100vw - 560px) / 2));
+  right: max(14px, calc((100vw - 520px) / 2));
   bottom: calc(var(--tabbar-gap) + env(safe-area-inset-bottom));
-  left: max(12px, calc((100vw - 560px) / 2));
+  left: max(14px, calc((100vw - 520px) / 2));
   display: flex;
   height: var(--tabbar-h);
-  align-items: center;
-  gap: 2px;
+  align-items: stretch;
   padding: 5px;
   border: 1px solid var(--glass-border);
-  border-radius: 32px;
+  border-radius: 34px;
   background: var(--bar-glass);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-float);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgb(var(--fg-rgb) / 3%),
+    var(--shadow-float);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+  transition: height 320ms var(--ease), border-radius 320ms var(--ease);
+}
+
+/* Lente di vetro che scorre sotto la voce attiva */
+.nav-indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--indicator-width, 0px);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgb(var(--accent-rgb) / 20%), rgb(var(--accent-rgb) / 11%));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--accent-rgb) / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 10%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--indicator-x, 0px));
+  transition:
+    transform 460ms var(--ease-spring),
+    width 460ms var(--ease-spring),
+    opacity 200ms ease;
+}
+
+.nav-indicator.is-visible {
+  opacity: 1;
+}
+
+.nav-indicator.no-transition {
+  transition: none;
 }
 
 .nav-item {
   position: relative;
+  z-index: 1;
   display: flex;
   min-width: 0;
-  height: 100%;
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   padding: 0 2px;
   border: 0;
-  border-radius: 27px;
+  border-radius: 28px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: var(--fs-2xs);
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  transition: color var(--dur-fast) ease, background var(--dur) var(--ease);
+  transition: color 200ms ease;
 }
 
-.nav-item span {
+.nav-icon {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  transition: transform 360ms var(--ease-spring);
+}
+
+.nav-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 180ms ease;
+}
+
+.nav-icon-fill {
+  opacity: 0;
+}
+
+.nav-label {
   overflow: hidden;
   max-width: 100%;
+  max-height: 14px;
+  font-size: 10.5px;
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: max-height 320ms var(--ease), opacity 200ms ease;
+}
+
+.nav-item:active .nav-icon {
+  transform: scale(0.84);
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--lime);
+}
+
+.nav-item[aria-current="page"] .nav-label {
+  font-weight: 720;
+}
+
+.nav-item[aria-current="page"] .nav-icon-line {
+  opacity: 0;
+}
+
+.nav-item[aria-current="page"] .nav-icon-fill {
+  opacity: 1;
+}
+
+.nav-item.is-bouncing .nav-icon {
+  animation: nav-bounce 420ms var(--ease-spring);
+}
+
+@keyframes nav-bounce {
+  35% {
+    transform: scale(0.8);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+
+/* Barra compatta durante lo scorrimento verso il basso */
+:root.nav-compact .bottom-nav {
+  height: 50px;
+}
+
+:root.nav-compact .nav-label {
+  max-height: 0;
+  opacity: 0;
+}
+
+/* Mini-player dell'allenamento in corso */
+.workout-mini-player {
+  position: fixed;
+  z-index: 19;
+  right: max(14px, calc((100vw - 520px) / 2));
+  bottom: calc(var(--tabbar-gap) + var(--tabbar-h) + 8px + env(safe-area-inset-bottom));
+  left: max(14px, calc((100vw - 520px) / 2));
+  display: grid;
+  height: 56px;
+  grid-template-columns: 42px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0 16px 0 7px;
+  border: 1px solid var(--glass-border);
+  border-radius: 30px;
+  background: var(--bar-glass);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-float);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+  animation: mini-player-enter 420ms var(--ease-spring);
+  transition: bottom 320ms var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.workout-mini-player:active {
+  transform: scale(0.98);
+}
+
+:root.nav-compact .workout-mini-player {
+  bottom: calc(var(--tabbar-gap) + 50px + 8px + env(safe-area-inset-bottom));
+}
+
+@keyframes mini-player-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+}
+
+.mini-player-ring {
+  --ring-value: 0;
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb) / 12%);
+  color: var(--lime);
+  transition: --ring-value 1s linear;
+}
+
+.mini-player-ring::before {
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--lime) calc(var(--ring-value) * 1%), transparent 0);
+  content: "";
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.mini-player-ring svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mini-player-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.mini-player-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.mini-player-label::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  content: "";
+  animation: live-dot 1.6s ease-in-out infinite;
+}
+
+.mini-player-copy strong {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.nav-item svg {
-  width: 23px;
-  height: 23px;
-  transition: transform var(--dur) var(--ease-spring);
+.mini-player-time {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  letter-spacing: -0.01em;
 }
 
-.nav-item:active svg {
-  transform: scale(0.88);
+.mini-player-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
 }
 
-.nav-item[aria-current="page"] {
-  background: var(--fill-2);
+.workout-mini-player.is-resting .mini-player-time {
   color: var(--lime);
 }
 
-.nav-item-workout.is-active {
-  color: var(--lime);
+.workout-mini-player.is-paused .mini-player-label::before {
+  background: var(--muted);
+  animation: none;
 }
 
-.nav-item-workout.is-active svg {
-  animation: workout-nav-pulse 1.8s ease-in-out infinite;
+.workout-mini-player.is-rest-done .mini-player-time,
+.workout-mini-player.is-rest-done .mini-player-ring {
+  color: var(--danger-strong);
 }
 
-@keyframes workout-nav-pulse {
+@keyframes live-dot {
   50% {
-    filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / 75%));
-    transform: scale(1.1);
+    opacity: 0.35;
   }
+}
+
+:root.has-mini-player .app-shell {
+  padding-bottom: calc(var(--tabbar-h) + var(--tabbar-gap) + 100px + env(safe-area-inset-bottom));
 }
 
 /* ===== 4. Componenti ===== */
@@ -1115,6 +1293,10 @@ dialog select {
 
 .home-next.is-live .home-next-icon {
   background: var(--lime);
+  color: var(--lime-ink);
+}
+
+.home-next.is-live .home-next-icon .workout-icon {
   color: var(--lime-ink);
 }
 
@@ -4623,8 +4805,8 @@ dialog select {
     --page-x: 12px;
   }
 
-  .nav-item {
-    font-size: 9px;
+  .nav-label {
+    font-size: 9.5px;
   }
 
   .muscle-map-layout {
@@ -4665,7 +4847,7 @@ dialog select {
 }
 
 :root[data-reduce-motion="true"] .calendar-grid,
-:root[data-reduce-motion="true"] .nav-item-workout.is-active svg,
-:root[data-reduce-motion="true"] .active-workout-link::before {
+:root[data-reduce-motion="true"] .nav-item.is-bouncing .nav-icon,
+:root[data-reduce-motion="true"] .mini-player-label::before {
   animation: none;
 }

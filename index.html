@@ -23,8 +23,8 @@
         document.documentElement.dataset.mode = light ? "light" : "dark";
       } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=22">
-    <script type="module" src="./app.js?v=34"></script>
+    <link rel="stylesheet" href="./styles.css?v=23">
+    <script type="module" src="./app.js?v=35"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -44,9 +44,6 @@
             </svg>
           </button>
         </div>
-        <button class="active-workout-link" id="resume-active-workout" type="button" hidden>
-          Riprendi allenamento
-        </button>
       </header>
 
       <main>
@@ -805,44 +802,53 @@
       </main>
     </div>
 
-    <nav class="bottom-nav" aria-label="Navigazione principale">
+    <button class="workout-mini-player" id="resume-active-workout" type="button" hidden>
+      <span class="mini-player-ring" id="mini-player-ring" aria-hidden="true">
+        <svg viewBox="0 0 256 256"><path fill="currentColor" d="M200 64v128a16 16 0 0 1-16 16h-16a16 16 0 0 1-16-16v-56h-48v56a16 16 0 0 1-16 16H72a16 16 0 0 1-16-16V64a16 16 0 0 1 16-16h16a16 16 0 0 1 16 16v56h48V64a16 16 0 0 1 16-16h16a16 16 0 0 1 16 16M36 72h-4a16 16 0 0 0-16 16v32H8.27A8.18 8.18 0 0 0 0 127.47A8 8 0 0 0 8 136h8v32a16 16 0 0 0 16 16h4a4 4 0 0 0 4-4V76a4 4 0 0 0-4-4m220 55.47a8.18 8.18 0 0 0-8.25-7.47H240V88a16 16 0 0 0-16-16h-4a4 4 0 0 0-4 4v104a4 4 0 0 0 4 4h4a16 16 0 0 0 16-16v-32h8a8 8 0 0 0 8-8.53"/></svg>
+      </span>
+      <span class="mini-player-copy">
+        <span class="mini-player-label" id="mini-player-label">Allenamento in corso</span>
+        <strong id="mini-player-title">Allenamento</strong>
+      </span>
+      <span class="mini-player-time" id="mini-player-time">00:00</span>
+      <svg class="mini-player-chevron" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66 165.66a8 8 0 0 1-11.32 0L128 91.31l-74.34 74.35a8 8 0 0 1-11.32-11.32l80-80a8 8 0 0 1 11.32 0l80 80a8 8 0 0 1 0 11.32"/></svg>
+    </button>
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Navigazione principale">
+      <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-screen-target="today" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="m3.75 10 8.25-6.5L20.25 10v9.25a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-        </svg>
-        <span>Oggi</span>
-      </button>
-      <button class="nav-item nav-item-workout" id="workout-navigation" type="button" data-screen-target="workout" hidden>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6.5 7v10M4 9v6M17.5 7v10M20 9v6M6.5 12h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>In corso</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg class="nav-icon-line" viewBox="0 0 256 256"><path fill="currentColor" d="m219.31 108.68l-80-80a16 16 0 0 0-22.62 0l-80 80A15.87 15.87 0 0 0 32 120v96a8 8 0 0 0 8 8h176a8 8 0 0 0 8-8v-96a15.87 15.87 0 0 0-4.69-11.32M208 208H48v-88l80-80l80 80Z"/></svg>
+          <svg class="nav-icon-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M224 120v96a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-96a15.87 15.87 0 0 1 4.69-11.32l80-80a16 16 0 0 1 22.62 0l80 80A15.87 15.87 0 0 1 224 120"/></svg>
+        </span>
+        <span class="nav-label">Oggi</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="progress">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 19.25h16M6.5 15V10m5 5V5m5 10v-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="m5.5 7.5 5-3 5.5 2 3.5-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Progressi</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg class="nav-icon-line" viewBox="0 0 256 256"><path fill="currentColor" d="M232 208a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8V48a8 8 0 0 1 16 0v108.69l50.34-50.35a8 8 0 0 1 11.32 0L128 132.69L180.69 80H160a8 8 0 0 1 0-16h40a8 8 0 0 1 8 8v40a8 8 0 0 1-16 0V91.31l-58.34 58.35a8 8 0 0 1-11.32 0L96 123.31l-56 56V200h184a8 8 0 0 1 8 8"/></svg>
+          <svg class="nav-icon-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M216 40H40a16 16 0 0 0-16 16v144a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m-16 152H56a8 8 0 0 1-8-8V72a8 8 0 0 1 16 0v76.69l34.34-34.35a8 8 0 0 1 11.32 0L128 132.69L172.69 88H144a8 8 0 0 1 0-16h48a8 8 0 0 1 8 8v48a8 8 0 0 1-16 0V99.31l-50.34 50.35a8 8 0 0 1-11.32 0L104 131.31l-40 40V176h136a8 8 0 0 1 0 16"/></svg>
+        </span>
+        <span class="nav-label">Progressi</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="plans">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6.75 4.75h10.5A1.75 1.75 0 0 1 19 6.5v13l-7-3.5-7 3.5v-13a1.75 1.75 0 0 1 1.75-1.75Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-          <path d="M9 8.5h6m-6 3h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <span>Schede</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg class="nav-icon-line" viewBox="0 0 256 256"><path fill="currentColor" d="M168 152a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-8-40H96a8 8 0 0 0 0 16h64a8 8 0 0 0 0-16m56-64v168a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h36.26a47.92 47.92 0 0 1 71.48 0H200a16 16 0 0 1 16 16M96 64h64a32 32 0 0 0-64 0m104-16h-26.75A47.9 47.9 0 0 1 176 64v8a8 8 0 0 1-8 8H88a8 8 0 0 1-8-8v-8a47.9 47.9 0 0 1 2.75-16H56v168h144Z"/></svg>
+          <svg class="nav-icon-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M200 32h-36.26a47.92 47.92 0 0 0-71.48 0H56a16 16 0 0 0-16 16v168a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16m-72 0a32 32 0 0 1 32 32H96a32 32 0 0 1 32-32m32 128H96a8 8 0 0 1 0-16h64a8 8 0 0 1 0 16m0-32H96a8 8 0 0 1 0-16h64a8 8 0 0 1 0 16"/></svg>
+        </span>
+        <span class="nav-label">Schede</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="catalog">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M3.75 9.5h16.5v5h-16.5zM2 11v2m20-2v2M6.5 7v10m11-10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Esercizi</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg class="nav-icon-line" viewBox="0 0 256 256"><path fill="currentColor" d="M248 120h-8V88a16 16 0 0 0-16-16h-16v-8a16 16 0 0 0-16-16h-24a16 16 0 0 0-16 16v56h-48V64a16 16 0 0 0-16-16H64a16 16 0 0 0-16 16v8H32a16 16 0 0 0-16 16v32H8a8 8 0 0 0 0 16h8v32a16 16 0 0 0 16 16h16v8a16 16 0 0 0 16 16h24a16 16 0 0 0 16-16v-56h48v56a16 16 0 0 0 16 16h24a16 16 0 0 0 16-16v-8h16a16 16 0 0 0 16-16v-32h8a8 8 0 0 0 0-16M32 168V88h16v80Zm56 24H64V64h24zm104 0h-24V64h24zm32-24h-16V88h16Z"/></svg>
+          <svg class="nav-icon-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M200 64v128a16 16 0 0 1-16 16h-16a16 16 0 0 1-16-16v-56h-48v56a16 16 0 0 1-16 16H72a16 16 0 0 1-16-16V64a16 16 0 0 1 16-16h16a16 16 0 0 1 16 16v56h48V64a16 16 0 0 1 16-16h16a16 16 0 0 1 16 16M36 72h-4a16 16 0 0 0-16 16v32H8.27A8.18 8.18 0 0 0 0 127.47A8 8 0 0 0 8 136h8v32a16 16 0 0 0 16 16h4a4 4 0 0 0 4-4V76a4 4 0 0 0-4-4m220 55.47a8.18 8.18 0 0 0-8.25-7.47H240V88a16 16 0 0 0-16-16h-4a4 4 0 0 0-4 4v104a4 4 0 0 0 4 4h4a16 16 0 0 0 16-16v-32h8a8 8 0 0 0 8-8.53"/></svg>
+        </span>
+        <span class="nav-label">Esercizi</span>
       </button>
       <button class="nav-item" type="button" data-screen-target="history">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4.5 7.5h15v12h-15zM8 4.5v6m8-6v6M4.5 11h15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Storico</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg class="nav-icon-line" viewBox="0 0 256 256"><path fill="currentColor" d="M136 80v43.47l36.12 21.67a8 8 0 0 1-8.24 13.72l-40-24A8 8 0 0 1 120 128V80a8 8 0 0 1 16 0m-8-48a95.44 95.44 0 0 0-67.92 28.15C52.81 67.51 46.35 74.59 40 82V64a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16H49c7.15-8.42 14.27-16.35 22.39-24.57a80 80 0 1 1 1.66 114.75a8 8 0 1 0-11 11.64A96 96 0 1 0 128 32"/></svg>
+          <svg class="nav-icon-fill" viewBox="0 0 256 256"><path fill="currentColor" d="M224 128a96 96 0 0 1-161.89 69.82a8 8 0 1 1 11-11.64a80 80 0 1 0-1.68-114.75A439 439 0 0 0 61.35 82l16.31 16.34A8 8 0 0 1 72 112H32a8 8 0 0 1-8-8V64a8 8 0 0 1 13.66-5.66L50 70.7c3.22-3.49 6.54-7 10.06-10.55A96 96 0 0 1 224 128m-96-56a8 8 0 0 0-8 8v48a8 8 0 0 0 3.88 6.86l40 24a8 8 0 1 0 8.24-13.72L136 123.47V80a8 8 0 0 0-8-8"/></svg>
+        </span>
+        <span class="nav-label">Storico</span>
       </button>
     </nav>
   </body>

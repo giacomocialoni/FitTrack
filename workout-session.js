@@ -1493,6 +1493,9 @@ export function initializeWorkoutSession(exercises, options = {}) {
         elapsedSeconds: getElapsedSeconds(session),
         completedSets: getCompletedSetCount(session),
         plannedSets: getPlannedSetCount(session),
+        restRemainingSeconds: session.restTimer ? getRemainingRestSeconds(session) : null,
+        restDurationSeconds: session.restTimer?.durationSeconds ?? 0,
+        restCompleted: session.restTimer?.completed === true,
       };
     },
     getHistory: () =>

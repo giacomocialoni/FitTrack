@@ -1,7 +1,7 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
 import { initializeDashboard } from "./dashboard.js?v=13";
 import { initializePlanManager } from "./plan-manager.js?v=16";
-import { initializeWorkoutSession } from "./workout-session.js?v=16";
+import { initializeWorkoutSession } from "./workout-session.js?v=17";
 import { initializeDataTransfer } from "./data-transfer.js?v=12";
 import { initializeProgress } from "./progress.js?v=5";
 import { initializeRecovery } from "./recovery.js?v=4";
@@ -20,7 +20,12 @@ const settingsDialog = document.querySelector("#settings-dialog");
 const settingsButton = document.querySelector("#settings-button");
 const settingsCloseButton = document.querySelector("#settings-close");
 const resumeWorkoutButton = document.querySelector("#resume-active-workout");
-const workoutNavigationButton = document.querySelector("#workout-navigation");
+const bottomNav = document.querySelector("#bottom-nav");
+const navIndicator = document.querySelector("#nav-indicator");
+const miniPlayerRing = document.querySelector("#mini-player-ring");
+const miniPlayerLabel = document.querySelector("#mini-player-label");
+const miniPlayerTitle = document.querySelector("#mini-player-title");
+const miniPlayerTime = document.querySelector("#mini-player-time");
 const themeStorageKey = "fittrack.accentTheme";
 const highContrastStorageKey = "fittrack.highContrast";
 const reduceMotionStorageKey = "fittrack.reduceMotion";
@@ -72,18 +77,78 @@ function showScreen(screenName) {
   }
   currentScreen = screenName;
   document.title = `${titles[screenName]} — FitTrack`;
-  resumeWorkoutButton.hidden = !hasActiveWorkout || screenName === "workout";
+  document.documentElement.classList.remove("nav-compact");
+  updateNavIndicator();
+  updateMiniPlayer();
+}
+
+function updateNavIndicator(animate = true) {
+  const activeButton = bottomNav.querySelector('.nav-item[aria-current="page"]');
+  navIndicator.classList.toggle("no-transition", !animate);
+  navIndicator.classList.toggle("is-visible", Boolean(activeButton));
+  if (activeButton) {
+    navIndicator.style.setProperty("--indicator-x", `${activeButton.offsetLeft}px`);
+    navIndicator.style.setProperty("--indicator-width", `${activeButton.offsetWidth}px`);
+  }
+  if (!animate) {
+    navIndicator.getBoundingClientRect();
+    navIndicator.classList.remove("no-transition");
+  }
+}
+
+function formatMiniClock(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const pad = (value) => String(value).padStart(2, "0");
+  return hours > 0
+    ? `${hours}:${pad(minutes)}:${pad(seconds % 60)}`
+    : `${pad(minutes)}:${pad(seconds % 60)}`;
+}
+
+function updateMiniPlayer() {
+  const summary = hasActiveWorkout ? workoutManager?.getActiveSummary() : null;
+  const visible = Boolean(summary) && currentScreen !== "workout";
+  resumeWorkoutButton.hidden = !visible;
+  document.documentElement.classList.toggle("has-mini-player", visible);
+  if (!visible) {
+    return;
+  }
+
+  const resting = summary.restRemainingSeconds !== null;
+  const restDone = resting && (summary.restCompleted || summary.restRemainingSeconds === 0);
+  resumeWorkoutButton.classList.toggle("is-resting", resting && !restDone);
+  resumeWorkoutButton.classList.toggle("is-rest-done", restDone);
+  resumeWorkoutButton.classList.toggle("is-paused", summary.status === "paused");
+  miniPlayerTitle.textContent = summary.planName;
+  if (restDone) {
+    miniPlayerLabel.textContent = "Recupero finito";
+    miniPlayerTime.textContent = "Vai";
+    miniPlayerRing.style.setProperty("--ring-value", "100");
+  } else if (resting) {
+    miniPlayerLabel.textContent = "Recupero";
+    miniPlayerTime.textContent = formatMiniClock(summary.restRemainingSeconds);
+    miniPlayerRing.style.setProperty(
+      "--ring-value",
+      String(Math.min(100, (summary.restRemainingSeconds / Math.max(1, summary.restDurationSeconds)) * 100)),
+    );
+  } else {
+    miniPlayerLabel.textContent = summary.status === "paused" ? "In pausa" : "In corso";
+    miniPlayerTime.textContent = formatMiniClock(summary.elapsedSeconds);
+    miniPlayerRing.style.setProperty(
+      "--ring-value",
+      String(summary.plannedSets === 0 ? 0 : (summary.completedSets / summary.plannedSets) * 100),
+    );
+  }
+  resumeWorkoutButton.setAttribute(
+    "aria-label",
+    `Torna all’allenamento ${summary.planName}: ${miniPlayerLabel.textContent} ${miniPlayerTime.textContent}`,
+  );
 }
 
 function updateActiveWorkoutLink(isActive) {
   hasActiveWorkout = isActive;
-  resumeWorkoutButton.hidden = !hasActiveWorkout || currentScreen === "workout";
-  workoutNavigationButton.hidden = !hasActiveWorkout;
-  workoutNavigationButton.classList.toggle("is-active", hasActiveWorkout);
-  workoutNavigationButton.setAttribute(
-    "aria-label",
-    hasActiveWorkout ? "Torna all’allenamento in corso" : "Apri allenamento",
-  );
+  updateMiniPlayer();
   homeManager?.refresh();
 }
 
@@ -92,9 +157,37 @@ for (const button of navigationButtons) {
     showScreen(button.dataset.screenTarget);
   });
 }
+for (const button of bottomNav.querySelectorAll(".nav-item")) {
+  button.addEventListener("click", () => {
+    button.classList.remove("is-bouncing");
+    void button.offsetWidth;
+    button.classList.add("is-bouncing");
+  });
+  button.addEventListener("animationend", () => button.classList.remove("is-bouncing"));
+}
 resumeWorkoutButton.addEventListener("click", () => workoutManager?.resume());
+window.addEventListener("resize", () => updateNavIndicator(false));
+window.setInterval(updateMiniPlayer, 1000);
+
+// Compatta la barra quando si scorre verso il basso, la riapre risalendo.
+let lastScrollY = window.scrollY;
+window.addEventListener(
+  "scroll",
+  () => {
+    const y = window.scrollY;
+    const delta = y - lastScrollY;
+    if (Math.abs(delta) < 6) {
+      return;
+    }
+    const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
+    document.documentElement.classList.toggle("nav-compact", delta > 0 && y > 80 && !nearBottom);
+    lastScrollY = y;
+  },
+  { passive: true },
+);
 
 showScreen("today");
+updateNavIndicator(false);
 
 function createExerciseIllustration(exercise, isDecorative = false, showSequence = false) {
   if (exercise.repdbImages) {
