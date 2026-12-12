@@ -1,4 +1,4 @@
-import { defaultWorkoutIconId, isWorkoutIconId } from "./workout-icons.js?v=3";
+import { defaultWorkoutIconId, isWorkoutIconId } from "./workout-icons.js?v=4";
 
 const storageKey = "fittrack.workoutSessions";
 const svgNamespace = "http://www.w3.org/2000/svg";

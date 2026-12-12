@@ -3,8 +3,8 @@ import {
   defaultWorkoutIconId,
   getWorkoutIconLabel,
   isWorkoutIconId,
-} from "./workout-icons.js?v=3";
-import { getSessionCompletionPercent } from "./workout-session.js?v=14";
+} from "./workout-icons.js?v=4";
+import { getSessionCompletionPercent } from "./workout-session.js?v=15";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const creatineStorageKey = "fittrack.creatineLog";

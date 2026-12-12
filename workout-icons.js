@@ -29,7 +29,7 @@ export function createWorkoutIcon(iconId, className = "") {
   svg.setAttribute("class", className);
   svg.setAttribute("aria-hidden", "true");
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  use.setAttribute("href", `./assets/workout-icons.svg?v=3#icon-${resolvedIconId}`);
+  use.setAttribute("href", `./assets/workout-icons.svg?v=4#icon-${resolvedIconId}`);
   svg.append(use);
   return svg;
 }
