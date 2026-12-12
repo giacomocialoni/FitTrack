@@ -4,7 +4,7 @@ import {
   getWorkoutIconLabel,
   isWorkoutIconId,
   workoutIconOptions,
-} from "./workout-icons.js?v=1";
+} from "./workout-icons.js?v=2";
 
 const storageKey = "fittrack.workoutPlans";
 const planNameInput = document.querySelector("#plan-name");

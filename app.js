@@ -1,8 +1,8 @@
 import { exercises, muscleGroups } from "./exercise-data.js";
-import { initializeDashboard } from "./dashboard.js?v=7";
-import { initializePlanManager } from "./plan-manager.js?v=12";
-import { initializeWorkoutSession } from "./workout-session.js?v=12";
-import { initializeDataTransfer } from "./data-transfer.js?v=7";
+import { initializeDashboard } from "./dashboard.js?v=10";
+import { initializePlanManager } from "./plan-manager.js?v=13";
+import { initializeWorkoutSession } from "./workout-session.js?v=13";
+import { initializeDataTransfer } from "./data-transfer.js?v=9";
 import { initializeProgress } from "./progress.js?v=5";
 import { initializeRecovery } from "./recovery.js?v=3";
 
@@ -24,7 +24,9 @@ const themeStorageKey = "fittrack.accentTheme";
 const highContrastStorageKey = "fittrack.highContrast";
 const reduceMotionStorageKey = "fittrack.reduceMotion";
 const restDaysStorageKey = "fittrack.restDays";
-const themes = new Set(["lime", "blue", "red"]);
+const colorModeStorageKey = "fittrack.colorMode";
+const themes = new Set(["lime", "blue", "red", "mono"]);
+const colorModes = new Set(["dark", "light", "system"]);
 const svgNamespace = "http://www.w3.org/2000/svg";
 let activeMuscleGroup = "Tutti";
 let currentScreen = "today";
@@ -393,8 +395,27 @@ settingsDialog.addEventListener("click", (event) => {
   }
 });
 
+const systemLightQuery = window.matchMedia("(prefers-color-scheme: light)");
+let activeColorMode = "dark";
+
+function updateThemeColorMeta() {
+  const background = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background || "#111411");
+}
+
+function applyColorMode(mode) {
+  activeColorMode = mode;
+  const resolved = mode === "system" ? (systemLightQuery.matches ? "light" : "dark") : mode;
+  document.documentElement.dataset.mode = resolved;
+  document.querySelectorAll('input[name="color-mode"]').forEach((input) => {
+    input.checked = input.value === mode;
+  });
+  updateThemeColorMeta();
+}
+
 function applyTheme(theme) {
   document.documentElement.dataset.accent = theme;
+  updateThemeColorMeta();
   document.querySelectorAll('input[name="accent-theme"]').forEach((input) => {
     input.checked = input.value === theme;
   });
@@ -413,6 +434,38 @@ try {
   themeStatus.dataset.state = "error";
 }
 applyTheme(activeTheme);
+
+try {
+  const savedMode = window.localStorage.getItem(colorModeStorageKey);
+  if (colorModes.has(savedMode)) {
+    activeColorMode = savedMode;
+  }
+} catch (error) {
+  console.error("Lettura dell’aspetto salvato non riuscita.", error);
+}
+applyColorMode(activeColorMode);
+systemLightQuery.addEventListener("change", () => {
+  if (activeColorMode === "system") {
+    applyColorMode("system");
+  }
+});
+document.querySelectorAll('input[name="color-mode"]').forEach((input) => {
+  input.addEventListener("change", () => {
+    if (!colorModes.has(input.value)) {
+      return;
+    }
+    applyColorMode(input.value);
+    try {
+      window.localStorage.setItem(colorModeStorageKey, input.value);
+      themeStatus.textContent = "";
+      themeStatus.dataset.state = "success";
+    } catch (error) {
+      console.error("Salvataggio dell’aspetto non riuscito.", error);
+      themeStatus.textContent = "L’aspetto cambia ora, ma non è stato possibile salvarlo.";
+      themeStatus.dataset.state = "error";
+    }
+  });
+});
 document.querySelectorAll('input[name="accent-theme"]').forEach((input) => {
   input.addEventListener("change", () => {
     if (!themes.has(input.value)) {
@@ -433,10 +486,22 @@ document.querySelectorAll('input[name="accent-theme"]').forEach((input) => {
 
 initializeDataTransfer(exercises);
 
+const isLocalDev = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register("./service-worker.js")
-    .catch((error) => {
-      console.error("Registrazione del service worker non riuscita.", error);
+  if (isLocalDev) {
+    // In sviluppo niente cache: rimuove eventuali service worker e cache già installati.
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      registrations.forEach((registration) => registration.unregister());
     });
+    if ("caches" in window) {
+      caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+    }
+  } else {
+    navigator.serviceWorker
+      .register("./service-worker.js")
+      .catch((error) => {
+        console.error("Registrazione del service worker non riuscita.", error);
+      });
+  }
 }

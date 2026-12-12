@@ -3,8 +3,8 @@ import {
   defaultWorkoutIconId,
   getWorkoutIconLabel,
   isWorkoutIconId,
-} from "./workout-icons.js?v=1";
-import { getSessionCompletionPercent } from "./workout-session.js?v=12";
+} from "./workout-icons.js?v=2";
+import { getSessionCompletionPercent } from "./workout-session.js?v=13";
 
 const bodyWeightStorageKey = "fittrack.bodyWeightEntries";
 const creatineStorageKey = "fittrack.creatineLog";
@@ -21,6 +21,8 @@ const creatineState = document.querySelector("#creatine-state");
 const creatineMessage = document.querySelector("#creatine-message");
 const previousMonthButton = document.querySelector("#calendar-previous-month");
 const nextMonthButton = document.querySelector("#calendar-next-month");
+const todayButton = document.querySelector("#calendar-today");
+const calendarMonthSummary = document.querySelector("#calendar-month-summary");
 const planPrompt = document.querySelector("#dashboard-plan-prompt");
 const bodyWeightSummary = document.querySelector("#bodyweight-summary");
 const bodyWeightHistory = document.querySelector("#bodyweight-history");
@@ -124,49 +126,92 @@ function getMonthHeading(date) {
   return getDateLabel(date, { month: "long", year: "numeric" });
 }
 
-function renderCalendarLegend() {
-  const iconIds = new Set();
-  for (const plan of plans) {
-    iconIds.add(isWorkoutIconId(plan.iconId) ? plan.iconId : defaultWorkoutIconId);
-  }
-  for (const session of sessions) {
-    iconIds.add(getSessionIconId(session));
-  }
+function createLegendItem(swatch, text) {
+  const item = document.createElement("span");
+  item.className = "calendar-legend-item";
+  item.setAttribute("role", "listitem");
+  const label = document.createElement("span");
+  label.textContent = text;
+  item.append(swatch, label);
+  return item;
+}
 
-  const items = [...iconIds].map((iconId) => {
-    const item = document.createElement("span");
-    item.className = "calendar-legend-item";
-    item.setAttribute("role", "listitem");
-    item.append(createWorkoutIcon(iconId, "calendar-legend-icon"));
-    const label = document.createElement("span");
-    label.textContent = getWorkoutIconLabel(iconId);
-    item.append(label);
-    return item;
-  });
-  const creatineItem = document.createElement("span");
-  creatineItem.className = "calendar-legend-item";
-  creatineItem.setAttribute("role", "listitem");
-  const creatineIcon = document.createElement("span");
-  creatineIcon.className = "calendar-legend-creatine";
-  creatineIcon.setAttribute("aria-hidden", "true");
-  creatineIcon.textContent = "✓";
-  const creatineLabel = document.createElement("span");
-  creatineLabel.textContent = "Creatina";
-  creatineItem.append(creatineIcon, creatineLabel);
-  items.push(creatineItem);
+function createLegendSwatch(modifier) {
+  const swatch = document.createElement("span");
+  swatch.className = `calendar-legend-swatch is-${modifier}`;
+  swatch.setAttribute("aria-hidden", "true");
+  return swatch;
+}
+
+function renderCalendarLegend(iconIds) {
   calendarLegend.replaceChildren(
-    ...items,
+    createLegendItem(createLegendSwatch("complete"), "Completo"),
+    createLegendItem(createLegendSwatch("partial"), "Parziale"),
+    createLegendItem(createLegendSwatch("creatine"), "Creatina"),
+    createLegendItem(createLegendSwatch("rest"), "Riposo"),
+    ...[...iconIds].map((iconId) =>
+      createLegendItem(
+        createWorkoutIcon(iconId, "calendar-legend-icon"),
+        getWorkoutIconLabel(iconId),
+      ),
+    ),
   );
 }
 
-function createSessionMarker(session) {
-  const marker = document.createElement("span");
-  marker.className = "calendar-session-marker";
-  marker.append(createWorkoutIcon(getSessionIconId(session), "calendar-session-icon"));
+function getDayCompletion(daySessions) {
+  return Math.max(...daySessions.map((session) => getSessionCompletionPercent(session)));
+}
+
+function renderMonthSummary(groupedSessions, year, month, numberOfDays) {
+  let trainingDays = 0;
+  let sessionCount = 0;
+  let completionTotal = 0;
+  let creatineDays = 0;
+  for (let day = 1; day <= numberOfDays; day += 1) {
+    const dateKey = getDateKey(new Date(year, month, day));
+    const daySessions = groupedSessions.get(dateKey) ?? [];
+    if (daySessions.length > 0) {
+      trainingDays += 1;
+      sessionCount += daySessions.length;
+      completionTotal += daySessions.reduce(
+        (total, session) => total + getSessionCompletionPercent(session),
+        0,
+      );
+    }
+    if (creatineDates.has(dateKey)) {
+      creatineDays += 1;
+    }
+  }
+
+  const parts = [];
+  if (trainingDays === 0) {
+    parts.push("Nessun allenamento");
+  } else {
+    parts.push(`${trainingDays} ${trainingDays === 1 ? "allenamento" : "allenamenti"}`);
+    parts.push(`${Math.round(completionTotal / sessionCount)}% medio`);
+  }
+  if (creatineDays > 0) {
+    parts.push(`creatina ${creatineDays} gg`);
+  }
+  calendarMonthSummary.textContent = parts.join(" · ");
+}
+
+function createDayIndicator(daySessions) {
+  const completion = getDayCompletion(daySessions);
+  const indicator = document.createElement("span");
+  indicator.className = "calendar-day-meta";
+  indicator.setAttribute("aria-hidden", "true");
   const percent = document.createElement("span");
-  percent.textContent = `${getSessionCompletionPercent(session)}%`;
-  marker.append(percent);
-  return marker;
+  percent.className = "calendar-day-percent";
+  percent.textContent = `${completion}%`;
+  indicator.append(percent);
+  if (daySessions.length > 1) {
+    const overflow = document.createElement("span");
+    overflow.className = "calendar-session-overflow";
+    overflow.textContent = `×${daySessions.length}`;
+    indicator.append(overflow);
+  }
+  return indicator;
 }
 
 function renderCalendar() {
@@ -177,14 +222,23 @@ function renderCalendar() {
   const numberOfDays = new Date(year, month + 1, 0).getDate();
   const leadingDays = (new Date(year, month, 1).getDay() + 6) % 7;
   const cellCount = Math.ceil((leadingDays + numberOfDays) / 7) * 7;
-  const todayKey = getDateKey(new Date());
+  const today = new Date();
+  const todayKey = getDateKey(today);
   const selectedKey = getDateKey(selectedDate);
+  const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
 
   calendarMonthLabel.textContent = getMonthHeading(displayedMonth);
-  calendarMonthLabel.style.textTransform = "capitalize";
   nextMonthButton.disabled =
-    year > new Date().getFullYear() ||
-    (year === new Date().getFullYear() && month >= new Date().getMonth());
+    year > today.getFullYear() || (year === today.getFullYear() && month >= today.getMonth());
+  todayButton.hidden = isCurrentMonth && selectedKey === todayKey;
+  renderMonthSummary(groupedSessions, year, month, numberOfDays);
+  const monthIconIds = new Set();
+  for (let day = 1; day <= numberOfDays; day += 1) {
+    for (const session of groupedSessions.get(getDateKey(new Date(year, month, day))) ?? []) {
+      monthIconIds.add(getSessionIconId(session));
+    }
+  }
+  const showPlanIcons = monthIconIds.size > 1;
 
   calendarGrid.replaceChildren(
     ...Array.from({ length: cellCount }, (_, index) => {
@@ -199,6 +253,8 @@ function renderCalendar() {
       const date = new Date(year, month, dayNumber);
       const dateKey = getDateKey(date);
       const daySessions = groupedSessions.get(dateKey) ?? [];
+      const hasSession = daySessions.length > 0;
+      const completion = hasSession ? getDayCompletion(daySessions) : 0;
       const hasCreatine = creatineDates.has(dateKey);
       const isRestDay = restDays.has(date.getDay());
       const dayButton = document.createElement("button");
@@ -206,51 +262,47 @@ function renderCalendar() {
       dayButton.type = "button";
       dayButton.setAttribute("aria-pressed", String(dateKey === selectedKey));
       dayButton.classList.toggle("is-today", dateKey === todayKey);
+      dayButton.classList.toggle("is-future", dateKey > todayKey);
       if (dateKey === todayKey) {
         dayButton.setAttribute("aria-current", "date");
       }
-      dayButton.classList.toggle("has-session", daySessions.length > 0);
-      dayButton.classList.toggle("is-rest-day", isRestDay);
+      dayButton.classList.toggle("has-session", hasSession);
+      dayButton.classList.toggle("is-complete", hasSession && completion >= 100);
+      dayButton.classList.toggle("is-rest-day", isRestDay && !hasSession);
       dayButton.classList.toggle("has-creatine", hasCreatine);
 
+      const ring = document.createElement("span");
+      ring.className = "calendar-day-ring";
+      ring.style.setProperty("--completion", String(completion));
       const dayNumberLabel = document.createElement("span");
       dayNumberLabel.className = "calendar-day-number";
       dayNumberLabel.textContent = String(dayNumber);
-      dayButton.append(dayNumberLabel);
+      ring.append(dayNumberLabel);
+      if (hasSession && showPlanIcons) {
+        const badge = document.createElement("span");
+        badge.className = "calendar-day-badge";
+        badge.setAttribute("aria-hidden", "true");
+        badge.append(createWorkoutIcon(getSessionIconId(daySessions[0]), "calendar-session-icon"));
+        ring.append(badge);
+      }
+      dayButton.append(ring);
+
+      if (hasSession) {
+        dayButton.append(createDayIndicator(daySessions));
+      }
 
       if (hasCreatine) {
         const creatineMarker = document.createElement("span");
         creatineMarker.className = "calendar-creatine-marker";
         creatineMarker.setAttribute("aria-hidden", "true");
-        creatineMarker.textContent = "✓";
         dayButton.append(creatineMarker);
       }
 
-      if (daySessions.length > 0) {
-        const markers = document.createElement("span");
-        markers.className = "calendar-day-markers";
-        markers.setAttribute("aria-hidden", "true");
-        for (const session of daySessions.slice(0, 2)) {
-          markers.append(createSessionMarker(session));
-        }
-        if (daySessions.length > 2) {
-          const overflow = document.createElement("span");
-          overflow.className = "calendar-session-overflow";
-          overflow.textContent = `+${daySessions.length - 2}`;
-          markers.append(overflow);
-        }
-        dayButton.append(markers);
-      }
-
-      const sessionDescription =
-        daySessions.length === 0
-          ? "nessuna sessione"
-          : daySessions
-              .map(
-                (session) =>
-                  `${session.planName}, ${getSessionCompletionPercent(session)}%`,
-              )
-              .join("; ");
+      const sessionDescription = hasSession
+        ? daySessions
+            .map((session) => `${session.planName}, ${getSessionCompletionPercent(session)}%`)
+            .join("; ")
+        : "nessuna sessione";
       dayButton.setAttribute(
         "aria-label",
         `${getDateLabel(date)}: ${sessionDescription}${isRestDay ? "; giorno di riposo programmato" : ""}${hasCreatine ? "; creatina segnata" : ""}`,
@@ -264,7 +316,7 @@ function renderCalendar() {
     }),
   );
 
-  renderCalendarLegend();
+  renderCalendarLegend(showPlanIcons ? monthIconIds : new Set());
 }
 
 function formatDuration(seconds) {
@@ -671,15 +723,71 @@ function saveBodyWeight(event) {
   renderBodyWeight();
 }
 
+function animateCalendar(direction) {
+  calendarGrid.classList.remove("is-sliding-next", "is-sliding-previous");
+  if (direction === 0) {
+    return;
+  }
+  void calendarGrid.offsetWidth;
+  calendarGrid.classList.add(direction > 0 ? "is-sliding-next" : "is-sliding-previous");
+}
+
 function changeMonth(offset) {
-  displayedMonth = new Date(
+  const nextMonth = new Date(
     displayedMonth.getFullYear(),
     displayedMonth.getMonth() + offset,
     1,
   );
+  if (nextMonth > firstDayOfMonth(new Date())) {
+    return;
+  }
+  displayedMonth = nextMonth;
   selectedDate = new Date(displayedMonth);
   renderCalendar();
   renderSelectedDay();
+  animateCalendar(offset);
+}
+
+function jumpToToday() {
+  const today = new Date();
+  const direction = Math.sign(firstDayOfMonth(today) - displayedMonth);
+  displayedMonth = firstDayOfMonth(today);
+  selectedDate = today;
+  renderCalendar();
+  renderSelectedDay();
+  animateCalendar(direction);
+}
+
+function enableCalendarSwipe() {
+  let startX = null;
+  let startY = 0;
+  calendarGrid.addEventListener(
+    "touchstart",
+    (event) => {
+      if (event.touches.length !== 1) {
+        startX = null;
+        return;
+      }
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  calendarGrid.addEventListener(
+    "touchend",
+    (event) => {
+      if (startX === null) {
+        return;
+      }
+      const deltaX = event.changedTouches[0].clientX - startX;
+      const deltaY = event.changedTouches[0].clientY - startY;
+      startX = null;
+      if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+        changeMonth(deltaX < 0 ? 1 : -1);
+      }
+    },
+    { passive: true },
+  );
 }
 
 export function initializeDashboard(options) {
@@ -706,13 +814,15 @@ export function initializeDashboard(options) {
     ...Array.from({ length: 7 }, (_, index) => {
       const label = document.createElement("span");
       label.textContent = getDateLabel(new Date(2024, 0, monday.getDate() + index), {
-        weekday: "short",
-      }).replace(/\.$/, "");
+        weekday: "narrow",
+      });
       return label;
     }),
   );
   previousMonthButton.addEventListener("click", () => changeMonth(-1));
   nextMonthButton.addEventListener("click", () => changeMonth(1));
+  todayButton.addEventListener("click", jumpToToday);
+  enableCalendarSwipe();
   creatineToggle.addEventListener("change", saveCreatineForSelectedDate);
   bodyWeightAddButton.addEventListener("click", () => {
     bodyWeightFormStatus.textContent = "";

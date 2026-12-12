@@ -11,8 +11,20 @@
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
     <title>Oggi — FitTrack</title>
-    <link rel="stylesheet" href="./styles.css?v=14">
-    <script type="module" src="./app.js?v=28"></script>
+    <script>
+      // Applica tema e aspetto prima del primo disegno, per evitare lampi di colore.
+      try {
+        const accent = localStorage.getItem("fittrack.accentTheme");
+        if (["lime", "blue", "red", "mono"].includes(accent)) {
+          document.documentElement.dataset.accent = accent;
+        }
+        const mode = localStorage.getItem("fittrack.colorMode") ?? "dark";
+        const light = mode === "light" || (mode === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.mode = light ? "light" : "dark";
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=20">
+    <script type="module" src="./app.js?v=31"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -54,7 +66,10 @@
                   <path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
-              <h2 id="calendar-month-label"></h2>
+              <div class="calendar-month-heading">
+                <h2 id="calendar-month-label"></h2>
+                <p class="calendar-month-summary" id="calendar-month-summary" aria-live="polite"></p>
+              </div>
               <button class="calendar-month-button" id="calendar-next-month" type="button" aria-label="Mese successivo">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -63,7 +78,10 @@
             </div>
             <div class="calendar-weekdays" id="calendar-weekdays" aria-hidden="true"></div>
             <div class="calendar-grid" id="calendar-grid" role="group" aria-label="Giorni del mese"></div>
-            <div class="calendar-legend" id="calendar-legend" role="list" aria-label="Legenda delle schede"></div>
+            <div class="calendar-footer">
+              <div class="calendar-legend" id="calendar-legend" role="list" aria-label="Legenda del calendario"></div>
+              <button class="calendar-today-button" id="calendar-today" type="button" hidden>Oggi</button>
+            </div>
           </section>
 
           <section class="calendar-day-panel" id="calendar-day-panel" aria-live="polite">
@@ -626,6 +644,26 @@
             </button>
           </div>
           <fieldset class="theme-options">
+            <legend>Aspetto</legend>
+            <div class="mode-choice-list" role="radiogroup" aria-label="Aspetto">
+              <label class="mode-choice">
+                <input type="radio" name="color-mode" value="dark">
+                <span class="mode-preview mode-preview-dark" aria-hidden="true"></span>
+                <span>Scuro</span>
+              </label>
+              <label class="mode-choice">
+                <input type="radio" name="color-mode" value="light">
+                <span class="mode-preview mode-preview-light" aria-hidden="true"></span>
+                <span>Chiaro</span>
+              </label>
+              <label class="mode-choice">
+                <input type="radio" name="color-mode" value="system">
+                <span class="mode-preview mode-preview-system" aria-hidden="true"></span>
+                <span>Automatico</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="theme-options">
             <legend>Colore dell’app</legend>
             <div class="theme-choice-list" role="radiogroup" aria-label="Colore dell’app">
               <label class="theme-choice" data-theme-option="lime">
@@ -642,6 +680,11 @@
                 <input type="radio" name="accent-theme" value="red">
                 <span class="theme-swatch theme-swatch-red" aria-hidden="true"></span>
                 <span>Rosso corallo</span>
+              </label>
+              <label class="theme-choice" data-theme-option="mono">
+                <input type="radio" name="accent-theme" value="mono">
+                <span class="theme-swatch theme-swatch-mono" aria-hidden="true"></span>
+                <span>Bianco e nero</span>
               </label>
             </div>
           </fieldset>

@@ -2,7 +2,7 @@ import {
   defaultWorkoutIconId,
   isWorkoutIconId,
   workoutIconOptions,
-} from "./workout-icons.js?v=1";
+} from "./workout-icons.js?v=2";
 
 const storageKeys = {
   plans: "fittrack.workoutPlans",
@@ -11,11 +11,13 @@ const storageKeys = {
   recovery: "fittrack.recoveryCheckins",
   creatine: "fittrack.creatineLog",
   accentTheme: "fittrack.accentTheme",
+  colorMode: "fittrack.colorMode",
   highContrast: "fittrack.highContrast",
   reduceMotion: "fittrack.reduceMotion",
   restDays: "fittrack.restDays",
 };
-const themes = new Set(["lime", "blue", "red"]);
+const themes = new Set(["lime", "blue", "red", "mono"]);
+const colorModes = new Set(["dark", "light", "system"]);
 
 function downloadJson(filename, data) {
   const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], {
@@ -336,6 +338,7 @@ function isValidPreferences(preferences) {
     typeof preferences === "object" &&
     preferences.version === 1 &&
     themes.has(preferences.accentTheme) &&
+    (preferences.colorMode === undefined || colorModes.has(preferences.colorMode)) &&
     typeof preferences.highContrast === "boolean" &&
     typeof preferences.reduceMotion === "boolean" &&
     Array.isArray(preferences.restDays) &&
@@ -413,11 +416,13 @@ function mergeCreatineDates(existing, imported) {
 
 function readPreferences() {
   const accentTheme = window.localStorage.getItem(storageKeys.accentTheme);
+  const colorMode = window.localStorage.getItem(storageKeys.colorMode);
   const highContrast = window.localStorage.getItem(storageKeys.highContrast);
   const reduceMotion = window.localStorage.getItem(storageKeys.reduceMotion);
   const restDaysState = readStoredJson(storageKeys.restDays, { version: 1, days: [] });
   if (
     (accentTheme !== null && !themes.has(accentTheme)) ||
+    (colorMode !== null && !colorModes.has(colorMode)) ||
     (highContrast !== null && !["true", "false"].includes(highContrast)) ||
     (reduceMotion !== null && !["true", "false"].includes(reduceMotion)) ||
     restDaysState?.version !== 1 ||
@@ -432,12 +437,14 @@ function readPreferences() {
     value: {
       version: 1,
       accentTheme: accentTheme ?? "lime",
+      colorMode: colorMode ?? "dark",
       highContrast: highContrast === "true",
       reduceMotion: reduceMotion === "true",
       restDays: restDaysState.days,
     },
     stored: {
       accentTheme: accentTheme !== null,
+      colorMode: colorMode !== null,
       highContrast: highContrast !== null,
       reduceMotion: reduceMotion !== null,
       restDays: window.localStorage.getItem(storageKeys.restDays) !== null,
@@ -451,6 +458,9 @@ function mergePreferences(current, imported) {
     accentTheme: current.stored.accentTheme
       ? current.value.accentTheme
       : imported.accentTheme,
+    colorMode: current.stored.colorMode
+      ? current.value.colorMode
+      : imported.colorMode ?? current.value.colorMode,
     highContrast: current.stored.highContrast
       ? current.value.highContrast
       : imported.highContrast,
@@ -510,6 +520,7 @@ function persistImportedData(nextData) {
   if (nextData.preferences) {
     values.push(
       [storageKeys.accentTheme, nextData.preferences.accentTheme, false],
+      [storageKeys.colorMode, nextData.preferences.colorMode, false],
       [storageKeys.highContrast, String(nextData.preferences.highContrast), false],
       [storageKeys.reduceMotion, String(nextData.preferences.reduceMotion), false],
       [
