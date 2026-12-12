@@ -19,11 +19,15 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "fake-indexeddb": "^6.2.9",
     "svelte": "^5.60.2",
     "svelte-check": "^4.8.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "idb": "^8.0.4"
   }
 }

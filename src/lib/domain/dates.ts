@@ -38,6 +38,14 @@ export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+/**
+ * Numero progressivo del giorno di calendario locale. La differenza tra due giorni
+ * è sempre un intero, anche attraverso il cambio dell'ora legale.
+ */
+export function dayNumber(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+}
+
 /** Lunedì alle 00:00 locali della settimana che contiene la data. */
 export function startOfWeek(date: Date): Date {
   const day = startOfDay(date);

@@ -122,7 +122,7 @@ Ogni entità ha un `id` testuale univoco. Formati delle date:
 | nome | Obbligatorio, massimo 60 caratteri. |
 | descrizione | Facoltativa, massimo 240 caratteri. |
 | categoria | Una tra Petto, Schiena, Spalle, Braccia, Addome, Gambe, Full body, Cardio, Generica (predefinita: Generica). Serve a riconoscere la scheda a colpo d'occhio, anche nel calendario. |
-| esercizi | Lista ordinata di almeno un esercizio. Lo stesso esercizio non può comparire due volte. |
+| esercizi | Lista ordinata di almeno un esercizio. L'editor non permette di inserire due volte lo stesso esercizio; un file importato che lo ripete si accetta così com'è. |
 
 Ogni esercizio della scheda ha:
 
@@ -414,6 +414,8 @@ Conta solo le sessioni completate e parziali.
 
 **7.1 Settimana.** Da lunedì a domenica, in ora locale.
 
+**Allenamento contato** (obiettivo settimanale, settimane consecutive): una sessione conclusa con almeno una serie completata. La v2 non salva sessioni senza serie completate (§6.6), ma lo storico della v1 potrebbe averne.
+
 **7.2 Settimane consecutive.** Conta le settimane di fila con un numero di allenamenti pari o superiore all'obiettivo.
 - Parte dalla settimana scorsa e va indietro fino alla prima sotto l'obiettivo.
 - La settimana in corso si aggiunge solo se l'obiettivo è già raggiunto.
@@ -471,7 +473,8 @@ In quel caso vale la prima riga che corrisponde:
 - Il credito di una serie completata è min(eseguito ÷ obiettivo, 1). Si confrontano le ripetizioni per `reps`, la durata per `time` e `cardio`.
 - Una serie non completata vale 0.
 - La percentuale è la media dei crediti × 100, arrotondata all'intero.
-- Le serie degli esercizi rimossi non contano; quelle degli esercizi saltati contano come non completate.
+- Le serie degli esercizi rimossi non contano.
+- Un esercizio saltato resta nel conto: le serie completate prima di saltarlo mantengono il credito, le altre valgono 0.
 - Si salva a fine sessione.
 - Per le sessioni della v1 si usa il valore salvato. Se manca, si usa la formula della v1: Σ min(ripetizioni eseguite, obiettivo) ÷ Σ (serie × ripetizioni obiettivo).
 
@@ -503,7 +506,7 @@ In quel caso vale la prima riga che corrisponde:
 
 **8.2 File di schede.** Formato `fittrack-workout-plans`:
 - versione 1, come oggi: tutti gli esercizi a ripetizioni (esempio in Appendice B);
-- versione 2: in più, la durata per gli esercizi `time` e `cardio`.
+- versione 2: la categoria (`category`) al posto dell'icona (`iconId`) e la durata per gli esercizi `time` e `cardio` (esempio in Appendice B).
 
 **8.3 Catalogo per l'AI.** File JSON con tutti gli esercizi, i loro id e il tipo di misura, più una guida che contiene:
 - le istruzioni per l'AI;
@@ -537,7 +540,8 @@ Lo scopo: dare il file a un'AI insieme ai propri obiettivi, poi importare la sch
 - La v2 sarà pubblicata allo stesso indirizzo, quindi sull'iPhone troverà i dati della v1: le chiavi `fittrack.*` in localStorage.
 - Al primo avvio:
   - li converte nel nuovo archivio, check-in esclusi, senza cancellare gli originali;
-  - controlla che i conteggi coincidano.
+  - controlla che i conteggi coincidano: se qualcosa non torna, non salva nulla e lo spiega.
+- Agli avvii successivi non rifà il lavoro. Se i dati della v1 sono cambiati (per esempio per una vecchia pagina rimasta aperta), aggiunge solo gli elementi nuovi: quelli già migrati e poi eliminati nella v2 non ricompaiono.
 - Il backup demo `fitbro-demo-year.json` deve importarsi senza errori.
 
 **8.6 Conversione degli esercizi diventati a durata.** Nella v1 plank e camminata su tapis roulant si registravano a "ripetizioni". La lettura più plausibile:
@@ -545,6 +549,9 @@ Lo scopo: dare il file a un'AI insieme ai propri obiettivi, poi importare la sch
 - **camminata su tapis roulant:** le "ripetizioni" erano minuti, e il carico (inutile) si scarta.
 
 La regola vale sia per gli obiettivi delle schede sia per le serie delle sessioni.
+- Negli obiettivi delle schede la durata si riporta nei limiti di §5.2: plank tra 5 e 3600 s, tapis roulant tra 1 minuto e 3 ore.
+- Nelle sessioni la camminata non ha distanza: nella v1 non si registrava.
+- Un esercizio dello storico che non esiste più nel catalogo resta a ripetizioni.
 
 ## 9. Errori e casi limite
 
@@ -663,7 +670,31 @@ La regola vale sia per gli obiettivi delle schede sia per le serie delle session
 
 Valori validi di `iconId`: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `full-body`, `cardio`, `generic`.
 
-Nella versione 2, gli esercizi `time` e `cardio` usano `durationSeconds` al posto di `reps`; gli esercizi `cardio` non hanno `weightKg`.
+### File di schede v2 (esempio)
+
+```json
+{
+  "format": "fittrack-workout-plans",
+  "version": 2,
+  "plans": [
+    {
+      "id": "scheda-esempio",
+      "name": "Full body",
+      "description": "",
+      "category": "full-body",
+      "exercises": [
+        { "id": "esercizio-esempio-1", "exerciseId": "distensioni-manubri-panca-piana", "sets": 3, "reps": 10, "weightKg": 2, "restSeconds": 90 },
+        { "id": "esercizio-esempio-2", "exerciseId": "plank", "sets": 3, "durationSeconds": 30, "weightKg": 0, "restSeconds": 60 },
+        { "id": "esercizio-esempio-3", "exerciseId": "camminata-tapis-roulant", "sets": 1, "durationSeconds": 1200, "restSeconds": 0 }
+      ]
+    }
+  ]
+}
+```
+
+- `category` è facoltativa, con gli stessi valori di `iconId` (predefinita: `generic`).
+- Gli esercizi `time` e `cardio` usano `durationSeconds` al posto di `reps`. Gli esercizi `cardio` non hanno `weightKg`; per `time` è facoltativo (predefinito: 0).
+- Il tipo di misura non compare nel file, perché lo dà il catalogo. Se un file lo riporta (`measure`), deve coincidere.
 
 ### Backup v1
 
@@ -676,6 +707,29 @@ Il backup v1 (`fittrack-backup`, versione 1) ha questi campi:
 - `preferences`, facoltativo:
   - `{ version: 1, accentTheme, colorMode?, weeklyGoal?, restAlert?, highContrast, reduceMotion, restDays }`;
   - `restDays` usa i numeri di `Date.getDay()`: 0 = domenica … 6 = sabato.
+
+### Backup v2
+
+Il backup v2 (`fittrack-backup`, versione 2) ha questi campi:
+- `exportedAt`: istante dell'esportazione;
+- `plans`: schede, nel formato del file di schede v2;
+- `activeSession`: allenamento in corso, oppure `null`;
+- `sessions`: storico delle sessioni concluse, nel modello di §5.3. Ogni esercizio ha un `id` univoco nella sessione e il tipo di misura (`measure`); le serie hanno i campi del proprio tipo;
+- `bodyWeight`: misure `{ id, measuredAt, weightKg }`;
+- `creatine`: giorni `AAAA-MM-GG`;
+- `preferences`: solo le preferenze impostate (`appearance`, `weeklyGoal`, `restDays`, `restAlert`, `keepScreenOn`). La data dell'ultimo backup riguarda il dispositivo e non si esporta.
+
+### Catalogo per l'AI v2
+
+Il catalogo (`fittrack-exercise-catalog`, versione 2) ha questi campi:
+- `exercises`: per ogni esercizio id, nome, gruppo, tipo di misura (`measure`), carico iniziale suggerito (`suggestedStartingWeightKg`, tranne per `cardio`), muscoli, attrezzatura, descrizione, tecnica, errori comuni e nota;
+- `planImportGuide`: le istruzioni per l'AI (`aiPrompt`), i campi con i loro limiti (`fields`), le categorie valide (`availableCategories`) e un esempio importabile (`example`: il file di schede v2 qui sopra).
+
+### Nomi dei file esportati
+
+- backup: `fittrack-backup-AAAA-MM-GG.json`;
+- schede: `fittrack-schede.json`;
+- catalogo: `fittrack-catalogo-esercizi.json`.
 
 ### Chiavi localStorage della v1
 

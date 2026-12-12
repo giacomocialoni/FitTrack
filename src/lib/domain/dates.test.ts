@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDateKey, startOfDay, startOfWeek, toDateKey } from "./dates";
+import { dayNumber, isDateKey, startOfDay, startOfWeek, toDateKey } from "./dates";
 
 describe("fuso dei test", () => {
   it("usa l'ora italiana, con l'ora legale d'estate", () => {
@@ -44,6 +44,14 @@ describe("startOfDay", () => {
   it("riporta alla mezzanotte locale dello stesso giorno", () => {
     const start = startOfDay(new Date(2026, 11, 12, 18, 45, 10));
     expect(start).toEqual(new Date(2026, 11, 12, 0, 0, 0));
+  });
+});
+
+describe("dayNumber", () => {
+  it("conta i giorni di calendario anche attraverso il cambio d'ora", () => {
+    expect(dayNumber(new Date(2026, 2, 30, 0, 30)) - dayNumber(new Date(2026, 2, 28, 23, 30))).toBe(2);
+    expect(dayNumber(new Date(2026, 9, 26, 1)) - dayNumber(new Date(2026, 9, 24, 23))).toBe(2);
+    expect(Number.isInteger(dayNumber(new Date(2026, 2, 29, 12)))).toBe(true);
   });
 });
 
