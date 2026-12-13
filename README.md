@@ -26,6 +26,13 @@ Per provare l'app sull'iPhone collegato alla stessa rete Wi-Fi, avvia `npm run d
 
 `npm run preview:build` crea la build e la serve su http://localhost:4173 con il service worker attivo, come sul sito pubblicato.
 
+Solo con `npm run dev`, in **Impostazioni** compare la sezione **Sviluppo**. Serve a:
+- caricare il backup demo (un anno di dati);
+- avviare un allenamento di prova;
+- aprire il catalogo dei componenti dello stile.
+
+Nella build pubblicata non esiste.
+
 ## Pubblicazione
 
 Ogni push su `main` avvia il workflow **Deploy FitTrack**, che esegue controlli, test e build. Se passano tutti, pubblica la cartella `dist/` su GitHub Pages. Gli altri branch, compreso `develop`, non pubblicano nulla.
@@ -43,3 +50,4 @@ La v2 usa lo stesso service worker della v1, quindi l'app già installata si agg
 
 - Immagini degli esercizi dal livello gratuito del [RepDB exercise dataset](https://github.com/RepDB/exercise-dataset). Attribution: [Exercise data by RepDB (repdb.co)](https://repdb.co). Vedi i [termini di licenza del dataset](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md).
 - Icone delle schede da Hugeicons, UIX Icons e IconOven (licenza MIT) e da MingCute (licenza Apache 2.0). Copyright e licenze sono indicati in `public/icons/workout-icons.svg`.
+- Icone dell'interfaccia da [Phosphor Icons](https://phosphoricons.com), licenza MIT, Copyright (c) 2023 Phosphor Icons. Entrano nell'app solo quelle elencate in `src/lib/ui/icons.ts`.

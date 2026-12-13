@@ -31,15 +31,15 @@
 
 ## 3. Linee guida dello stile "Sport scuro"
 
-Valori di partenza, da rifinire nella Fase 2:
+Valori definiti nella Fase 2. L'elenco completo è in `src/lib/ui/theme.css`; un test ne verifica il contrasto.
 
 | Elemento | Scuro (predefinito) | Chiaro |
 |---|---|---|
 | Fondo | `#0C0D0F` | `#F4F4F1` |
 | Superfici | `#17191C`, `#1F2226` | `#FFFFFF`, `#ECECE8` |
 | Testo | `#F4F4F2` | `#0E0E0E` |
-| Testo secondario | `#8A8F98` | `#5F636B` |
-| Accento | Arancio `#FF5B1F`, testo sopra `#1A0A03` | Arancio più scuro, tarato per il contrasto |
+| Testo secondario | `#969BA4` | `#5F636B` |
+| Accento | Arancio `#FF5B1F` (testo `#FF6A30`), testo sopra `#1A0A03` | Arancio `#E8501A` (testo `#B93D0A`), testo sopra `#1A0A03` |
 
 - **Tipografia:** font di sistema (SF Pro su iPhone), cifre tabellari. Tempi, carichi e percentuali in numeri grandi e pesanti.
 - **Icone:** Phosphor (open source, licenza MIT), incluse nell'app.
@@ -77,7 +77,9 @@ src/
   lib/data/        archivio IndexedDB, migrazione dalla v1, import/export, validazione
   lib/state/       stato dell'app e controller dell'allenamento (timer, azioni)
   lib/ui/          componenti dello stile: pulsanti, stepper, anelli, grafici, fogli
-  screens/         home/ · workout/ · stats/ · session/ · settings/
+  lib/layout/      barra delle sezioni e richiamo dell'allenamento in corso
+  screens/         home/ · workout/ · stats/ · session/ · settings/ · system/
+  dev/             strumenti dell'anteprima di sviluppo (assenti dalla build)
 tests/fixtures/    fitbro-demo-year.json e dati v1 di esempio
 docs/              specifica e piano
 ```

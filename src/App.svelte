@@ -1,39 +1,109 @@
-<main class="placeholder">
-  <p class="eyebrow">FitTrack v2</p>
-  <h1>In costruzione</h1>
-  <p class="note">Base tecnica pronta. Le schermate arrivano nelle prossime fasi.</p>
-</main>
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
+  import { fade } from "svelte/transition";
+  import SessionDock from "./lib/layout/SessionDock.svelte";
+  import TabBar from "./lib/layout/TabBar.svelte";
+  import { app } from "./lib/state/app.svelte";
+  import { devHooks } from "./lib/state/dev-hooks";
+  import { router } from "./lib/state/router.svelte";
+  import { applyTheme, resolveTheme, storeAppearanceHint } from "./lib/state/theme";
+  import ConfirmHost from "./lib/ui/ConfirmHost.svelte";
+  import { motion } from "./lib/ui/motion.svelte";
+  import ToastHost from "./lib/ui/ToastHost.svelte";
+  import HomeScreen from "./screens/home/HomeScreen.svelte";
+  import SessionScreen from "./screens/session/SessionScreen.svelte";
+  import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
+  import StatsScreen from "./screens/stats/StatsScreen.svelte";
+  import LoadingScreen from "./screens/system/LoadingScreen.svelte";
+  import UnavailableScreen from "./screens/system/UnavailableScreen.svelte";
+  import UnreadableScreen from "./screens/system/UnreadableScreen.svelte";
+  import WorkoutScreen from "./screens/workout/WorkoutScreen.svelte";
+
+  const prefersLight = new MediaQuery("(prefers-color-scheme: light)", false);
+  const ComponentsScreen = devHooks.componentsScreen;
+
+  onMount(() => {
+    const stopRouter = router.start();
+    void app.start();
+    return stopRouter;
+  });
+
+  // Tema: segue la preferenza salvata (e il sistema, in automatico). Finché i dati non
+  // sono pronti resta quello scelto da index.html prima del primo disegno.
+  $effect(() => {
+    if (app.status.kind !== "ready") {
+      return;
+    }
+    const { appearance } = app.preferences;
+    applyTheme(resolveTheme(appearance, prefersLight.current));
+    storeAppearanceHint(appearance);
+  });
+
+  const route = $derived(router.route);
+  const fullScreen = $derived(route.name === "session" || route.name === "components");
+  const session = $derived(app.data.activeSession);
+  const showDock = $derived(!fullScreen && session !== null);
+
+  // Spazio occupato in basso da barra delle sezioni e richiamo dell'allenamento.
+  const chromeBottom = $derived(
+    fullScreen
+      ? "env(safe-area-inset-bottom)"
+      : showDock
+        ? "calc(var(--tabbar-height) + var(--dock-height) + 2 * var(--space-2) + env(safe-area-inset-bottom))"
+        : "calc(var(--tabbar-height) + env(safe-area-inset-bottom))",
+  );
+</script>
+
+<div class="app" style:--chrome-bottom={chromeBottom}>
+  {#if app.status.kind === "loading"}
+    <LoadingScreen />
+  {:else if app.status.kind === "unreadable"}
+    <UnreadableScreen error={app.status.error} />
+  {:else if app.status.kind === "unavailable"}
+    <UnavailableScreen error={app.status.error} />
+  {:else}
+    <div class="screen">
+      {#key route.name}
+        <div in:fade={{ duration: motion(140) }}>
+          {#if route.name === "home"}
+            <HomeScreen />
+          {:else if route.name === "workout"}
+            <WorkoutScreen />
+          {:else if route.name === "stats"}
+            <StatsScreen />
+          {:else if route.name === "settings"}
+            <SettingsScreen />
+          {:else if route.name === "session"}
+            <SessionScreen />
+          {:else if route.name === "components" && ComponentsScreen}
+            <ComponentsScreen />
+          {/if}
+        </div>
+      {/key}
+    </div>
+    {#if !fullScreen}
+      {#if session}
+        <div class="dock-slot"><SessionDock {session} /></div>
+      {/if}
+      <TabBar />
+    {/if}
+  {/if}
+  <ToastHost />
+  <ConfirmHost />
+</div>
 
 <style>
-  .placeholder {
-    display: grid;
-    align-content: center;
-    gap: 8px;
-    min-height: 100dvh;
-    padding: 24px;
+  .screen {
+    padding-bottom: var(--chrome-bottom);
   }
 
-  .eyebrow {
-    margin: 0;
-    color: var(--accent);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 40px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-
-  .note {
-    margin: 0;
-    max-width: 32ch;
-    color: var(--text-secondary);
-    font-size: 15px;
-    line-height: 1.5;
+  .dock-slot {
+    position: fixed;
+    right: 0;
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2));
+    left: 0;
+    z-index: 41;
+    padding: 0 var(--space-3);
   }
 </style>

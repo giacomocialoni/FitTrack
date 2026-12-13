@@ -1,0 +1,205 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import IconButton from "./IconButton.svelte";
+  import { lockScroll } from "./scroll-lock";
+
+  interface Props {
+    open: boolean;
+    title: string;
+    description?: string;
+    /** Pulsante di chiusura in alto a destra. */
+    closeButton?: boolean;
+    children?: Snippet;
+    /** Pulsanti in fondo al foglio. */
+    actions?: Snippet;
+    /** Il foglio si è chiuso del tutto (anche toccando fuori o con Esc). */
+    onclose?: () => void;
+  }
+
+  let {
+    open = $bindable(false),
+    title,
+    description,
+    closeButton = true,
+    children,
+    actions,
+    onclose,
+  }: Props = $props();
+
+  const id = $props.id();
+  let dialog = $state<HTMLDialogElement>();
+  let closing = $state(false);
+  let pressedOnBackdrop = false;
+
+  $effect(() => {
+    const element = dialog;
+    if (!element) {
+      return;
+    }
+    if (open) {
+      closing = false;
+      if (!element.open) {
+        element.showModal();
+        element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      }
+      return lockScroll();
+    }
+    if (element.open && !closing) {
+      closeWithAnimation(element);
+    }
+  });
+
+  function closeWithAnimation(element: HTMLDialogElement): void {
+    const duration = Number.parseFloat(getComputedStyle(element).getPropertyValue("--duration-slow")) || 0;
+    closing = true;
+    setTimeout(() => {
+      closing = false;
+      if (!open && element.open) {
+        element.close();
+      }
+    }, duration);
+  }
+</script>
+
+<dialog
+  bind:this={dialog}
+  class="sheet"
+  class:closing
+  aria-labelledby="{id}-title"
+  aria-describedby={description ? `${id}-description` : undefined}
+  oncancel={(event) => {
+    event.preventDefault();
+    open = false;
+  }}
+  onclose={() => {
+    open = false;
+    onclose?.();
+  }}
+  onpointerdown={(event) => (pressedOnBackdrop = event.target === dialog)}
+  onclick={(event) => {
+    if (pressedOnBackdrop && event.target === dialog) {
+      open = false;
+    }
+    pressedOnBackdrop = false;
+  }}
+>
+  <div class="panel">
+    <header class="header">
+      <div class="heading">
+        <h2 id="{id}-title" class="title">{title}</h2>
+        {#if description}<p id="{id}-description" class="description">{description}</p>{/if}
+      </div>
+      {#if closeButton}
+        <IconButton icon="x" label="Chiudi" variant="filled" size="sm" onclick={() => (open = false)} />
+      {/if}
+    </header>
+    {#if children}
+      <div class="body">{@render children()}</div>
+    {/if}
+    {#if actions}
+      <footer class="actions">{@render actions()}</footer>
+    {/if}
+  </div>
+</dialog>
+
+<style>
+  .sheet {
+    width: 100%;
+    max-width: var(--content-max);
+    max-height: calc(100dvh - env(safe-area-inset-top) - var(--space-6));
+    margin: auto auto 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .sheet::backdrop {
+    background: var(--scrim);
+    animation: fade-in var(--duration-slow) var(--ease-out);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--raised);
+    box-shadow: var(--shadow-raised);
+    animation: slide-up var(--duration-slow) var(--ease-out);
+  }
+
+  .closing .panel {
+    animation: slide-down var(--duration-slow) var(--ease-out) forwards;
+  }
+
+  .closing::backdrop {
+    animation: fade-out var(--duration-slow) var(--ease-out) forwards;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-5) var(--space-3);
+  }
+
+  .heading {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-top: 2px;
+  }
+
+  .title {
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .description {
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2) var(--space-5) var(--space-3);
+  }
+
+  .actions {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5) 0;
+  }
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes slide-down {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+</style>

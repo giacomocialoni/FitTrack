@@ -1,20 +1,6 @@
-/* Base comune. I valori dello stile "Sport scuro" arrivano nella Fase 2. */
+@import "./lib/ui/theme.css";
 
-:root {
-  color-scheme: dark;
-  --bg: #0c0d0f;
-  --surface: #17191c;
-  --text: #f4f4f2;
-  --text-secondary: #8a8f98;
-  --accent: #ff5b1f;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: 100%;
-}
+/* Base comune a tutte le schermate. */
 
 *,
 *::before,
@@ -22,22 +8,148 @@
   box-sizing: border-box;
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
+html {
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
+  margin: 0;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  background: var(--bg);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
 
+/* Fondo della barra di stato nell'app installata (vedi --statusbar in theme.css). */
+@media (display-mode: standalone) {
+  body::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: env(safe-area-inset-top);
+    background: var(--statusbar);
+    content: "";
+    pointer-events: none;
+  }
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Niente zoom col doppio tocco né menu di selezione sui comandi. */
+button,
+a,
+[role="button"],
+label {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 [hidden] {
   display: none !important;
+}
+
+/*
+ * Numeri: versione arrotondata del carattere di sistema.
+ * .num ha cifre tabellari, per timer e colonne che non devono "ballare";
+ * .figure le lascia proporzionali, per i numeri grandi e fermi.
+ */
+.num,
+.figure {
+  font-family: var(--font-numeric);
+  letter-spacing: -0.01em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contenuto di una schermata, sotto l'intestazione. */
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--page-padding) var(--space-8);
+}
+
+/* Pagina bloccata sotto un foglio aperto. */
+html.scroll-locked {
+  overflow: hidden;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

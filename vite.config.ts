@@ -51,6 +51,8 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     environment: "node",
+    // I test leggono i colori dello stile per verificarne il contrasto.
+    css: { include: [/src\/lib\/ui\/theme\.css/] },
     // Fuso dell'utente: le regole su giorni e settimane si verificano in ora italiana.
     env: { TZ: "Europe/Rome" },
   },

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" data-mode="dark">
+<html lang="it" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -16,6 +16,25 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" href="./icons/mark.svg" type="image/svg+xml" />
     <title>FitTrack</title>
+    <script>
+      // Tema prima del primo disegno, per evitare un lampo di colore sbagliato.
+      // L'aspetto vero sta nell'archivio; qui se ne legge una copia (o quello della v1).
+      (function () {
+        try {
+          var saved =
+            localStorage.getItem("fittrack-v2:appearance") || localStorage.getItem("fittrack.colorMode");
+          var light =
+            saved === "light" ||
+            (saved === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
+          document.documentElement.dataset.theme = light ? "light" : "dark";
+          if (light) {
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F4F4F1");
+          }
+        } catch (error) {
+          // Senza localStorage resta il tema scuro predefinito.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
