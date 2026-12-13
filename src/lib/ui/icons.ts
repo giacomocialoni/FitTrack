@@ -44,6 +44,12 @@ import skipForward from "@phosphor-icons/core/assets/bold/skip-forward-bold.svg?
 import listChecks from "@phosphor-icons/core/assets/bold/list-checks-bold.svg?raw";
 import target from "@phosphor-icons/core/assets/bold/target-bold.svg?raw";
 import squaresFour from "@phosphor-icons/core/assets/bold/squares-four-bold.svg?raw";
+import dotsThree from "@phosphor-icons/core/assets/bold/dots-three-bold.svg?raw";
+import swap from "@phosphor-icons/core/assets/bold/swap-bold.svg?raw";
+import flagCheckered from "@phosphor-icons/core/assets/bold/flag-checkered-bold.svg?raw";
+import listNumbers from "@phosphor-icons/core/assets/bold/list-numbers-bold.svg?raw";
+import arrowRight from "@phosphor-icons/core/assets/bold/arrow-right-bold.svg?raw";
+import listPlus from "@phosphor-icons/core/assets/bold/list-plus-bold.svg?raw";
 import houseFill from "@phosphor-icons/core/assets/fill/house-fill.svg?raw";
 import barbellFill from "@phosphor-icons/core/assets/fill/barbell-fill.svg?raw";
 import chartBarFill from "@phosphor-icons/core/assets/fill/chart-bar-fill.svg?raw";
@@ -93,6 +99,12 @@ export const icons = {
   "list-checks": listChecks,
   "target": target,
   "squares-four": squaresFour,
+  "dots-three": dotsThree,
+  "swap": swap,
+  "flag-checkered": flagCheckered,
+  "list-numbers": listNumbers,
+  "arrow-right": arrowRight,
+  "list-plus": listPlus,
   "house-fill": houseFill,
   "barbell-fill": barbellFill,
   "chart-bar-fill": chartBarFill,

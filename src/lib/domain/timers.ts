@@ -50,12 +50,16 @@ export function restFraction(state: RestState): number {
   return Math.min(1, state.remainingSeconds / state.durationSeconds);
 }
 
-/** Mette in pausa: tempo trascorso e recupero si fermano dove sono. */
+/**
+ * Mette in pausa: tempo trascorso, recupero e timer della serie si fermano dove sono.
+ * Un recupero già finito resta finito, senza ripartire alla ripresa.
+ */
 export function pauseSession(session: Session, now: number): Session {
   if (session.status !== "running") {
     return session;
   }
-  const timer = session.restTimer;
+  const rest = session.restTimer;
+  const setTimer = session.setTimer;
   return {
     ...session,
     status: "paused",
@@ -63,9 +67,13 @@ export function pauseSession(session: Session, now: number): Session {
     runningSince: null,
     pausedAt: new Date(now).toISOString(),
     restTimer:
-      timer && !timer.completed && timer.endsAt !== null
-        ? { ...timer, endsAt: null, remainingSeconds: Math.max(0, (timer.endsAt - now) / 1000) }
-        : timer,
+      rest && !rest.completed && rest.endsAt !== null && rest.endsAt > now
+        ? { ...rest, endsAt: null, remainingSeconds: (rest.endsAt - now) / 1000 }
+        : rest,
+    setTimer:
+      setTimer && setTimer.runningSince !== null
+        ? { ...setTimer, elapsedMs: setTimer.elapsedMs + Math.max(0, now - setTimer.runningSince), runningSince: null }
+        : setTimer,
   };
 }
 
@@ -74,16 +82,52 @@ export function resumeSession(session: Session, now: number): Session {
   if (session.status !== "paused") {
     return session;
   }
-  const timer = session.restTimer;
+  const rest = session.restTimer;
   return {
     ...session,
     status: "running",
     runningSince: now,
     pausedAt: null,
     restTimer:
-      timer && !timer.completed && timer.remainingSeconds !== null
-        ? { ...timer, endsAt: now + timer.remainingSeconds * 1000, remainingSeconds: null }
-        : timer,
+      rest && !rest.completed && rest.remainingSeconds !== null
+        ? { ...rest, endsAt: now + rest.remainingSeconds * 1000, remainingSeconds: null }
+        : rest,
+    setTimer: session.setTimer ? { ...session.setTimer, runningSince: now } : null,
+  };
+}
+
+export type SetTimerState =
+  | { kind: "none" }
+  | {
+      kind: "running" | "paused";
+      entryId: string;
+      setIndex: number;
+      targetSeconds: number;
+      /** Tempo di lavoro trascorso, in millisecondi. */
+      elapsedMs: number;
+      /** Secondi al traguardo, arrotondati per eccesso; 0 una volta raggiunto. */
+      remainingSeconds: number;
+      /** Secondi oltre la durata obiettivo. */
+      overtimeSeconds: number;
+    };
+
+/** Stato del timer della serie a durata: conta alla rovescia, poi prosegue oltre l'obiettivo. */
+export function setTimerState(session: Session, now: number): SetTimerState {
+  const timer = session.setTimer;
+  if (!timer) {
+    return { kind: "none" };
+  }
+  const running = session.status === "running" && timer.runningSince !== null;
+  const elapsedMs = timer.elapsedMs + (running && timer.runningSince !== null ? Math.max(0, now - timer.runningSince) : 0);
+  const leftMs = timer.targetSeconds * 1000 - elapsedMs;
+  return {
+    kind: running ? "running" : "paused",
+    entryId: timer.entryId,
+    setIndex: timer.setIndex,
+    targetSeconds: timer.targetSeconds,
+    elapsedMs,
+    remainingSeconds: leftMs > 0 ? Math.ceil(leftMs / 1000) : 0,
+    overtimeSeconds: leftMs < 0 ? Math.floor(-leftMs / 1000) : 0,
   };
 }
 

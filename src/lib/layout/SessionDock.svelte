@@ -1,6 +1,6 @@
 <script lang="ts">
   import { countCompletedSets, countPlannedSets } from "../domain/sessions";
-  import { elapsedSeconds, restFraction, restState } from "../domain/timers";
+  import { elapsedSeconds, restFraction, restState, setTimerState } from "../domain/timers";
   import type { Session } from "../domain/types";
   import { clock } from "../state/clock.svelte";
   import { router } from "../state/router.svelte";
@@ -16,13 +16,30 @@
 
   const now = $derived(clock.now);
   const rest = $derived(restState(session, now));
+  const timer = $derived(setTimerState(session, now));
   const elapsed = $derived(elapsedSeconds(session, now));
   const paused = $derived(session.status === "paused");
   const done = $derived(countCompletedSets(session));
   const total = $derived(countPlannedSets(session));
 
   const statusText = $derived(
-    rest.kind === "finished" ? "Recupero finito" : paused ? "In pausa" : rest.kind === "running" ? "Recupero" : "In corso",
+    paused
+      ? "In pausa"
+      : timer.kind !== "none"
+        ? `Serie ${timer.setIndex + 1} a tempo`
+        : rest.kind === "finished"
+          ? "Recupero finito"
+          : rest.kind === "running"
+            ? "Recupero"
+            : "In corso",
+  );
+  // Barra in basso: quanto resta del recupero, oppure quanto è passato della serie a tempo.
+  const track = $derived(
+    timer.kind !== "none"
+      ? Math.min(1, timer.elapsedMs / 1000 / timer.targetSeconds)
+      : rest.kind === "running" || rest.kind === "paused"
+        ? restFraction(rest)
+        : null,
   );
   // Niente secondi nel nome letto da VoiceOver: cambierebbe di continuo.
   const accessibleName = $derived(
@@ -56,16 +73,18 @@
       <span class="num">{done}/{total} serie</span>
     </span>
   </span>
-  <span class="time num">
-    {#if rest.kind === "running" || rest.kind === "paused"}
+  <span class="time num" class:over={timer.kind !== "none" && timer.overtimeSeconds > 0}>
+    {#if timer.kind !== "none"}
+      {timer.remainingSeconds > 0 ? formatClock(timer.remainingSeconds) : `+${formatClock(timer.overtimeSeconds)}`}
+    {:else if rest.kind === "running" || rest.kind === "paused"}
       {formatClock(rest.remainingSeconds)}
     {:else}
       {formatClock(elapsed)}
     {/if}
   </span>
-  {#if rest.kind === "running" || rest.kind === "paused"}
+  {#if track !== null}
     <span class="rest-track" aria-hidden="true">
-      <span class="rest-fill" style:transform="scaleX({restFraction(rest)})"></span>
+      <span class="rest-fill" style:transform="scaleX({track})"></span>
     </span>
   {/if}
 </a>
@@ -150,6 +169,10 @@
 
   .paused .time {
     color: var(--text-2);
+  }
+
+  .time.over {
+    color: var(--success);
   }
 
   .rest-track {

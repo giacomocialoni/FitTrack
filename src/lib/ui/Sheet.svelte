@@ -9,6 +9,8 @@
     description?: string;
     /** Pulsante di chiusura in alto a destra. */
     closeButton?: boolean;
+    /** Sempre alto quasi quanto lo schermo: non cambia altezza se il contenuto cambia (ricerche). */
+    tall?: boolean;
     children?: Snippet;
     /** Pulsanti in fondo al foglio. */
     actions?: Snippet;
@@ -21,6 +23,7 @@
     title,
     description,
     closeButton = true,
+    tall = false,
     children,
     actions,
     onclose,
@@ -65,6 +68,7 @@
   bind:this={dialog}
   class="sheet"
   class:closing
+  class:tall
   aria-labelledby="{id}-title"
   aria-describedby={description ? `${id}-description` : undefined}
   oncancel={(event) => {
@@ -113,6 +117,18 @@
     border: 0;
     background: transparent;
     color: var(--text);
+  }
+
+  .sheet.tall {
+    height: calc(100dvh - env(safe-area-inset-top) - var(--space-6));
+  }
+
+  .tall .panel {
+    height: 100%;
+  }
+
+  .tall .body {
+    flex: 1;
   }
 
   .sheet::backdrop {

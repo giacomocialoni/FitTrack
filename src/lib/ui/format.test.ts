@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   capitalize,
   formatClock,
+  formatCount,
   formatDuration,
   formatKg,
   formatLongDate,
   formatNumber,
   formatPercent,
+  formatShortDate,
+  formatWorkoutDuration,
   parseClock,
   parseDecimal,
 } from "./format";
@@ -66,5 +69,30 @@ describe("date", () => {
     expect(formatLongDate(new Date(2026, 11, 13), now)).toBe("domenica 13 dicembre");
     expect(formatLongDate(new Date(2025, 11, 15), now)).toBe("lunedì 15 dicembre 2025");
     expect(capitalize("domenica 13 dicembre")).toBe("Domenica 13 dicembre");
+  });
+});
+
+describe("date brevi", () => {
+  it("mostra giorno e mese, con l'anno solo se diverso", () => {
+    const now = new Date("2026-12-13T10:00:00+01:00");
+    expect(formatShortDate(new Date("2026-12-05T18:00:00+01:00"), now)).toBe("5 dic");
+    expect(formatShortDate(new Date("2025-03-01T09:00:00+01:00"), now)).toBe("1 mar 2025");
+  });
+});
+
+describe("durata di un allenamento", () => {
+  it("arrotonda al minuto da un minuto in su", () => {
+    expect(formatWorkoutDuration(45)).toBe("45 s");
+    expect(formatWorkoutDuration(194)).toBe("3 min");
+    expect(formatWorkoutDuration(3150)).toBe("53 min");
+    expect(formatWorkoutDuration(3929)).toBe("1 h 5 min");
+  });
+});
+
+describe("quantità", () => {
+  it("usa il singolare solo per uno", () => {
+    expect(formatCount(1, "esercizio", "esercizi")).toBe("1 esercizio");
+    expect(formatCount(0, "esercizio", "esercizi")).toBe("0 esercizi");
+    expect(formatCount(1200, "serie", "serie")).toBe("1200 serie");
   });
 });

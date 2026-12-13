@@ -4,10 +4,14 @@
   import { fade } from "svelte/transition";
   import SessionDock from "./lib/layout/SessionDock.svelte";
   import TabBar from "./lib/layout/TabBar.svelte";
+  import { prepareSound } from "./lib/state/alerts";
   import { app } from "./lib/state/app.svelte";
+  import { clock } from "./lib/state/clock.svelte";
   import { devHooks } from "./lib/state/dev-hooks";
   import { router } from "./lib/state/router.svelte";
   import { applyTheme, resolveTheme, storeAppearanceHint } from "./lib/state/theme";
+  import { keepScreenAwake } from "./lib/state/wake-lock";
+  import { workout } from "./lib/state/workout.svelte";
   import ConfirmHost from "./lib/ui/ConfirmHost.svelte";
   import { motion } from "./lib/ui/motion.svelte";
   import ToastHost from "./lib/ui/ToastHost.svelte";
@@ -40,15 +44,45 @@
     storeAppearanceHint(appearance);
   });
 
+  // Allenamento attivo: avvisi a fine recupero e fine serie, schermo acceso, audio pronto.
+  const hasSession = $derived(app.data.activeSession !== null);
+  const keepAwake = $derived(app.data.activeSession?.status === "running" && app.preferences.keepScreenOn);
+
+  $effect(() => {
+    if (hasSession) {
+      workout.watch(clock.now);
+    }
+  });
+
+  $effect(() => {
+    if (keepAwake) {
+      return keepScreenAwake();
+    }
+  });
+
+  // Su iPhone l'audio parte solo dopo un tocco: dopo una ricarica basta toccare un punto qualsiasi.
+  $effect(() => {
+    if (!hasSession) {
+      return;
+    }
+    window.addEventListener("pointerup", prepareSound, { passive: true });
+    window.addEventListener("keydown", prepareSound);
+    return () => {
+      window.removeEventListener("pointerup", prepareSound);
+      window.removeEventListener("keydown", prepareSound);
+    };
+  });
+
   const route = $derived(router.route);
   const fullScreen = $derived(route.name === "session" || route.name === "components");
   const session = $derived(app.data.activeSession);
   const showDock = $derived(!fullScreen && session !== null);
 
-  // Spazio occupato in basso da barra delle sezioni e richiamo dell'allenamento.
+  // Spazio occupato in basso da barra delle sezioni e richiamo dell'allenamento; durante
+  // l'allenamento, dal pannello delle azioni (che ne scrive l'altezza in --session-panel).
   const chromeBottom = $derived(
     fullScreen
-      ? "env(safe-area-inset-bottom)"
+      ? "var(--session-panel, env(safe-area-inset-bottom))"
       : showDock
         ? "calc(var(--tabbar-height) + var(--dock-height) + 2 * var(--space-2) + env(safe-area-inset-bottom))"
         : "calc(var(--tabbar-height) + env(safe-area-inset-bottom))",

@@ -312,16 +312,20 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
   - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore; il RIR è facoltativo.
   - `time`: il timer della serie conta alla rovescia dalla durata obiettivo e avvisa alla fine.
     - Si può fermare prima o lasciar continuare oltre.
+    - Si può annullare: la serie resta da fare. Se il timer gira da almeno 10 s, si chiede conferma.
+    - Si può anche registrare la serie senza timer, con la durata prevista.
     - La durata registrata è quella effettiva, e si può correggere.
     - Il carico è facoltativo.
   - `cardio`: come `time`, più la distanza facoltativa, inserita a fine serie.
   - Ripetizioni e durata possono superare l'obiettivo, ma nella percentuale contano al massimo quanto l'obiettivo.
   - Le serie si completano in ordine: si può completare solo la prima serie non ancora completata dell'esercizio. Non si può farlo durante il recupero né in pausa.
   - Una serie completata si può correggere.
+  - Cambiando ripetizioni, carico o durata di una serie, si aggiornano anche le serie successive non completate che avevano lo stesso valore.
 - **Recupero:**
   - parte da solo dopo una serie, con la durata prevista per l'esercizio, se nella sessione restano serie da fare e il recupero è maggiore di 0;
   - conto alla rovescia con avanzamento, ±15 s, salta, indicazione della prossima serie;
   - alla fine, se attivo nelle preferenze, avviso sonoro a due toni, più la vibrazione dove disponibile;
+  - l'avviso suona solo se la fine è appena passata: se l'app era chiusa o in background, al ritorno non suona in ritardo. Lo stesso vale per la fine del timer della serie;
   - resta segnalato "recupero finito" finché non si prosegue.
 - **Modifiche al volo:**
   - aggiungere una serie a un esercizio: copia i valori dell'ultima serie;
@@ -336,6 +340,7 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
   - serie registrata;
   - esercizio completato;
   - tutte le serie completate: "termina l'allenamento per salvarlo".
+- **Annulla:** i messaggi di serie registrata, esercizio saltato ed esercizio tolto permettono di annullare l'azione per qualche secondo.
 
 **Conclusione**
 - Senza serie completate l'allenamento non si salva: si propone di scartarlo.
@@ -348,7 +353,9 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
   - nuovi record (§7.7);
   - note;
   - accesso allo storico.
-- Un allenamento libero si può salvare come nuova scheda.
+- Un allenamento libero si può salvare, una volta, come nuova scheda:
+  - con gli esercizi che hanno almeno una serie completata, ciascuno con tante serie quante ne sono state completate e i valori dell'ultima;
+  - nome e categoria sono proposti in base ai gruppi muscolari allenati, e si possono cambiare.
 
 ### 6.7 Progressi
 

@@ -45,6 +45,17 @@ export function formatDuration(totalSeconds: number): string {
   return rest > 0 ? `${minutes} min ${rest} s` : `${minutes} min`;
 }
 
+/** Durata di un allenamento: al minuto da un minuto in su ("52 min", "1 h 5 min"), altrimenti "45 s". */
+export function formatWorkoutDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  return seconds < 60 ? formatDuration(seconds) : formatDuration(Math.round(seconds / 60) * 60);
+}
+
+/** "1 esercizio", "3 esercizi". */
+export function formatCount(count: number, singular: string, plural: string): string {
+  return `${formatNumber(count, 0)} ${count === 1 ? singular : plural}`;
+}
+
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
@@ -60,6 +71,14 @@ const longDateWithYear = new Intl.DateTimeFormat(locale, {
 /** "domenica 13 dicembre"; con l'anno se non è quello di `now`. */
 export function formatLongDate(date: Date, now = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? longDate : longDateWithYear).format(date);
+}
+
+const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+const shortDateWithYear = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
+
+/** "5 dic"; con l'anno se non è quello di `now`. */
+export function formatShortDate(date: Date, now = new Date()): string {
+  return (date.getFullYear() === now.getFullYear() ? shortDate : shortDateWithYear).format(date);
 }
 
 /** Testo scritto dall'utente → numero. Accetta la virgola decimale; null se non è un numero. */

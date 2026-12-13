@@ -1,11 +1,12 @@
 <script lang="ts">
   import { databaseName } from "../lib/data/database";
   import { isEmptySummary } from "../lib/data/merge";
-  import { createSessionFromPlan, plansBySuggestion } from "../lib/domain/plans";
+  import { plansBySuggestion } from "../lib/domain/plans";
   import { pauseSession, resumeSession, startRest } from "../lib/domain/timers";
   import { app } from "../lib/state/app.svelte";
   import { describeImportSummary } from "../lib/state/messages";
   import { router } from "../lib/state/router.svelte";
+  import { workout } from "../lib/state/workout.svelte";
   import { confirm } from "../lib/ui/confirm.svelte";
   import List from "../lib/ui/List.svelte";
   import ListRow from "../lib/ui/ListRow.svelte";
@@ -36,7 +37,7 @@
 
   async function startTestWorkout(): Promise<void> {
     const plan = plansBySuggestion(app.data.plans, app.data.sessions)[0] ?? fallbackPlan();
-    if (await app.setActiveSession(createSessionFromPlan(plan, Date.now()))) {
+    if ((await workout.startFromPlan(plan)) === "started") {
       showToast(`Allenamento di prova avviato: ${plan.name}.`);
     }
   }

@@ -11,13 +11,22 @@ import { type ImportPayload, type ImportSummary, isEmptySummary } from "../data/
 import { browserStorage, type KeyValueReader, migrateFromV1, type MigrationOutcome } from "../data/migration";
 import {
   applyImport,
+  concludeSession,
   dumpRaw,
   loadAll,
   saveActiveSession,
+  savePlans,
   savePreferences,
   UnreadableDataError,
 } from "../data/repository";
-import { type AppData, type Appearance, type Preferences, resolvePreferences, type Session } from "../domain/types";
+import {
+  type AppData,
+  type Appearance,
+  type Plan,
+  type Preferences,
+  resolvePreferences,
+  type Session,
+} from "../domain/types";
 import { showToast } from "../ui/toast.svelte";
 
 export type AppStatus =
@@ -110,6 +119,17 @@ export class AppState {
   async setActiveSession(session: Session | null): Promise<boolean> {
     this.data = { ...this.data, activeSession: session };
     return (await this.#save((db) => saveActiveSession(db, session))).ok;
+  }
+
+  /** Mette la sessione conclusa nello storico e chiude l'allenamento attivo, insieme. */
+  async concludeActiveSession(session: Session): Promise<boolean> {
+    this.data = { ...this.data, sessions: [...this.data.sessions, session], activeSession: null };
+    return (await this.#save((db) => concludeSession(db, session))).ok;
+  }
+
+  async savePlans(plans: Plan[]): Promise<boolean> {
+    this.data = { ...this.data, plans };
+    return (await this.#save((db) => savePlans(db, plans))).ok;
   }
 
   /** Unisce un backup o un file di schede ai dati presenti (§8.4). Null se non è stato salvato nulla. */

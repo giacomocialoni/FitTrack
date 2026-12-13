@@ -78,7 +78,7 @@ src/
   lib/state/       stato dell'app e controller dell'allenamento (timer, azioni)
   lib/ui/          componenti dello stile: pulsanti, stepper, anelli, grafici, fogli
   lib/layout/      barra delle sezioni e richiamo dell'allenamento in corso
-  screens/         home/ · workout/ · stats/ · session/ · settings/ · system/
+  screens/         home/ · workout/ · stats/ · session/ · settings/ · system/ · exercises/ (catalogo, scelta e dettaglio)
   dev/             strumenti dell'anteprima di sviluppo (assenti dalla build)
 tests/fixtures/    fitbro-demo-year.json e dati v1 di esempio
 docs/              specifica e piano
