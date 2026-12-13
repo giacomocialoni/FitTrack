@@ -6,6 +6,7 @@ import { openDatabase } from "../data/database";
 import { parseImportData } from "../data/formats";
 import { v1StorageKeys } from "../data/migration";
 import { createSessionFromPlan } from "../domain/plans";
+import { toaster } from "../ui/toast.svelte";
 import { AppState } from "./app.svelte";
 
 function freshApp(entries: Record<string, string> = {}) {
@@ -86,6 +87,48 @@ describe("salvataggi", () => {
     expect(await reopened.setActiveSession(null)).toBe(true);
     expect(reopened.data.activeSession).toBeNull();
     reopened.closeDatabase();
+  });
+
+  it("creatina, peso e preferenze restano dopo un nuovo avvio", async () => {
+    const { name, app } = freshApp();
+    await app.start();
+    const later = { id: "dopo", measuredAt: "2026-12-10T07:53:00+01:00", weightKg: 78.1 };
+    const earlier = { id: "prima", measuredAt: "2026-12-07T07:35:00+01:00", weightKg: 77.8 };
+    expect(await app.setCreatine(["2026-12-12", "2026-12-13"])).toBe(true);
+    expect(await app.saveBodyWeight(later)).toBe(true);
+    expect(await app.saveBodyWeight(earlier)).toBe(true);
+    expect(await app.updatePreferences({ weeklyGoal: 4, restDays: [0, 6] })).toBe(true);
+    expect(await app.setAppearance("light")).toBe(true);
+    expect(app.data.bodyWeight.map((entry) => entry.id)).toEqual(["prima", "dopo"]);
+    app.closeDatabase();
+
+    const reopened = new AppState({ databaseName: name, storage: () => null });
+    await reopened.start();
+    expect(reopened.data.creatine).toEqual(["2026-12-12", "2026-12-13"]);
+    expect(reopened.data.bodyWeight).toEqual([earlier, later]);
+    expect(reopened.preferences).toMatchObject({ weeklyGoal: 4, restDays: [0, 6], appearance: "light" });
+
+    expect(await reopened.saveBodyWeight({ ...earlier, weightKg: 77.9 })).toBe(true);
+    expect(await reopened.removeBodyWeight("dopo")).toBe(true);
+    expect(reopened.data.bodyWeight).toEqual([{ ...earlier, weightKg: 77.9 }]);
+    reopened.closeDatabase();
+
+    const again = new AppState({ databaseName: name, storage: () => null });
+    await again.start();
+    expect(again.data.bodyWeight).toEqual([{ ...earlier, weightKg: 77.9 }]);
+    again.closeDatabase();
+  });
+
+  it("se un salvataggio non riesce, i dati tornano a quelli salvati", async () => {
+    const { app } = freshApp();
+    await app.start();
+    await app.setCreatine(["2026-12-12"]);
+    expect(await app.setCreatine(["2026-12-12", "non è un giorno"])).toBe(false);
+    expect(app.data.creatine).toEqual(["2026-12-12"]);
+    expect(toaster.items.at(-1)).toMatchObject({ tone: "danger" });
+    expect(await app.updatePreferences({ weeklyGoal: 9 })).toBe(false);
+    expect(app.preferences.weeklyGoal).toBe(3);
+    app.closeDatabase();
   });
 
   it("importa un file e aggiorna i dati", async () => {

@@ -17,6 +17,26 @@ export function formatKg(value: number): string {
   return `${formatNumber(value, 2)} kg`;
 }
 
+const weightFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Numero del peso corporeo, sempre con una cifra decimale: "78,0". */
+export function formatWeightValue(value: number): string {
+  return weightFormat.format(value);
+}
+
+/** Peso corporeo con l'unità: "78,0 kg". */
+export function formatWeight(value: number): string {
+  return `${formatWeightValue(value)} kg`;
+}
+
+/** Variazione del peso con il segno: "+0,3 kg", "−0,2 kg", "0,0 kg". */
+export function formatWeightChange(value: number): string {
+  // Si arrotonda il valore assoluto: −0,25 e +0,25 diventano entrambi 0,3.
+  const magnitude = Math.round(Math.abs(value) * 10) / 10;
+  const sign = magnitude === 0 ? "" : value > 0 ? "+" : "\u2212";
+  return `${sign}${formatWeight(magnitude)}`;
+}
+
 export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
@@ -74,6 +94,20 @@ const shortDateWithYear = new Intl.DateTimeFormat(locale, { day: "numeric", mont
 /** "5 dic"; con l'anno se non è quello di `now`. */
 export function formatShortDate(date: Date, now = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? shortDate : shortDateWithYear).format(date);
+}
+
+const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+
+/** Ora locale: "07:05". */
+export function formatTime(date: Date): string {
+  return time.format(date);
+}
+
+const monthYear = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+
+/** "Dicembre 2026". */
+export function formatMonthYear(date: Date): string {
+  return capitalize(monthYear.format(date));
 }
 
 /** Testo scritto dall'utente → numero. Accetta la virgola decimale; null se non è un numero. */

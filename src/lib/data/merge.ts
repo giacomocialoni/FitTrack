@@ -2,6 +2,7 @@
  * Unione dei dati importati con quelli presenti (specifica §8.4): si aggiunge,
  * non si sostituisce mai. I dati già presenti hanno sempre la precedenza.
  */
+import { compareWeightEntries } from "../domain/body-weight";
 import type {
   AppData,
   BodyWeightEntry,
@@ -69,10 +70,7 @@ export function sortSessions(sessions: Session[]): Session[] {
 }
 
 export function sortBodyWeight(entries: BodyWeightEntry[]): BodyWeightEntry[] {
-  return entries.sort(
-    (first, second) =>
-      Date.parse(first.measuredAt) - Date.parse(second.measuredAt) || first.id.localeCompare(second.id),
-  );
+  return entries.sort(compareWeightEntries);
 }
 
 export function mergeImport(current: AppData, payload: ImportPayload): MergeResult {

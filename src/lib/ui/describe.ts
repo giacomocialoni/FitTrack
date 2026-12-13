@@ -141,3 +141,14 @@ export function describeSuggestion(entry: PlanExercise, suggestion: ProgressionS
       return `${label} ${formatDuration("durationSeconds" in entry ? entry.durationSeconds : 0)} → ${formatDuration(suggestion.value)}`;
   }
 }
+
+/** Quando: "oggi", "ieri", "3 giorni fa"; "mai" se non è ancora successo. */
+export function describeDaysAgo(days: number | null): string {
+  if (days === null) {
+    return "mai";
+  }
+  if (days === 0) {
+    return "oggi";
+  }
+  return days === 1 ? "ieri" : `${days} giorni fa`;
+}

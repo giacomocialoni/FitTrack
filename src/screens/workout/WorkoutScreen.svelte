@@ -12,17 +12,16 @@
   import { countLabel } from "../../lib/state/messages";
   import { planActions } from "../../lib/state/plan-actions";
   import { router } from "../../lib/state/router.svelte";
-  import { workout } from "../../lib/state/workout.svelte";
-  import Alert from "../../lib/ui/Alert.svelte";
   import CategoryIcon from "../../lib/ui/CategoryIcon.svelte";
-  import { confirm } from "../../lib/ui/confirm.svelte";
   import { formatShortDate, joinParts } from "../../lib/ui/format";
   import Icon from "../../lib/ui/Icon.svelte";
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
   import ScreenHeader from "../../lib/ui/ScreenHeader.svelte";
   import SettingsButton from "../SettingsButton.svelte";
+  import PlanImport from "./PlanImport.svelte";
   import PlanSheet from "./PlanSheet.svelte";
+  import { startFreeWorkout } from "./start";
 
   const plans = $derived(app.data.plans);
   const suggestedId = $derived(plansBySuggestion(plans, app.data.sessions)[0]?.id ?? null);
@@ -33,8 +32,7 @@
 
   let sheetPlanId = $state<string | null>(null);
   let sheetOpen = $state(false);
-  let fileInput = $state<HTMLInputElement>();
-  let importError = $state<string | null>(null);
+  let importer = $state<PlanImport>();
   let importing = $state(false);
 
   function subtitle(plan: Plan): string {
@@ -59,44 +57,6 @@
     sheetOpen = true;
   }
 
-  /** Un solo allenamento alla volta (§6.6): se ce n'è uno, si propone di riprenderlo. */
-  async function startFree(): Promise<void> {
-    const active = app.data.activeSession;
-    if (active) {
-      const resume = await confirm({
-        title: "C'è già un allenamento in corso",
-        message: `${active.planName}: riprendilo da dove eri rimasto. Per iniziarne un altro, prima terminalo o scartalo.`,
-        confirmLabel: "Riprendi l'allenamento",
-        cancelLabel: "Non ora",
-      });
-      if (resume) {
-        router.navigate({ name: "session" });
-      }
-      return;
-    }
-    if ((await workout.startFree()) === "started") {
-      router.navigate({ name: "session" });
-    }
-  }
-
-  async function importFile(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    // Si svuota subito: scegliere di nuovo lo stesso file deve funzionare.
-    input.value = "";
-    if (!file) {
-      return;
-    }
-    importing = true;
-    try {
-      const result = await planActions.importText(await file.text());
-      importError = result.kind === "invalid" ? result.message : null;
-    } catch {
-      importError = "Non sono riuscito a leggere il file. Riprova, oppure scegline un altro.";
-    } finally {
-      importing = false;
-    }
-  }
 </script>
 
 <ScreenHeader title="Workout">
@@ -111,7 +71,7 @@
       title="Allenamento libero"
       subtitle="Scegli gli esercizi mentre ti alleni"
       chevron
-      onclick={startFree}
+      onclick={() => void startFreeWorkout()}
     />
   </List>
 
@@ -170,7 +130,7 @@
       title={importing ? "Importazione in corso…" : "Importa schede"}
       subtitle="Da un file di schede o da un backup, anche della v1"
       disabled={importing}
-      onclick={() => fileInput?.click()}
+      onclick={() => importer?.pick()}
     />
     <ListRow
       icon="export"
@@ -187,19 +147,7 @@
     />
   </List>
 
-  {#if importError}
-    <Alert tone="danger" title="File non importato" live ondismiss={() => (importError = null)}>{importError}</Alert>
-  {/if}
-
-  <input
-    bind:this={fileInput}
-    class="visually-hidden"
-    type="file"
-    accept=".json,application/json"
-    tabindex="-1"
-    aria-hidden="true"
-    onchange={importFile}
-  />
+  <PlanImport bind:this={importer} bind:importing />
 </div>
 
 <PlanSheet bind:open={sheetOpen} planId={sheetPlanId} />

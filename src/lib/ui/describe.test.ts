@@ -4,6 +4,7 @@ import { createSessionFromPlan } from "../domain/plans";
 import type { SessionExercise } from "../domain/types";
 import {
   describeCompletedSets,
+  describeDaysAgo,
   describePlanEntry,
   describeProgress,
   describeRecord,
@@ -96,5 +97,14 @@ describe("suggerimenti di progressione", () => {
     expect(
       describeSuggestion(cardioEntry("camminata-tapis-roulant", 1, 1200), { field: "durationSeconds", value: 1320 }),
     ).toBe("Durata 20 min → 22 min");
+  });
+});
+
+describe("quando", () => {
+  it("dice oggi, ieri, oppure quanti giorni fa", () => {
+    expect(describeDaysAgo(0)).toBe("oggi");
+    expect(describeDaysAgo(1)).toBe("ieri");
+    expect(describeDaysAgo(12)).toBe("12 giorni fa");
+    expect(describeDaysAgo(null)).toBe("mai");
   });
 });

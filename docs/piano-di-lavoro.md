@@ -194,7 +194,7 @@ Ogni fase si chiude allo stesso modo:
 - La settimana in numeri e le serie per gruppo muscolare.
 - Analisi per gruppo, con il gruppo scelto da un elenco.
 - Andamento per esercizio e record.
-- Storico con filtri, dettaglio, note ed eliminazione.
+- Storico con filtri, dettaglio, note ed eliminazione. Il dettaglio si apre anche dalle sessioni del giorno selezionato in Home, che nella fase 5 sono solo informative.
 - Peso corporeo: grafico a 7, 30 e 365 giorni; aggiunta con data; correzione ed eliminazione.
 - Impostazioni complete, con dati e backup.
 

@@ -53,3 +53,40 @@ export function startOfWeek(date: Date): Date {
   day.setDate(day.getDate() - daysSinceMonday);
   return day;
 }
+
+/** Mezzanotte locale del giorno AAAA-MM-GG. */
+export function fromDateKey(key: string): Date {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}
+
+/** Vero se il giorno AAAA-MM-GG viene dopo quello di `now`. */
+export function isFutureDay(key: string, now: Date): boolean {
+  return key > toDateKey(now);
+}
+
+/** Data e ora locali per i campi data e ora del browser: "2026-12-13T09:05". */
+export function toDateTimeInput(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${toDateKey(date)}T${hours}:${minutes}`;
+}
+
+const dateTimeInputPattern = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
+
+/** Valore di un campo data e ora del browser → istante in ora locale; null se non si legge. */
+export function parseDateTimeInput(value: string): Date | null {
+  const match = dateTimeInputPattern.exec(value.trim());
+  if (!match || !isDateKey(match[1])) {
+    return null;
+  }
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  const seconds = Number(match[4] ?? 0);
+  if (hours > 23 || minutes > 59 || seconds > 59) {
+    return null;
+  }
+  const date = fromDateKey(match[1] ?? "");
+  date.setHours(hours, minutes, seconds, 0);
+  return date;
+}

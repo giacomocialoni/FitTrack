@@ -5,9 +5,13 @@ import {
   formatDuration,
   formatKg,
   formatLongDate,
+  formatMonthYear,
   formatNumber,
   formatPercent,
   formatShortDate,
+  formatTime,
+  formatWeight,
+  formatWeightChange,
   formatWorkoutDuration,
   joinParts,
   parseClock,
@@ -94,5 +98,31 @@ describe("parti di una riga", () => {
     expect(joinParts(["5 esercizi", "circa 35 min"])).toBe("5\u00a0esercizi\u00a0· circa\u00a035\u00a0min");
     expect(joinParts(["Petto"])).toBe("Petto");
     expect(joinParts([])).toBe("");
+  });
+});
+
+describe("peso corporeo", () => {
+  it("ha sempre una cifra decimale", () => {
+    expect(formatWeight(78)).toBe("78,0 kg");
+    expect(formatWeight(78.14)).toBe("78,1 kg");
+  });
+
+  it("mostra la variazione con il segno", () => {
+    expect(formatWeightChange(0.3)).toBe("+0,3 kg");
+    expect(formatWeightChange(-0.25)).toBe("\u22120,3 kg");
+    expect(formatWeightChange(0.04)).toBe("0,0 kg");
+    expect(formatWeightChange(-0.04)).toBe("0,0 kg");
+  });
+});
+
+describe("ore e mesi", () => {
+  it("scrive l'ora locale con due cifre", () => {
+    expect(formatTime(new Date(2026, 11, 13, 7, 5))).toBe("07:05");
+    expect(formatTime(new Date(2026, 11, 13, 18, 45))).toBe("18:45");
+  });
+
+  it("scrive mese e anno con l'iniziale maiuscola", () => {
+    expect(formatMonthYear(new Date(2026, 11, 1))).toBe("Dicembre 2026");
+    expect(formatMonthYear(new Date(2027, 0, 31))).toBe("Gennaio 2027");
   });
 });

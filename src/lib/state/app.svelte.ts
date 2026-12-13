@@ -12,16 +12,21 @@ import { browserStorage, type KeyValueReader, migrateFromV1, type MigrationOutco
 import {
   applyImport,
   concludeSession,
+  deleteBodyWeightEntry,
   dumpRaw,
   loadAll,
   saveActiveSession,
+  saveBodyWeightEntry,
+  saveCreatine,
   savePlans,
   savePreferences,
   UnreadableDataError,
 } from "../data/repository";
+import { insertWeightEntry, removeWeightEntry } from "../domain/body-weight";
 import {
   type AppData,
   type Appearance,
+  type BodyWeightEntry,
   type Plan,
   type Preferences,
   resolvePreferences,
@@ -111,9 +116,32 @@ export class AppState {
   }
 
   async setAppearance(appearance: Appearance): Promise<boolean> {
-    const preferences = { ...this.data.preferences, appearance };
+    return this.updatePreferences({ appearance });
+  }
+
+  /** Cambia solo le preferenze indicate: le altre restano come sono. */
+  async updatePreferences(changes: Partial<Preferences>): Promise<boolean> {
+    const preferences = { ...this.data.preferences, ...changes };
     this.data = { ...this.data, preferences };
     return (await this.#save((db) => savePreferences(db, preferences))).ok;
+  }
+
+  /** Giorni di creatina, AAAA-MM-GG, unici e in ordine. */
+  async setCreatine(creatine: string[]): Promise<boolean> {
+    this.data = { ...this.data, creatine };
+    return (await this.#save((db) => saveCreatine(db, creatine))).ok;
+  }
+
+  /** Aggiunge una misura del peso, o sostituisce quella con lo stesso id. */
+  async saveBodyWeight(entry: BodyWeightEntry): Promise<boolean> {
+    const bodyWeight = insertWeightEntry(removeWeightEntry(this.data.bodyWeight, entry.id), entry);
+    this.data = { ...this.data, bodyWeight };
+    return (await this.#save((db) => saveBodyWeightEntry(db, entry))).ok;
+  }
+
+  async removeBodyWeight(entryId: string): Promise<boolean> {
+    this.data = { ...this.data, bodyWeight: removeWeightEntry(this.data.bodyWeight, entryId) };
+    return (await this.#save((db) => deleteBodyWeightEntry(db, entryId))).ok;
   }
 
   async setActiveSession(session: Session | null): Promise<boolean> {

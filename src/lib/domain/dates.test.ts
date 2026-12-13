@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { dayNumber, isDateKey, startOfDay, startOfWeek, toDateKey } from "./dates";
+import {
+  dayNumber,
+  fromDateKey,
+  isDateKey,
+  isFutureDay,
+  parseDateTimeInput,
+  startOfDay,
+  startOfWeek,
+  toDateKey,
+  toDateTimeInput,
+} from "./dates";
 
 describe("fuso dei test", () => {
   it("usa l'ora italiana, con l'ora legale d'estate", () => {
@@ -78,5 +88,43 @@ describe("startOfWeek", () => {
   it("attraversa mesi e anni", () => {
     // Venerdì 1° gennaio 2027 → lunedì 28 dicembre 2026.
     expect(startOfWeek(new Date(2027, 0, 1, 10))).toEqual(new Date(2026, 11, 28));
+  });
+});
+
+describe("fromDateKey", () => {
+  it("dà la mezzanotte locale del giorno, anche nel giorno del cambio d'ora", () => {
+    expect(fromDateKey("2026-12-13")).toEqual(new Date(2026, 11, 13));
+    expect(fromDateKey("2026-03-29")).toEqual(new Date(2026, 2, 29));
+    expect(toDateKey(fromDateKey("2026-10-25"))).toBe("2026-10-25");
+  });
+});
+
+describe("isFutureDay", () => {
+  const now = new Date(2026, 11, 13, 23, 59);
+
+  it("considera futuri solo i giorni dopo oggi", () => {
+    expect(isFutureDay("2026-12-14", now)).toBe(true);
+    expect(isFutureDay("2026-12-13", now)).toBe(false);
+    expect(isFutureDay("2026-11-30", now)).toBe(false);
+  });
+});
+
+describe("campi data e ora", () => {
+  it("scrivono e rileggono data e ora locali al minuto", () => {
+    const date = new Date(2026, 11, 3, 7, 5, 42);
+    expect(toDateTimeInput(date)).toBe("2026-12-03T07:05");
+    expect(parseDateTimeInput("2026-12-03T07:05")).toEqual(new Date(2026, 11, 3, 7, 5));
+  });
+
+  it("accettano anche i secondi, che alcuni browser aggiungono", () => {
+    expect(parseDateTimeInput("2026-12-03T07:05:09")).toEqual(new Date(2026, 11, 3, 7, 5, 9));
+    expect(parseDateTimeInput("2026-12-03T07:05:09.250")).toEqual(new Date(2026, 11, 3, 7, 5, 9));
+  });
+
+  it("rifiutano valori vuoti o impossibili", () => {
+    expect(parseDateTimeInput("")).toBeNull();
+    expect(parseDateTimeInput("2026-02-30T10:00")).toBeNull();
+    expect(parseDateTimeInput("2026-12-03T24:00")).toBeNull();
+    expect(parseDateTimeInput("3/12/2026 10:00")).toBeNull();
   });
 });

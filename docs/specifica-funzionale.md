@@ -195,34 +195,41 @@ Elenco dei giorni di calendario in cui è stata assunta, senza duplicati.
 
 Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va la settimana?". Contiene:
 - **Saluto e data:** saluto in base all'ora (§7.10) e data di oggi.
-- **Obiettivo settimanale:** allenamenti fatti rispetto all'obiettivo, e se è già raggiunto.
+- **Obiettivo settimanale:** allenamenti fatti rispetto all'obiettivo, in un anello. Se è raggiunto lo dice; altrimenti dice quanti ne mancano.
 - **Statistiche:**
   - settimane consecutive con l'obiettivo raggiunto (§7.2);
   - allenamenti del mese;
   - ultimo allenamento ("oggi", "ieri", "N giorni fa").
-- **Prossimo allenamento consigliato** (§7.4), con la durata stimata.
+- **Prossimo allenamento consigliato** (§7.4): esercizi, serie, durata stimata e data dell'ultima volta.
   - Si avvia con un tocco.
-  - Si può scegliere un'altra scheda.
+  - Si può scegliere un'altra scheda. L'elenco segue l'ordine delle schede e indica la consigliata; quelle senza esercizi non si possono scegliere. Il tocco avvia subito.
   - In alternativa si inizia un allenamento libero.
-- **Allenamento in corso:** se c'è, viene messo in primo piano con il tempo trascorso e la possibilità di riprenderlo.
-- **Nessuna scheda:** invito a crearne una, a importarla o ad allenarsi a ruota libera.
-- **Azioni rapide del giorno:** creatina e peso.
+  - Se un allenamento è già in corso, invece di iniziarne un altro si propone di riprenderlo.
+- **Allenamento in corso:** se c'è, viene messo in primo piano con il tempo trascorso, le serie completate e la possibilità di riprenderlo.
+- **Nessuna scheda:** invito a crearne una, a importarla o ad allenarsi a ruota libera. Se ci sono schede ma nessuna ha esercizi, un invito porta alle schede.
+- **Azioni rapide del giorno:**
+  - creatina di oggi, con un interruttore;
+  - peso: l'ultima misura, quando è stata presa e la variazione rispetto alla precedente ("stabile" se non cambia). Da qui si aggiunge una misura (§6.8).
+
+Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del giorno, calendario con il giorno selezionato (§6.2).
 
 ### 6.2 Calendario
 
 - **Navigazione:**
   - vista mensile;
   - mese precedente e successivo, mai oltre il mese corrente;
-  - ritorno rapido a oggi;
-  - cambio mese anche con uno swipe.
+  - ritorno rapido a oggi: il pulsante «Oggi» compare quando il mese mostrato o il giorno selezionato non sono quelli di oggi;
+  - cambio mese anche con uno swipe orizzontale.
 - **Ogni giorno mostra:**
-  - se ci si è allenati, con la categoria della scheda e la percentuale (con più sessioni, la più alta);
-  - la creatina assunta;
-  - il giorno di riposo programmato, solo se in quel giorno non ci si è allenati.
-  - Oggi si riconosce; i giorni futuri si distinguono dagli altri.
+  - se ci si è allenati: un anello intorno al numero con la percentuale (verde al 100%), la percentuale scritta e l'icona della categoria della scheda (con più sessioni, la più alta);
+  - la creatina assunta, con l'icona della pillola;
+  - il giorno di riposo programmato, con una luna, solo se in quel giorno non ci si è allenati.
+  - Oggi ha il numero su fondo pieno; i giorni futuri sono più chiari e non si selezionano.
+  - Una legenda spiega i segni; la voce del riposo compare solo se ci sono giorni di riposo programmati.
 - **Riepilogo del mese:** numero di allenamenti, percentuale media, giorni di creatina.
 - **Selezionando un giorno:**
-  - le sessioni di quel giorno (nome, ora, stato, percentuale), con accesso al dettaglio;
+  - le sessioni di quel giorno (nome, ora, durata, stato, percentuale), con accesso al dettaglio (§6.3);
+  - senza sessioni: «Giorno di riposo» se è programmato, altrimenti «Nessun allenamento»;
   - la creatina del giorno, modificabile (non nei giorni futuri).
 - **Regola:** una sessione appartiene al giorno locale in cui è iniziata.
 
@@ -397,6 +404,9 @@ Conta solo le sessioni completate e parziali.
 ### 6.8 Peso corporeo
 
 - **Aggiungere** una misura: kg con una cifra decimale; predefiniti data e ora attuali, modificabili.
+  - Il valore parte dall'ultima misura (70 kg la prima volta) e si regola a passi di 0,1 kg, oppure scrivendolo.
+  - Un momento nel futuro non si accetta: un messaggio lo spiega.
+  - Dopo il salvataggio, per qualche secondo si può annullare.
 - **Correggere o eliminare** una misura sbagliata, dopo conferma.
 - **Ultima misura** e variazione rispetto alla precedente.
 - **Andamento** negli ultimi 7 giorni, 30 giorni o 12 mesi.
@@ -406,7 +416,7 @@ Conta solo le sessioni completate e parziali.
 
 ### 6.9 Creatina
 
-- Segnare o togliere l'assunzione per oggi o per un giorno passato, mai per un giorno futuro.
+- Segnare o togliere l'assunzione per oggi o per un giorno passato, mai per un giorno futuro: dalla panoramica per oggi (§6.1), dal giorno selezionato nel calendario per gli altri (§6.2).
 - Visibile nel calendario e conteggiata nel riepilogo del mese.
 
 ### 6.10 Impostazioni

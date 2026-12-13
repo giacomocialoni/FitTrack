@@ -1,19 +1,59 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { calendarDay, compareMonths, indexCalendar, monthOf } from "../../lib/domain/calendar";
+  import { fromDateKey, toDateKey } from "../../lib/domain/dates";
   import { greetingFor } from "../../lib/domain/greeting";
+  import { overview } from "../../lib/domain/overview";
   import { app } from "../../lib/state/app.svelte";
-  import Card from "../../lib/ui/Card.svelte";
-  import EmptyState from "../../lib/ui/EmptyState.svelte";
+  import { minuteClock } from "../../lib/state/today.svelte";
   import { formatLongDate } from "../../lib/ui/format";
-  import List from "../../lib/ui/List.svelte";
-  import ListRow from "../../lib/ui/ListRow.svelte";
   import ScreenHeader from "../../lib/ui/ScreenHeader.svelte";
   import SettingsButton from "../SettingsButton.svelte";
+  import CalendarCard from "./CalendarCard.svelte";
+  import DayDetail from "./DayDetail.svelte";
   import MigrationNotice from "./MigrationNotice.svelte";
+  import NextWorkout from "./NextWorkout.svelte";
+  import TodayCard from "./TodayCard.svelte";
+  import WeekCard from "./WeekCard.svelte";
 
-  const today = new Date();
+  // Giorno e ora seguono l'orologio: un'app lasciata aperta passa da sola al giorno dopo.
+  const now = $derived(minuteClock.now);
+  const todayKey = $derived(toDateKey(now));
+  const today = $derived(fromDateKey(todayKey));
+  const greeting = $derived(greetingFor(now.getHours()));
+
+  const preferences = $derived(app.preferences);
+  const stats = $derived(overview(app.data.sessions, preferences.weeklyGoal, today));
+  const index = $derived(
+    indexCalendar({ sessions: app.data.sessions, creatine: app.data.creatine, restDays: preferences.restDays }),
+  );
+  const monthName = $derived(new Intl.DateTimeFormat("it-IT", { month: "long" }).format(today));
+
+  let month = $state(monthOf(new Date()));
+  let selected = $state(toDateKey(new Date()));
+  const day = $derived(calendarDay(selected, index, today));
+
+  // A mezzanotte, chi guardava oggi passa al nuovo oggi; il resto della scelta resta com'è.
+  let followedToday = untrack(() => todayKey);
+  $effect(() => {
+    const key = todayKey;
+    untrack(() => {
+      if (key === followedToday) {
+        return;
+      }
+      const previous = fromDateKey(followedToday);
+      if (selected === followedToday) {
+        selected = key;
+      }
+      if (compareMonths(month, monthOf(previous)) === 0) {
+        month = monthOf(fromDateKey(key));
+      }
+      followedToday = key;
+    });
+  });
 </script>
 
-<ScreenHeader title={greetingFor(today.getHours())} eyebrow={formatLongDate(today)}>
+<ScreenHeader title={greeting} eyebrow={formatLongDate(today)}>
   {#snippet actions()}<SettingsButton />{/snippet}
 </ScreenHeader>
 
@@ -22,16 +62,19 @@
     <MigrationNotice notice={app.migrationNotice} ondismiss={() => app.dismissMigrationNotice()} />
   {/if}
 
-  <Card>
-    <EmptyState icon="calendar-blank" title="La panoramica di oggi">
-      Obiettivo della settimana, prossimo allenamento, calendario, creatina e peso arrivano nella fase 5.
-    </EmptyState>
-  </Card>
+  <NextWorkout />
+  <WeekCard overview={stats} {monthName} />
+  <TodayCard {todayKey} />
 
-  <List title="Sul dispositivo" footer="I dati restano solo su questo dispositivo.">
-    <ListRow icon="list-checks" title="Schede" value={String(app.data.plans.length)} />
-    <ListRow icon="barbell" title="Allenamenti nello storico" value={String(app.data.sessions.length)} />
-    <ListRow icon="scales" title="Pesate" value={String(app.data.bodyWeight.length)} />
-    <ListRow icon="pill" title="Giorni di creatina" value={String(app.data.creatine.length)} />
-  </List>
+  <div class="calendar">
+    <CalendarCard {index} {today} bind:month bind:selected />
+    <DayDetail {day} {today} />
+  </div>
 </div>
+
+<style>
+  .calendar {
+    display: grid;
+    gap: var(--space-5);
+  }
+</style>
