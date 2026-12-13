@@ -50,6 +50,15 @@ import flagCheckered from "@phosphor-icons/core/assets/bold/flag-checkered-bold.
 import listNumbers from "@phosphor-icons/core/assets/bold/list-numbers-bold.svg?raw";
 import arrowRight from "@phosphor-icons/core/assets/bold/arrow-right-bold.svg?raw";
 import listPlus from "@phosphor-icons/core/assets/bold/list-plus-bold.svg?raw";
+import dotsSixVertical from "@phosphor-icons/core/assets/bold/dots-six-vertical-bold.svg?raw";
+import copy from "@phosphor-icons/core/assets/bold/copy-bold.svg?raw";
+import arrowUp from "@phosphor-icons/core/assets/bold/arrow-up-bold.svg?raw";
+import arrowDown from "@phosphor-icons/core/assets/bold/arrow-down-bold.svg?raw";
+import trendUp from "@phosphor-icons/core/assets/bold/trend-up-bold.svg?raw";
+import books from "@phosphor-icons/core/assets/bold/books-bold.svg?raw";
+import sparkle from "@phosphor-icons/core/assets/bold/sparkle-bold.svg?raw";
+import trayArrowDown from "@phosphor-icons/core/assets/bold/tray-arrow-down-bold.svg?raw";
+import exportIcon from "@phosphor-icons/core/assets/bold/export-bold.svg?raw";
 import houseFill from "@phosphor-icons/core/assets/fill/house-fill.svg?raw";
 import barbellFill from "@phosphor-icons/core/assets/fill/barbell-fill.svg?raw";
 import chartBarFill from "@phosphor-icons/core/assets/fill/chart-bar-fill.svg?raw";
@@ -105,6 +114,15 @@ export const icons = {
   "list-numbers": listNumbers,
   "arrow-right": arrowRight,
   "list-plus": listPlus,
+  "dots-six-vertical": dotsSixVertical,
+  "copy": copy,
+  "arrow-up": arrowUp,
+  "arrow-down": arrowDown,
+  "trend-up": trendUp,
+  "books": books,
+  "sparkle": sparkle,
+  "tray-arrow-down": trayArrowDown,
+  "export": exportIcon,
   "house-fill": houseFill,
   "barbell-fill": barbellFill,
   "chart-bar-fill": chartBarFill,

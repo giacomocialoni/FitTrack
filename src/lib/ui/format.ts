@@ -51,11 +51,6 @@ export function formatWorkoutDuration(totalSeconds: number): string {
   return seconds < 60 ? formatDuration(seconds) : formatDuration(Math.round(seconds / 60) * 60);
 }
 
-/** "1 esercizio", "3 esercizi". */
-export function formatCount(count: number, singular: string, plural: string): string {
-  return `${formatNumber(count, 0)} ${count === 1 ? singular : plural}`;
-}
-
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
@@ -102,4 +97,15 @@ export function parseClock(text: string): number | null {
     return null;
   }
   return numbers.reduce((total, value) => total * 60 + value, 0);
+}
+
+/** Il separatore tra due parti: il punto resta attaccato alla parte prima, mai a inizio riga. */
+export const partSeparator = "\u00a0· ";
+
+/**
+ * "5 esercizi · 15 serie · circa 35 min": ogni parte resta su una riga
+ * (spazi non separabili), si va a capo solo dopo un punto.
+ */
+export function joinParts(parts: readonly string[]): string {
+  return parts.map((part) => part.replaceAll(" ", "\u00a0")).join(partSeparator);
 }

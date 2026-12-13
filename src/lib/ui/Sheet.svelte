@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import IconButton from "./IconButton.svelte";
   import { lockScroll } from "./scroll-lock";
+  import { sheetStack } from "./sheet-stack.svelte";
 
   interface Props {
     open: boolean;
@@ -34,6 +35,17 @@
   let closing = $state(false);
   let pressedOnBackdrop = false;
 
+  // I messaggi, a foglio aperto, compaiono dentro il foglio: sopra il foglio se c'è spazio,
+  // altrimenti sopra i suoi pulsanti in fondo, per non coprire i comandi.
+  let viewportHeight = $state(0);
+  let panelHeight = $state(0);
+  let footerHeight = $state(0);
+  const toastOffset = $derived(
+    viewportHeight - panelHeight >= 160
+      ? `${panelHeight}px`
+      : `calc(${footerHeight}px + max(var(--space-5), env(safe-area-inset-bottom)))`,
+  );
+
   $effect(() => {
     const element = dialog;
     if (!element) {
@@ -45,7 +57,13 @@
         element.showModal();
         element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
       }
-      return lockScroll();
+      sheetStack.push(element);
+      const unlock = lockScroll();
+      // Anche durante l'animazione di chiusura il foglio non è più quello "in cima".
+      return () => {
+        unlock();
+        sheetStack.remove(element);
+      };
     }
     if (element.open && !closing) {
       closeWithAnimation(element);
@@ -64,8 +82,11 @@
   }
 </script>
 
+<svelte:window bind:innerHeight={viewportHeight} />
+
 <dialog
   bind:this={dialog}
+  style:--toast-offset={toastOffset}
   class="sheet"
   class:closing
   class:tall
@@ -87,7 +108,7 @@
     pressedOnBackdrop = false;
   }}
 >
-  <div class="panel">
+  <div class="panel" bind:offsetHeight={panelHeight}>
     <header class="header">
       <div class="heading">
         <h2 id="{id}-title" class="title">{title}</h2>
@@ -101,7 +122,7 @@
       <div class="body">{@render children()}</div>
     {/if}
     {#if actions}
-      <footer class="actions">{@render actions()}</footer>
+      <footer class="actions" bind:offsetHeight={footerHeight}>{@render actions()}</footer>
     {/if}
   </div>
 </dialog>

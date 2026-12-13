@@ -2,10 +2,35 @@
   import { fade, fly } from "svelte/transition";
   import Icon from "./Icon.svelte";
   import { motion } from "./motion.svelte";
+  import { sheetStack } from "./sheet-stack.svelte";
   import { toaster } from "./toast.svelte";
+
+  let container = $state<HTMLDivElement>();
+  /** Il posto del contenitore nella pagina, per rimettercelo quando non ci sono fogli aperti. */
+  const home = document.createComment("toasts");
+
+  // Un foglio aperto è modale: copre la pagina e la rende inerte. I messaggi si spostano
+  // dentro il foglio in cima, così si vedono e il loro pulsante ("Annulla") si può toccare.
+  $effect(() => {
+    const element = container;
+    if (!element) {
+      return;
+    }
+    if (!home.isConnected) {
+      element.before(home);
+    }
+    const sheet = sheetStack.top;
+    if (sheet) {
+      if (element.parentNode !== sheet) {
+        sheet.append(element);
+      }
+    } else if (element.previousSibling !== home) {
+      home.after(element);
+    }
+  });
 </script>
 
-<div class="toasts" role="status" aria-live="polite">
+<div class="toasts" role="status" aria-live="polite" bind:this={container}>
   {#each toaster.items as toast (toast.id)}
     <div class="toast" in:fly={{ y: 24, duration: motion(220) }} out:fade={{ duration: motion(160) }}>
       {#if toast.tone === "success"}
@@ -35,7 +60,8 @@
   .toasts {
     position: fixed;
     right: 0;
-    bottom: calc(var(--chrome-bottom, env(safe-area-inset-bottom)) + var(--space-3));
+    /* Dentro un foglio aperto vale la sua posizione (--toast-offset), altrimenti sopra le barre. */
+    bottom: calc(var(--toast-offset, var(--chrome-bottom, env(safe-area-inset-bottom))) + var(--space-3));
     left: 0;
     z-index: 60;
     display: grid;

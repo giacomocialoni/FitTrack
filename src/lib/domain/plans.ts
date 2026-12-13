@@ -1,6 +1,7 @@
 /** Regole sulle schede (specifica §6.4, §7.3, §7.4, §7.11). */
 import { getExercise, startingWeightKg } from "./catalog";
 import { createId } from "./ids";
+import { clamp } from "./numbers";
 import { isConcluded, lastPerformance } from "./sessions";
 import {
   type Plan,
@@ -92,10 +93,6 @@ export function duplicatePlan(plan: Plan, newId: () => string = createId): Plan 
     name: copyName(plan.name),
     exercises: plan.exercises.map((entry) => ({ ...entry, id: newId() })),
   };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 /**

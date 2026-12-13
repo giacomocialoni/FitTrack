@@ -9,6 +9,7 @@ import type {
   SessionStatus,
   TimeSet,
 } from "../domain/types";
+import type { ProgressionSuggestion } from "../domain/progression";
 import type { NewRecord } from "../domain/sessions";
 import { formatDuration, formatKg, formatNumber } from "./format";
 
@@ -119,5 +120,24 @@ export function describeRecord(record: NewRecord): string {
       return `${formatDuration(record.durationSeconds)}, prima ${formatDuration(record.previousDurationSeconds)}`;
     case "cardio":
       return `${formatKm(record.distanceKm)}, prima ${formatKm(record.previousDistanceKm)}`;
+  }
+}
+
+const suggestionLabels: Record<ProgressionSuggestion["field"], string> = {
+  weightKg: "Carico",
+  reps: "Ripetizioni",
+  durationSeconds: "Durata",
+};
+
+/** Un suggerimento di progressione (§7.5): "Carico 52,5 → 55 kg", "Durata 45 s → 50 s". */
+export function describeSuggestion(entry: PlanExercise, suggestion: ProgressionSuggestion): string {
+  const label = suggestionLabels[suggestion.field];
+  switch (suggestion.field) {
+    case "weightKg":
+      return `${label} ${formatNumber("weightKg" in entry ? entry.weightKg : 0, 2)} → ${formatKg(suggestion.value)}`;
+    case "reps":
+      return `${label} ${"reps" in entry ? entry.reps : 0} → ${suggestion.value}`;
+    case "durationSeconds":
+      return `${label} ${formatDuration("durationSeconds" in entry ? entry.durationSeconds : 0)} → ${formatDuration(suggestion.value)}`;
   }
 }

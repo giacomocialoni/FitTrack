@@ -9,12 +9,14 @@
   import { clock } from "./lib/state/clock.svelte";
   import { devHooks } from "./lib/state/dev-hooks";
   import { router } from "./lib/state/router.svelte";
+  import { routePath } from "./lib/state/routes";
   import { applyTheme, resolveTheme, storeAppearanceHint } from "./lib/state/theme";
   import { keepScreenAwake } from "./lib/state/wake-lock";
   import { workout } from "./lib/state/workout.svelte";
   import ConfirmHost from "./lib/ui/ConfirmHost.svelte";
   import { motion } from "./lib/ui/motion.svelte";
   import ToastHost from "./lib/ui/ToastHost.svelte";
+  import ExercisesScreen from "./screens/exercises/ExercisesScreen.svelte";
   import HomeScreen from "./screens/home/HomeScreen.svelte";
   import SessionScreen from "./screens/session/SessionScreen.svelte";
   import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
@@ -22,6 +24,7 @@
   import LoadingScreen from "./screens/system/LoadingScreen.svelte";
   import UnavailableScreen from "./screens/system/UnavailableScreen.svelte";
   import UnreadableScreen from "./screens/system/UnreadableScreen.svelte";
+  import PlanEditorScreen from "./screens/workout/PlanEditorScreen.svelte";
   import WorkoutScreen from "./screens/workout/WorkoutScreen.svelte";
 
   const prefersLight = new MediaQuery("(prefers-color-scheme: light)", false);
@@ -74,7 +77,8 @@
   });
 
   const route = $derived(router.route);
-  const fullScreen = $derived(route.name === "session" || route.name === "components");
+  // A tutto schermo, senza barra delle sezioni: allenamento, editor delle schede, catalogo dei componenti.
+  const fullScreen = $derived(route.name === "session" || route.name === "plan-editor" || route.name === "components");
   const session = $derived(app.data.activeSession);
   const showDock = $derived(!fullScreen && session !== null);
 
@@ -98,7 +102,7 @@
     <UnavailableScreen error={app.status.error} />
   {:else}
     <div class="screen">
-      {#key route.name}
+      {#key routePath(route)}
         <div in:fade={{ duration: motion(140) }}>
           {#if route.name === "home"}
             <HomeScreen />
@@ -110,6 +114,10 @@
             <SettingsScreen />
           {:else if route.name === "session"}
             <SessionScreen />
+          {:else if route.name === "exercises"}
+            <ExercisesScreen />
+          {:else if route.name === "plan-editor"}
+            <PlanEditorScreen planId={route.planId} />
           {:else if route.name === "components" && ComponentsScreen}
             <ComponentsScreen />
           {/if}

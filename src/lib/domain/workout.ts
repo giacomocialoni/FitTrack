@@ -7,6 +7,7 @@
  */
 import { getExercise } from "./catalog";
 import { createId } from "./ids";
+import { clampDecimal, clampInteger } from "./numbers";
 import { proposedPlanExercise, toSessionExercise, truncateText } from "./plans";
 import {
   completionPercent,
@@ -15,7 +16,6 @@ import {
   findNewRecords,
   isSetCompleted,
   type NewRecord,
-  roundTo,
   sessionVolume,
 } from "./sessions";
 import { elapsedSeconds, restState, startRest } from "./timers";
@@ -37,18 +37,6 @@ import {
 } from "./types";
 
 // --- Valori ammessi ---------------------------------------------------------
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function clampInteger(value: number, min: number, max: number): number {
-  return clamp(Math.round(value), min, max);
-}
-
-function clampDecimal(value: number, min: number, max: number): number {
-  return clamp(roundTo(value, 2), min, max);
-}
 
 function clampSetDuration(measure: "time" | "cardio", seconds: number): number {
   const range = limits.setDuration[measure];

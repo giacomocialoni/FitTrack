@@ -9,6 +9,7 @@ import {
   describeRecord,
   describeRest,
   describeSet,
+  describeSuggestion,
   describeTarget,
   formatKm,
 } from "./describe";
@@ -78,5 +79,22 @@ describe("obiettivi e serie a parole", () => {
       "5,2 km, prima 4,8 km",
     );
     expect(formatKm(3)).toBe("3 km");
+  });
+});
+
+describe("suggerimenti di progressione", () => {
+  it("mostra il valore di oggi e quello proposto", () => {
+    expect(describeSuggestion(repsEntry("panca-piana-bilanciere", 3, 8, 52.5), { field: "weightKg", value: 55 })).toBe(
+      "Carico 52,5 → 55 kg",
+    );
+    expect(describeSuggestion(repsEntry("squat-corpo-libero", 3, 12, 0), { field: "reps", value: 13 })).toBe(
+      "Ripetizioni 12 → 13",
+    );
+    expect(describeSuggestion(timeEntry("plank", 3, 45), { field: "durationSeconds", value: 50 })).toBe(
+      "Durata 45 s → 50 s",
+    );
+    expect(
+      describeSuggestion(cardioEntry("camminata-tapis-roulant", 1, 1200), { field: "durationSeconds", value: 1320 }),
+    ).toBe("Durata 20 min → 22 min");
   });
 });

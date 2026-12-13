@@ -21,6 +21,19 @@ describe("percorsi", () => {
     expect(parseRoute("#/dev/components", { dev: false })).toBeNull();
   });
 
+  it("apre il catalogo degli esercizi e l'editor di una scheda, nuova o esistente", () => {
+    expect(parseRoute("#/exercises", { dev: false })).toEqual({ name: "exercises" });
+    expect(parseRoute("#/plans/new", { dev: false })).toEqual({ name: "plan-editor", planId: null });
+    expect(parseRoute("#/plans/abc-123/", { dev: false })).toEqual({ name: "plan-editor", planId: "abc-123" });
+    expect(parseRoute("#/plans/a%20b", { dev: false })).toEqual({ name: "plan-editor", planId: "a b" });
+    expect(parseRoute("#/plans/%E0%A4", { dev: false })).toBeNull();
+    expect(parseRoute("#/plans", { dev: false })).toBeNull();
+    expect(parseRoute("#/plans/a/b", { dev: false })).toBeNull();
+    expect(routePath({ name: "plan-editor", planId: null })).toBe("/plans/new");
+    expect(routePath({ name: "plan-editor", planId: "a b" })).toBe("/plans/a%20b");
+    expect(routePath({ name: "exercises" })).toBe("/exercises");
+  });
+
   it("ricostruisce l'indirizzo e distingue le sezioni", () => {
     expect(routePath({ name: "stats" })).toBe("/stats");
     expect(isTab("workout")).toBe(true);

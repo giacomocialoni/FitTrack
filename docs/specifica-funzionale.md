@@ -250,13 +250,16 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
   - durata stimata (§7.3);
   - data dell'ultima sessione;
   - elenco degli esercizi, consultabile.
+
+  La scheda consigliata è in evidenza, e un segno indica quelle con suggerimenti di progressione. Toccando una scheda si apre il suo dettaglio: suggerimenti, esercizi e azioni.
 - **Azioni:**
   - creare;
   - modificare;
-  - duplicare: nuovi id, nome seguito da " (copia)", sempre entro 60 caratteri;
-  - eliminare, dopo conferma;
+  - duplicare: nuovi id, nome seguito da " (copia)", sempre entro 60 caratteri. La copia compare subito dopo l'originale e il messaggio offre di modificarla;
+  - eliminare, dopo conferma; per qualche secondo si può annullare;
   - avviare (non possibile se la scheda non ha esercizi).
 - **Editor:**
+  - si apre a tutto schermo; «Annulla» chiede conferma se ci sono modifiche non salvate;
   - nome, descrizione, categoria;
   - aggiunta di più esercizi insieme dal catalogo, con ricerca e filtro per gruppo; quelli già nella scheda non sono selezionabili;
   - per ogni esercizio, i valori dipendono dal tipo di misura. Si regolano a passi oppure scrivendo il valore:
@@ -268,17 +271,23 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
     | `cardio` | serie, durata, recupero | ±1, ±1 min, ±15 s |
 
   - Un esercizio appena aggiunto parte con i valori proposti (§7.11).
-  - Gli esercizi si possono riordinare e rimuovere.
-  - Gli errori di validazione sono chiari e precisi: quale campo, di quale esercizio.
+  - Ogni esercizio apre un foglio con i suoi valori, «Sposta su» e «Sposta giù», immagini e tecnica, e «Togli dalla scheda» (si può annullare per qualche secondo).
+  - Gli esercizi si riordinano trascinando la maniglia, oppure con le frecce della tastiera sulla maniglia.
+  - Gli errori di validazione sono chiari e precisi: quale campo, di quale esercizio. Compaiono al primo tentativo di salvare e si aggiornano mentre si corregge; il primo campo sbagliato prende il fuoco.
 - **Suggerimenti di progressione** (§7.5):
   - mostrati scheda per scheda;
   - applicabili uno alla volta o tutti insieme;
-  - la scheda cambia solo con una conferma esplicita.
-- **Importazione ed esportazione** delle schede in JSON (§8).
+  - la scheda cambia solo con una conferma esplicita: il tocco su «Applica» o «Applica tutti». Per qualche secondo si può annullare.
+- **Importazione ed esportazione** delle schede in JSON (§8), in Workout, sezione «File»:
+  - si importa un file di schede oppure un backup, anche della v1. Si aggiunge solo ciò che manca (§8) e un messaggio dice cosa è stato aggiunto; un file non valido spiega il motivo;
+  - accanto ci sono l'esportazione delle schede e quella del catalogo per l'AI (§6.5).
 
 ### 6.5 Catalogo esercizi
 
-- Ricerca per nome e filtro per gruppo muscolare.
+- Si apre da Workout.
+- Ricerca per nome e filtro per gruppo muscolare:
+  - la ricerca guarda nome, muscolo principale e gruppo, senza badare ad accenti e maiuscole;
+  - ogni filtro mostra quanti esercizi ha il gruppo.
 - **Dettaglio dell'esercizio:**
   - immagini;
   - gruppo, muscoli primari e secondari;
@@ -569,6 +578,7 @@ La regola vale sia per gli obiettivi delle schede sia per le serie delle session
 - **Ora legale e mezzanotte:** le date di calendario sono sempre locali. Una sessione iniziata alle 23:50 appartiene a quel giorno.
 - **Allenamento senza serie completate:** non si salva (§6.6).
 - **Prima apertura, senza dati:** ogni sezione spiega cosa fare per iniziare.
+- **Messaggio con un foglio aperto:** compare sopra il foglio, o sopra i suoi pulsanti se il foglio è alto, così «Annulla» resta visibile e si può toccare.
 
 ## 10. Cosa cambia rispetto alla v1
 

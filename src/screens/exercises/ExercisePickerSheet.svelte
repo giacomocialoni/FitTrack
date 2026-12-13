@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { exerciseCatalog } from "../../lib/domain/catalog";
+  import { searchExercises } from "../../lib/domain/catalog";
   import { type MuscleGroup, muscleGroups } from "../../lib/domain/types";
   import Button from "../../lib/ui/Button.svelte";
   import Chip from "../../lib/ui/Chip.svelte";
@@ -36,21 +36,7 @@
   /** Nell'ordine in cui sono stati scelti: è l'ordine in cui verranno aggiunti. */
   let selected = $state<string[]>([]);
 
-  function normalize(text: string): string {
-    return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("it-IT");
-  }
-
-  const searchable = exerciseCatalog.map((exercise) => ({
-    exercise,
-    text: normalize(`${exercise.name} ${exercise.primaryMuscle} ${exercise.group}`),
-  }));
-
-  const results = $derived.by(() => {
-    const words = normalize(query).split(/\s+/).filter(Boolean);
-    return searchable
-      .filter(({ exercise, text }) => (group === null || exercise.group === group) && words.every((word) => text.includes(word)))
-      .map(({ exercise }) => exercise);
-  });
+  const results = $derived(searchExercises(query, group));
 
   function toggle(id: string): void {
     selected = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];

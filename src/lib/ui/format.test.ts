@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   capitalize,
   formatClock,
-  formatCount,
   formatDuration,
   formatKg,
   formatLongDate,
@@ -10,6 +9,7 @@ import {
   formatPercent,
   formatShortDate,
   formatWorkoutDuration,
+  joinParts,
   parseClock,
   parseDecimal,
 } from "./format";
@@ -89,10 +89,10 @@ describe("durata di un allenamento", () => {
   });
 });
 
-describe("quantità", () => {
-  it("usa il singolare solo per uno", () => {
-    expect(formatCount(1, "esercizio", "esercizi")).toBe("1 esercizio");
-    expect(formatCount(0, "esercizio", "esercizi")).toBe("0 esercizi");
-    expect(formatCount(1200, "serie", "serie")).toBe("1200 serie");
+describe("parti di una riga", () => {
+  it("va a capo solo tra una parte e l'altra", () => {
+    expect(joinParts(["5 esercizi", "circa 35 min"])).toBe("5\u00a0esercizi\u00a0· circa\u00a035\u00a0min");
+    expect(joinParts(["Petto"])).toBe("Petto");
+    expect(joinParts([])).toBe("");
   });
 });

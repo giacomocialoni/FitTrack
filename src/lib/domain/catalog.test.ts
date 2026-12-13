@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { exerciseCatalog, getExercise, isBodyweight, startingWeightKg } from "./catalog";
+import {
+  countByGroup,
+  exerciseCatalog,
+  getExercise,
+  isBodyweight,
+  searchExercises,
+  startingWeightKg,
+} from "./catalog";
 import { muscleGroups } from "./types";
 
 /** Appendice A della specifica: gruppo, id, misura, carico iniziale, corpo libero. */
@@ -92,5 +99,34 @@ describe("catalogo", () => {
 
   it("restituisce undefined per un id sconosciuto", () => {
     expect(getExercise("non-esiste")).toBeUndefined();
+  });
+});
+
+describe("ricerca nel catalogo", () => {
+  const names = (query: string, group: Parameters<typeof searchExercises>[1] = null) =>
+    searchExercises(query, group).map((exercise) => exercise.id);
+
+  it("senza testo né gruppo restituisce tutto il catalogo, nel suo ordine", () => {
+    expect(names("")).toEqual(exerciseCatalog.map((exercise) => exercise.id));
+  });
+
+  it("ignora maiuscole e accenti e vuole tutte le parole, in qualunque ordine", () => {
+    expect(names("CURL MANUBRI")).toEqual(names("manubri curl"));
+    expect(names("curl manubri")).toContain("curl-manubri");
+    expect(names("pànca  piana")).toEqual(names("panca piana"));
+    expect(names("panca piana").length).toBeGreaterThan(0);
+    expect(names("panca zzz")).toEqual([]);
+  });
+
+  it("cerca anche nel muscolo principale e nel gruppo, e filtra per gruppo", () => {
+    expect(names("petto").length).toBe(names("", "Petto").length);
+    expect(searchExercises("", "Petto").every((exercise) => exercise.group === "Petto")).toBe(true);
+    expect(names("curl", "Petto")).toEqual([]);
+  });
+
+  it("conta gli esercizi di ogni gruppo", () => {
+    const counts = countByGroup(exerciseCatalog);
+    expect([...counts.values()].reduce((sum, count) => sum + count, 0)).toBe(exerciseCatalog.length);
+    expect(counts.get("Petto")).toBe(6);
   });
 });

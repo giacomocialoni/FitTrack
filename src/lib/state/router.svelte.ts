@@ -2,7 +2,7 @@
  * Navigazione (piano di lavoro §2 e §4).
  * - Le tre sezioni stanno sempre al primo livello della cronologia: passare dall'una
  *   all'altra non accumula voci da ripercorrere col tasto Indietro.
- * - Impostazioni e allenamento si aprono sopra la sezione corrente.
+ * - Impostazioni, allenamento, catalogo ed editor delle schede si aprono sopra la sezione corrente.
  * - Ogni sezione ricorda fin dove era stata scorsa.
  */
 import { tick } from "svelte";
@@ -62,7 +62,7 @@ class Router {
       this.#openTab(route.name);
       return;
     }
-    if (route.name === this.route.name) {
+    if (routePath(route) === routePath(this.route)) {
       return;
     }
     this.#rememberScroll();
