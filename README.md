@@ -60,7 +60,7 @@ npm run verify   # check, test e build in sequenza
 
 **Sull'iPhone, prima di pubblicare:**
 1. collega l'iPhone alla stessa rete Wi-Fi del Mac;
-2. avvia `npm run dev -- --host`;
+2. avvia `npm run dev -- --host` (se un altro `npm run dev` è già acceso, aggiungi `--bypass-lock`: il secondo usa la porta successiva);
 3. apri in Safari l'indirizzo «Network» che compare nel terminale.
 
 I dati di quell'indirizzo sono separati da quelli dell'app installata, quindi si può provare liberamente. Lì però il service worker non parte, perché l'indirizzo non è HTTPS: l'offline si prova solo con la build.
