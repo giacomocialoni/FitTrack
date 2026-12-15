@@ -100,7 +100,7 @@ Ogni entità ha un `id` testuale univoco. Formati delle date:
 | attrezzatura | Lista di testi. |
 | descrizione, tecnica (passi), errori comuni | Testo, lista, lista. |
 | nota | Facoltativa: avvertenze di sicurezza o differenze tra l'immagine e il movimento richiesto. |
-| immagini | Due pose (inizio e picco) oppure una sola posa. |
+| immagini | Due pose (inizio e picco), che nell'app si alternano (§6.5), oppure una sola posa. |
 
 - **Catalogo attuale:** 35 esercizi, elencati in Appendice A.
   - Testi e immagini si riusano così come sono: `exercise-data.js` e `assets/repdb/`.
@@ -300,7 +300,9 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - la ricerca guarda nome, muscolo principale e gruppo, senza badare ad accenti e maiuscole;
   - ogni filtro mostra quanti esercizi ha il gruppo.
 - **Dettaglio dell'esercizio:**
-  - immagini;
+  - immagini: con due pose, inizio e picco si alternano per circa un secondo ciascuno, con una breve dissolvenza;
+    - con "Riduci movimento" attivo le pose restano ferme, affiancate;
+    - un pulsante ferma o fa partire l'animazione per tutti gli esercizi, finché l'app resta aperta;
   - gruppo, muscoli primari e secondari;
   - tipo di misura;
   - attrezzatura;
@@ -326,7 +328,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - esercizio precedente e successivo;
   - un comando porta al prossimo esercizio non completato e non saltato: cerca in avanti e, arrivato in fondo, ricomincia dall'inizio.
 - **Esercizio corrente:**
-  - immagini e obiettivi;
+  - immagini, animate come nel dettaglio (§6.5), e obiettivi;
   - risultati e nota dell'ultima volta in cui è stato eseguito: data, serie (carico × ripetizioni e RIR, oppure durata e distanza) e nota.
 - **Serie,** secondo il tipo di misura:
   - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore; il RIR è facoltativo.

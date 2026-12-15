@@ -39,6 +39,7 @@ Le regole e i formati dei dati sono nella [specifica funzionale](docs/specifica-
 
   Esporta un backup ogni tanto da **Impostazioni → Dati e backup** e conservalo fuori dal telefono, per esempio su iCloud Drive.
 - **Aggiornamenti:** si scaricano da soli. Si applicano quando l'app va in background, mai durante un allenamento.
+- **Icona:** resta quella del giorno in cui hai aggiunto l'app, perché gli aggiornamenti non la cambiano. Per avere quella nuova: esporta un backup, rimuovi l'app, aggiungila di nuovo da Safari e importa il backup.
 - **Limiti delle app web su iPhone:**
   - l'avviso di fine recupero suona solo con l'app aperta e lo schermo acceso, ma al ritorno i timer sono comunque esatti;
   - la vibrazione non è disponibile.

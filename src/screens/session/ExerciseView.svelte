@@ -52,9 +52,10 @@
 
 <section class="exercise" aria-labelledby="exercise-name">
   {#if catalog}
-    <button type="button" class="images" aria-label="Immagini e tecnica: {exercise.exerciseName}" onclick={ondetail}>
-      <ExerciseImages exercise={catalog} />
-    </button>
+    <ExerciseImages
+      exercise={catalog}
+      action={{ label: `Immagini e tecnica: ${exercise.exerciseName}`, run: ondetail }}
+    />
   {/if}
 
   <div class="heading">
@@ -146,12 +147,6 @@
   .exercise {
     display: grid;
     gap: var(--space-4);
-  }
-
-  .images {
-    display: block;
-    width: 100%;
-    border-radius: var(--radius-md);
   }
 
   .heading {
