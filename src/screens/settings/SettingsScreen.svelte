@@ -89,7 +89,10 @@
     </p>
   </Card>
 
-  <List title="Durante l'allenamento">
+  <List
+    title="Durante l'allenamento"
+    footer="L'avviso suona solo con l'app aperta e lo schermo acceso: è un limite delle app web su iPhone. Al ritorno i timer sono comunque esatti."
+  >
     <ListRow
       icon="bell-ringing"
       title="Avviso a fine recupero"

@@ -278,7 +278,7 @@
 <div class="session">
   <header class="top">
     <IconButton icon="caret-down" label="Riduci l'allenamento" variant="filled" onclick={() => router.back()} />
-    <p class="top-title">{session.planName}</p>
+    <h1 class="top-title">{session.planName}</h1>
     <IconButton icon="dots-three" label="Azioni dell'allenamento" variant="filled" onclick={() => (sessionMenuOpen = true)} />
   </header>
 

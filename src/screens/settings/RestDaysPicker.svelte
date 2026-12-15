@@ -37,8 +37,12 @@
     gap: 6px;
   }
 
-  /* Cerchi larghi quanto la colonna: su un telefono stretto restano sopra i 36 px. */
+  /*
+   * Cerchi larghi quanto la colonna: su un telefono stretto restano sopra i 36 px.
+   * L'area di tocco copre anche metà dello spazio tra i cerchi, quindi tutta la riga.
+   */
   .day {
+    position: relative;
     display: inline-grid;
     place-items: center;
     width: 100%;
@@ -50,6 +54,12 @@
     color: var(--text);
     font-size: 16px;
     font-weight: 700;
+  }
+
+  .day::after {
+    position: absolute;
+    inset: -4px -3px;
+    content: "";
   }
 
   .day.rest {

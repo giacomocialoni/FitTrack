@@ -431,7 +431,7 @@ In Stats, sezione «Peso»; la misura si aggiunge anche dalla panoramica (§6.1)
 - **Aspetto:** chiaro, scuro o automatico.
 - **Obiettivo settimanale:** da 1 a 7, con un tocco.
 - **Giorni di riposo programmati,** mostrati nel calendario: un cerchio per giorno, da lunedì.
-- **Avviso a fine recupero:** suono, più la vibrazione dove disponibile.
+- **Avviso a fine recupero:** suono, più la vibrazione dove disponibile. Una nota spiega il limite delle app web su iPhone (§4): l'avviso suona solo con l'app aperta.
 - **Schermo acceso durante l'allenamento.**
 - **Dati:**
   - esportare il backup;

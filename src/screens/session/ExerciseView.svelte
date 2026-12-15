@@ -199,7 +199,9 @@
     flex: 1;
   }
 
+  /* L'area di tocco arriva a 44 px senza cambiare l'aspetto. */
   .note {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
@@ -209,6 +211,12 @@
     line-height: 1.45;
     text-align: left;
     white-space: pre-line;
+  }
+
+  .note::after {
+    position: absolute;
+    inset: -7px 0;
+    content: "";
   }
 
   .note :global(svg) {

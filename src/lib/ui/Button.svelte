@@ -65,11 +65,19 @@
     font-size: 1.2em;
   }
 
+  /* Il formato piccolo resta facile da colpire: l'area di tocco arriva a 44 px. */
   .sm {
+    position: relative;
     min-height: 36px;
     padding: 0 var(--space-3);
     border-radius: var(--radius-sm);
     font-size: 15px;
+  }
+
+  .sm:not(.plain)::after {
+    position: absolute;
+    inset: -4px 0;
+    content: "";
   }
 
   .lg {

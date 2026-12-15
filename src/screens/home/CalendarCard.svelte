@@ -236,7 +236,9 @@
     white-space: nowrap;
   }
 
+  /* Disegnato piccolo, ma con un'area di tocco di 44 px. */
   .today-button {
+    position: relative;
     min-height: 32px;
     padding: 0 var(--space-3);
     border-radius: var(--radius-full);
@@ -244,6 +246,12 @@
     color: var(--accent-text);
     font-size: 15px;
     font-weight: 700;
+  }
+
+  .today-button::after {
+    position: absolute;
+    inset: -6px 0;
+    content: "";
   }
 
   .weekdays,

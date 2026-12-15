@@ -47,6 +47,17 @@
     return `${exercise.exerciseName} · serie ${next.setIndex + 1} di ${exercise.sets.length} · ${describeSet(exercise, next.setIndex)}`;
   });
 
+  // Cosa VoiceOver annuncia: solo i passaggi importanti, mai il conto dei secondi.
+  const announcement = $derived.by(() => {
+    if (session.status === "paused") {
+      return "";
+    }
+    if (timer.kind !== "none") {
+      return timer.remainingSeconds === 0 ? "Obiettivo della serie raggiunto" : "";
+    }
+    return rest.kind === "finished" ? "Recupero finito" : "";
+  });
+
   // Altezza del pannello: la pagina lascia quello spazio in fondo, e i messaggi compaiono sopra.
   let height = $state(0);
   $effect(() => {
@@ -56,6 +67,8 @@
 </script>
 
 <div class="panel" bind:offsetHeight={height}>
+  <!-- Sempre presente: VoiceOver legge i cambi di testo, mentre un elemento appena aggiunto può sfuggirgli. -->
+  <p class="visually-hidden" role="status">{announcement}</p>
   <div class="inner">
     {#if session.status === "paused"}
       <div class="state">
@@ -111,7 +124,7 @@
       </div>
     {:else}
       {#if rest.kind === "finished"}
-        <p class="finished" role="status"><Icon name="check-circle-fill" /> Recupero finito</p>
+        <p class="finished"><Icon name="check-circle-fill" /> Recupero finito</p>
       {/if}
       {#if primary}
         <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
