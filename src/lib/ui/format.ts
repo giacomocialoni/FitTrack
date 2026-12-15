@@ -71,6 +71,12 @@ export function formatWorkoutDuration(totalSeconds: number): string {
   return seconds < 60 ? formatDuration(seconds) : formatDuration(Math.round(seconds / 60) * 60);
 }
 
+/** Tempo totale dello storico: "52 min", "9 h 45 min"; oltre le 10 ore solo le ore, "152 h" (§6.3). */
+export function formatTotalTime(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  return seconds > 10 * 3600 ? `${formatNumber(Math.round(seconds / 3600), 0)} h` : formatWorkoutDuration(seconds);
+}
+
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
@@ -138,8 +144,11 @@ export const partSeparator = "\u00a0· ";
 
 /**
  * "5 esercizi · 15 serie · circa 35 min": ogni parte resta su una riga
- * (spazi non separabili), si va a capo solo dopo un punto.
+ * (spazi non separabili), si va a capo solo dopo un punto. Le parti vuote si saltano.
  */
 export function joinParts(parts: readonly string[]): string {
-  return parts.map((part) => part.replaceAll(" ", "\u00a0")).join(partSeparator);
+  return parts
+    .filter((part) => part !== "")
+    .map((part) => part.replaceAll(" ", "\u00a0"))
+    .join(partSeparator);
 }

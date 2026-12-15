@@ -7,12 +7,13 @@
  *   all'archivio così come sono, senza copie.
  */
 import { type Database, databaseName, openDatabase, requestPersistentStorage, StorageError } from "../data/database";
-import { type ImportPayload, type ImportSummary, isEmptySummary } from "../data/merge";
+import { type ImportPayload, type ImportSummary, isEmptySummary, sortSessions } from "../data/merge";
 import { browserStorage, type KeyValueReader, migrateFromV1, type MigrationOutcome } from "../data/migration";
 import {
   applyImport,
   concludeSession,
   deleteBodyWeightEntry,
+  deleteSession,
   dumpRaw,
   loadAll,
   saveActiveSession,
@@ -20,6 +21,7 @@ import {
   saveCreatine,
   savePlans,
   savePreferences,
+  saveSession,
   UnreadableDataError,
 } from "../data/repository";
 import { insertWeightEntry, removeWeightEntry } from "../domain/body-weight";
@@ -142,6 +144,18 @@ export class AppState {
   async removeBodyWeight(entryId: string): Promise<boolean> {
     this.data = { ...this.data, bodyWeight: removeWeightEntry(this.data.bodyWeight, entryId) };
     return (await this.#save((db) => deleteBodyWeightEntry(db, entryId))).ok;
+  }
+
+  /** Aggiorna una sessione dello storico (per esempio le note), o la rimette al suo posto se era stata eliminata. */
+  async updateSession(session: Session): Promise<boolean> {
+    const sessions = sortSessions([...this.data.sessions.filter((item) => item.id !== session.id), session]);
+    this.data = { ...this.data, sessions };
+    return (await this.#save((db) => saveSession(db, session))).ok;
+  }
+
+  async removeSession(sessionId: string): Promise<boolean> {
+    this.data = { ...this.data, sessions: this.data.sessions.filter((session) => session.id !== sessionId) };
+    return (await this.#save((db) => deleteSession(db, sessionId))).ok;
   }
 
   async setActiveSession(session: Session | null): Promise<boolean> {

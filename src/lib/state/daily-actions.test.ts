@@ -69,6 +69,53 @@ describe("peso (§6.8)", () => {
     app.closeDatabase();
   });
 
+  it("corregge una misura, e per qualche secondo si può tornare indietro", async () => {
+    const { name, app, actions } = await open();
+    const original = { id: "peso-1", measuredAt: new Date(2026, 11, 10, 7, 53).toISOString(), weightKg: 78.1 };
+    await actions.addWeight(78.1, new Date(2026, 11, 10, 7, 53));
+
+    const result = await actions.updateWeight("peso-1", 77.84, new Date(2026, 11, 11, 7, 30));
+    const corrected = { id: "peso-1", measuredAt: new Date(2026, 11, 11, 7, 30).toISOString(), weightKg: 77.8 };
+    expect(result).toEqual({ kind: "saved", entry: corrected });
+    expect(lastToast()).toMatchObject({ message: "Misura corretta: 77,8 kg.", tone: "success" });
+    expect(app.data.bodyWeight).toEqual([corrected]);
+
+    lastToast().action!.run();
+    expect(app.data.bodyWeight).toEqual([original]);
+    await app.setCreatine([]);
+    app.closeDatabase();
+    const reopened = await open(name);
+    expect(reopened.app.data.bodyWeight).toEqual([original]);
+    reopened.app.closeDatabase();
+  });
+
+  it("senza cambiamenti non salva nulla; non accetta un momento nel futuro", async () => {
+    const { app, actions } = await open();
+    await actions.addWeight(78.1, new Date(2026, 11, 10, 7, 53));
+    const [entry] = app.data.bodyWeight;
+    const toasts = toaster.items.length;
+    expect(await actions.updateWeight("peso-1", 78.1, new Date(entry!.measuredAt))).toEqual({ kind: "saved", entry });
+    expect(toaster.items.length).toBe(toasts);
+    expect(await actions.updateWeight("peso-1", 78.1, new Date(2026, 11, 14, 8, 0))).toEqual({
+      kind: "invalid",
+      problem: "future",
+    });
+    expect(await actions.updateWeight("nessuna", 78, now)).toEqual({ kind: "failed" });
+    app.closeDatabase();
+  });
+
+  it("elimina una misura, e per qualche secondo la si può rimettere", async () => {
+    const { app, actions } = await open();
+    await actions.addWeight(78.1, new Date(2026, 11, 10, 7, 53));
+    const [entry] = app.data.bodyWeight;
+    expect(await actions.removeWeight("peso-1")).toBe(true);
+    expect(app.data.bodyWeight).toEqual([]);
+    expect(lastToast().message).toBe("Misura eliminata: 78,1 kg del 10 dic.");
+    lastToast().action!.run();
+    expect(app.data.bodyWeight).toEqual([entry]);
+    app.closeDatabase();
+  });
+
   it("non registra un peso fuori dai limiti o una misura nel futuro", async () => {
     const { app, actions } = await open();
     expect(await actions.addWeight(0.5, now)).toEqual({ kind: "invalid", problem: "weight" });

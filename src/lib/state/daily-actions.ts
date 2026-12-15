@@ -6,7 +6,7 @@ import { withCreatineDay } from "../domain/calendar";
 import { isFutureDay } from "../domain/dates";
 import { createId } from "../domain/ids";
 import type { BodyWeightEntry } from "../domain/types";
-import { formatWeight } from "../ui/format";
+import { formatShortDate, formatWeight } from "../ui/format";
 import { showToast } from "../ui/toast.svelte";
 import { type AppState, app } from "./app.svelte";
 
@@ -64,9 +64,66 @@ export class DailyActions {
   }
 
   async #undoAdd(entryId: string): Promise<void> {
-    if (this.#app.data.bodyWeight.some((entry) => entry.id === entryId)) {
+    if (this.#findWeight(entryId)) {
       await this.#app.removeBodyWeight(entryId);
     }
+  }
+
+  /** Corregge peso e momento di una misura sbagliata. Per qualche secondo si può annullare. */
+  async updateWeight(entryId: string, weightKg: number, measuredAt: Date): Promise<AddWeightResult> {
+    const previous = this.#findWeight(entryId);
+    if (!previous) {
+      return { kind: "failed" };
+    }
+    const problem = weightProblem(weightKg, measuredAt, this.#now());
+    if (problem) {
+      return { kind: "invalid", problem };
+    }
+    const sameMoment = measuredAt.getTime() === Date.parse(previous.measuredAt);
+    const corrected = createWeightEntry(weightKg, measuredAt, entryId);
+    const entry = sameMoment ? { ...corrected, measuredAt: previous.measuredAt } : corrected;
+    if (sameMoment && entry.weightKg === previous.weightKg) {
+      return { kind: "saved", entry: previous };
+    }
+    if (!(await this.#app.saveBodyWeight(entry))) {
+      return { kind: "failed" };
+    }
+    showToast(`Misura corretta: ${formatWeight(entry.weightKg)}.`, {
+      tone: "success",
+      action: { label: "Annulla", run: () => void this.#undoUpdate(previous, entry) },
+    });
+    return { kind: "saved", entry };
+  }
+
+  /** Torna alla misura di prima, ma solo se nel frattempo non è cambiata altrimenti. */
+  async #undoUpdate(previous: BodyWeightEntry, applied: BodyWeightEntry): Promise<void> {
+    const current = this.#findWeight(applied.id);
+    if (current && current.weightKg === applied.weightKg && current.measuredAt === applied.measuredAt) {
+      await this.#app.saveBodyWeight(previous);
+    }
+  }
+
+  /** Elimina una misura (la conferma la chiede l'interfaccia). Per qualche secondo si può annullare. */
+  async removeWeight(entryId: string): Promise<boolean> {
+    const entry = this.#findWeight(entryId);
+    if (!entry || !(await this.#app.removeBodyWeight(entryId))) {
+      return false;
+    }
+    const date = formatShortDate(new Date(entry.measuredAt), this.#now());
+    showToast(`Misura eliminata: ${formatWeight(entry.weightKg)} del ${date}.`, {
+      action: { label: "Annulla", run: () => void this.#restoreWeight(entry) },
+    });
+    return true;
+  }
+
+  async #restoreWeight(entry: BodyWeightEntry): Promise<void> {
+    if (!this.#findWeight(entry.id)) {
+      await this.#app.saveBodyWeight(entry);
+    }
+  }
+
+  #findWeight(entryId: string): BodyWeightEntry | undefined {
+    return this.#app.data.bodyWeight.find((entry) => entry.id === entryId);
   }
 }
 

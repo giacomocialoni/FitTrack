@@ -4,6 +4,8 @@
   import { sessionPercent } from "../../lib/domain/sessions";
   import type { Session } from "../../lib/domain/types";
   import { dailyActions } from "../../lib/state/daily-actions";
+  import { router } from "../../lib/state/router.svelte";
+  import { routePath } from "../../lib/state/routes";
   import CategoryIcon from "../../lib/ui/CategoryIcon.svelte";
   import { sessionStatusLabels } from "../../lib/ui/describe";
   import { capitalize, formatLongDate, formatTime, formatWorkoutDuration, joinParts } from "../../lib/ui/format";
@@ -25,18 +27,29 @@
   // Si può sovrascrivere: l'interruttore cambia subito, e torna indietro se il salvataggio non riesce.
   let creatine = $derived(day.creatine);
 
+  // Completato è la norma: si scrive solo «Parziale», e la riga resta corta (come nello storico).
   function describeSession(session: Session): string {
     return joinParts([
       formatTime(new Date(session.startedAt)),
       formatWorkoutDuration(session.elapsedSeconds),
-      sessionStatusLabels[session.status],
+      session.status === "partial" ? sessionStatusLabels.partial : "",
     ]);
   }
 </script>
 
 <List title={title}>
   {#each day.sessions as session (session.id)}
-    <ListRow title={session.planName} subtitle={describeSession(session)} value="{sessionPercent(session)}%">
+    {@const route = { name: "session-detail" as const, sessionId: session.id }}
+    <ListRow
+      title={session.planName}
+      subtitle={describeSession(session)}
+      value="{sessionPercent(session)}%"
+      href="#{routePath(route)}"
+      onclick={(event) => {
+        event.preventDefault();
+        router.navigate(route);
+      }}
+    >
       {#snippet leading()}
         <CategoryIcon category={session.planCategory} size={22} tile />
       {/snippet}

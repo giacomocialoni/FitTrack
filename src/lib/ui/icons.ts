@@ -59,6 +59,11 @@ import books from "@phosphor-icons/core/assets/bold/books-bold.svg?raw";
 import sparkle from "@phosphor-icons/core/assets/bold/sparkle-bold.svg?raw";
 import trayArrowDown from "@phosphor-icons/core/assets/bold/tray-arrow-down-bold.svg?raw";
 import exportIcon from "@phosphor-icons/core/assets/bold/export-bold.svg?raw";
+import clockCounterClockwise from "@phosphor-icons/core/assets/bold/clock-counter-clockwise-bold.svg?raw";
+import arrowSquareOut from "@phosphor-icons/core/assets/bold/arrow-square-out-bold.svg?raw";
+import bellRinging from "@phosphor-icons/core/assets/bold/bell-ringing-bold.svg?raw";
+import deviceMobile from "@phosphor-icons/core/assets/bold/device-mobile-bold.svg?raw";
+import image from "@phosphor-icons/core/assets/bold/image-bold.svg?raw";
 import houseFill from "@phosphor-icons/core/assets/fill/house-fill.svg?raw";
 import barbellFill from "@phosphor-icons/core/assets/fill/barbell-fill.svg?raw";
 import chartBarFill from "@phosphor-icons/core/assets/fill/chart-bar-fill.svg?raw";
@@ -123,6 +128,11 @@ export const icons = {
   "sparkle": sparkle,
   "tray-arrow-down": trayArrowDown,
   "export": exportIcon,
+  "clock-counter-clockwise": clockCounterClockwise,
+  "arrow-square-out": arrowSquareOut,
+  "bell-ringing": bellRinging,
+  "device-mobile": deviceMobile,
+  "image": image,
   "house-fill": houseFill,
   "barbell-fill": barbellFill,
   "chart-bar-fill": chartBarFill,

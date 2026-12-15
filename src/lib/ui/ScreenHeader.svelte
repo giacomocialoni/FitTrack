@@ -65,6 +65,8 @@
     z-index: 20;
     padding-top: env(safe-area-inset-top);
     border-bottom: 1px solid transparent;
+    /* Del colore della pagina: la riga sopra il titolo scorre sotto la barra, non attraverso. */
+    background: var(--bg);
     transition:
       background-color var(--duration-base) var(--ease-out),
       border-color var(--duration-base) var(--ease-out);
@@ -79,7 +81,8 @@
 
   .bar-content {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* I lati hanno sempre il loro spazio; un titolo lungo si accorcia con i puntini. */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
     align-items: center;
     gap: var(--space-2);
     max-width: var(--content-max);

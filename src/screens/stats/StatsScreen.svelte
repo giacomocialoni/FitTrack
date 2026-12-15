@@ -1,8 +1,17 @@
 <script lang="ts">
-  import Card from "../../lib/ui/Card.svelte";
-  import EmptyState from "../../lib/ui/EmptyState.svelte";
+  import { type StatsSection, statsView } from "../../lib/state/stats-view.svelte";
   import ScreenHeader from "../../lib/ui/ScreenHeader.svelte";
+  import SegmentedControl from "../../lib/ui/SegmentedControl.svelte";
   import SettingsButton from "../SettingsButton.svelte";
+  import HistoryView from "./HistoryView.svelte";
+  import ProgressView from "./ProgressView.svelte";
+  import WeightView from "./WeightView.svelte";
+
+  const sections: { value: StatsSection; label: string }[] = [
+    { value: "progress", label: "Progressi" },
+    { value: "history", label: "Storico" },
+    { value: "weight", label: "Peso" },
+  ];
 </script>
 
 <ScreenHeader title="Stats">
@@ -10,10 +19,12 @@
 </ScreenHeader>
 
 <div class="page">
-  <Card>
-    <EmptyState icon="chart-bar" title="Statistiche">
-      La settimana in numeri, le serie per gruppo muscolare, l'andamento degli esercizi, lo storico e il peso
-      corporeo arrivano nella fase 6.
-    </EmptyState>
-  </Card>
+  <SegmentedControl bind:value={statsView.section} options={sections} label="Sezione di Stats" />
+  {#if statsView.section === "progress"}
+    <ProgressView />
+  {:else if statsView.section === "history"}
+    <HistoryView />
+  {:else}
+    <WeightView />
+  {/if}
 </div>

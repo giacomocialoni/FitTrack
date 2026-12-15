@@ -228,26 +228,30 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - Una legenda spiega i segni; la voce del riposo compare solo se ci sono giorni di riposo programmati.
 - **Riepilogo del mese:** numero di allenamenti, percentuale media, giorni di creatina.
 - **Selezionando un giorno:**
-  - le sessioni di quel giorno (nome, ora, durata, stato, percentuale), con accesso al dettaglio (§6.3);
+  - le sessioni di quel giorno (nome, ora, durata, percentuale; «Parziale» se non è completata), con accesso al dettaglio (§6.3);
   - senza sessioni: «Giorno di riposo» se è programmato, altrimenti «Nessun allenamento»;
   - la creatina del giorno, modificabile (non nei giorni futuri).
+  - Tornando dal dettaglio, il calendario mostra ancora il mese e il giorno scelti.
 - **Regola:** una sessione appartiene al giorno locale in cui è iniziata.
 
 ### 6.3 Storico
 
+- **Dove:** in Stats, sezione «Storico» (le altre sono «Progressi» e «Peso»). Il riepilogo di fine allenamento porta qui.
 - **Elenco:** tutte le sessioni concluse, dalla più recente, raggruppate per mese.
-- **Filtro:** tutte, completate o parziali.
-- **Totali:**
+  - Ogni riga: giorno, nome, ora, durata, percentuale; «Parziale» se non è completata.
+  - Sei mesi alla volta, con «Mostra i mesi precedenti».
+- **Filtro:** tutti, completati o parziali.
+- **Totali,** degli allenamenti filtrati:
   - numero di sessioni;
   - serie completate;
   - tempo totale (oltre le 10 ore si mostra in ore).
-- **Dettaglio di una sessione:**
-  - data, ora e durata;
-  - stato e percentuale;
-  - ogni esercizio con le sue serie: carico × ripetizioni e RIR, oppure durata (e distanza);
-  - esercizi saltati, riconoscibili;
+- **Dettaglio di una sessione:** si apre dallo storico, dal giorno selezionato nel calendario (§6.2) e dall'andamento di un esercizio (§6.7).
+  - data, ora di inizio e di fine, durata;
+  - stato e percentuale; serie completate su quelle previste; volume;
+  - ogni esercizio con le sue serie: carico × ripetizioni e RIR, oppure durata (e distanza); le serie non fatte restano visibili, e un esercizio senza serie fatte ha una riga sola;
+  - esercizi saltati, riconoscibili («Saltato»);
   - note della sessione e degli esercizi, modificabili anche dopo.
-- **Eliminazione** di una sessione, dopo conferma.
+- **Eliminazione** di una sessione, dopo conferma; per qualche secondo si può annullare.
 
 ### 6.4 Schede
 
@@ -375,17 +379,18 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
 
 ### 6.7 Progressi
 
-Conta solo le sessioni completate e parziali.
-- **Settimana corrente:**
+In Stats, sezione «Progressi». Conta solo le sessioni completate e parziali.
+- **Settimana corrente,** da lunedì:
   - allenamenti con almeno una serie completata;
   - serie completate;
   - volume.
-- **Serie completate per gruppo muscolare** nella settimana, in classifica.
-- **Analisi per gruppo muscolare,** scelto da un elenco:
+- **Serie completate per gruppo muscolare** nella settimana, in classifica: conta il gruppo principale di ogni esercizio.
+- **Analisi per gruppo muscolare,** scelto da un elenco che mostra le serie degli ultimi 30 giorni di ogni gruppo; all'inizio è proposto il gruppo con più serie in quei 30 giorni. Contano anche i muscoli secondari.
   - serie negli ultimi 7, 30 e 365 giorni, confrontate con il periodo precedente di pari durata (§7.8);
-  - andamento nel tempo.
+  - andamento nel tempo: serie a settimana nelle ultime 12 settimane, quella in corso evidenziata.
   - La scelta del gruppo da una mappa del corpo è rimandata (§12).
-- **Andamento per esercizio,** con il record:
+- **Esercizi fatti,** dal più recente, ognuno con il suo record principale. Toccandone uno si apre il suo andamento, i record personali e gli allenamenti in cui compare (dieci alla volta, ognuno apre il dettaglio §6.3).
+- **Andamento per esercizio,** con il record (quando si può seguire più di una misura, si sceglie quale):
 
   | Tipo | Cosa si segue |
   |---|---|
@@ -403,16 +408,18 @@ Conta solo le sessioni completate e parziali.
 
 ### 6.8 Peso corporeo
 
+In Stats, sezione «Peso»; la misura si aggiunge anche dalla panoramica (§6.1).
 - **Aggiungere** una misura: kg con una cifra decimale; predefiniti data e ora attuali, modificabili.
   - Il valore parte dall'ultima misura (70 kg la prima volta) e si regola a passi di 0,1 kg, oppure scrivendolo.
   - Un momento nel futuro non si accetta: un messaggio lo spiega.
   - Dopo il salvataggio, per qualche secondo si può annullare.
-- **Correggere o eliminare** una misura sbagliata, dopo conferma.
+- **Correggere o eliminare** una misura sbagliata, toccandola tra le ultime misure: peso e momento si cambiano come nell'aggiunta; l'eliminazione chiede conferma. In entrambi i casi, per qualche secondo si può annullare.
 - **Ultima misura** e variazione rispetto alla precedente.
 - **Andamento** negli ultimi 7 giorni, 30 giorni o 12 mesi.
   - L'asse del tempo copre tutto il periodo, anche i giorni senza misure, senza inventare punti.
   - La scala dei valori si adatta alle misure.
-- **Ultime 5 misure.**
+  - Quando il periodo attraversa due anni, le date dicono anche l'anno.
+- **Ultime 5 misure,** ognuna con la variazione rispetto alla precedente.
 
 ### 6.9 Creatina
 
@@ -422,18 +429,18 @@ Conta solo le sessioni completate e parziali.
 ### 6.10 Impostazioni
 
 - **Aspetto:** chiaro, scuro o automatico.
-- **Obiettivo settimanale:** da 1 a 7.
-- **Giorni di riposo programmati,** mostrati nel calendario.
+- **Obiettivo settimanale:** da 1 a 7, con un tocco.
+- **Giorni di riposo programmati,** mostrati nel calendario: un cerchio per giorno, da lunedì.
 - **Avviso a fine recupero:** suono, più la vibrazione dove disponibile.
 - **Schermo acceso durante l'allenamento.**
 - **Dati:**
   - esportare il backup;
-  - importare un backup o delle schede;
+  - importare un backup o delle schede: i dati si uniscono a quelli presenti, non si cancella nulla (§8.4);
   - una spiegazione chiara di dove vivono i dati:
     - restano solo su questo dispositivo;
     - su iPhone l'app installata e Safari hanno dati separati;
     - cancellare i dati del sito o rimuovere l'app li elimina.
-  - l'invito a fare backup regolari, con la data dell'ultimo backup esportato.
+  - l'invito a fare backup regolari, con la data dell'ultimo backup esportato: è in evidenza se ci sono dati e non c'è mai stato un backup, o se l'ultimo ha almeno 30 giorni.
 - **Crediti:** immagini RepDB e icone open source.
 
 ## 7. Regole di calcolo

@@ -1,4 +1,4 @@
-<script lang="ts" generics="T extends string">
+<script lang="ts" generics="T extends string | number">
   import Icon from "./Icon.svelte";
   import type { IconName } from "./icons";
 

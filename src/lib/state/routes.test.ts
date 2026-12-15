@@ -34,6 +34,15 @@ describe("percorsi", () => {
     expect(routePath({ name: "exercises" })).toBe("/exercises");
   });
 
+  it("apre il dettaglio di una sessione e l'andamento di un esercizio", () => {
+    expect(parseRoute("#/history/abc-1", { dev: false })).toEqual({ name: "session-detail", sessionId: "abc-1" });
+    expect(parseRoute("#/progress/plank/", { dev: false })).toEqual({ name: "exercise-progress", exerciseId: "plank" });
+    expect(parseRoute("#/history", { dev: false })).toBeNull();
+    expect(parseRoute("#/progress/a/b", { dev: false })).toBeNull();
+    expect(routePath({ name: "session-detail", sessionId: "a b" })).toBe("/history/a%20b");
+    expect(routePath({ name: "exercise-progress", exerciseId: "plank" })).toBe("/progress/plank");
+  });
+
   it("ricostruisce l'indirizzo e distingue le sezioni", () => {
     expect(routePath({ name: "stats" })).toBe("/stats");
     expect(isTab("workout")).toBe(true);

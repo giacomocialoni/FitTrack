@@ -1,4 +1,5 @@
 /** Peso corporeo (specifica §5.4 e §6.8): misure in kg con una cifra decimale. */
+import { startOfDay } from "./dates";
 import { roundTo } from "./sessions";
 import { type BodyWeightEntry, limits } from "./types";
 
@@ -59,4 +60,48 @@ export function weightProblem(weightKg: number, measuredAt: Date, now: Date): We
 
 export function createWeightEntry(weightKg: number, measuredAt: Date, id: string): BodyWeightEntry {
   return { id, measuredAt: measuredAt.toISOString(), weightKg: roundWeight(weightKg) };
+}
+
+/** Periodi del grafico: ultimi 7 giorni, 30 giorni o 12 mesi (§6.8). */
+export const weightPeriods = [7, 30, 365] as const;
+export type WeightPeriod = (typeof weightPeriods)[number];
+
+/** Gli ultimi `days` giorni, oggi compreso, fino ad adesso: l'asse copre tutto il periodo. */
+export function weightWindow(days: number, now: Date): { from: number; to: number } {
+  const start = startOfDay(now);
+  start.setDate(start.getDate() - (days - 1));
+  return { from: start.getTime(), to: now.getTime() };
+}
+
+export interface WeightPoint {
+  t: number;
+  value: number;
+  id: string;
+}
+
+/** Le misure del periodo così come sono: nessun punto inventato per i giorni senza misure. */
+export function weightPoints(entries: readonly BodyWeightEntry[], days: number, now: Date): WeightPoint[] {
+  const { from } = weightWindow(days, now);
+  return [...entries].sort(compareWeightEntries).flatMap((entry) => {
+    const t = Date.parse(entry.measuredAt);
+    return t >= from ? [{ t, value: entry.weightKg, id: entry.id }] : [];
+  });
+}
+
+export interface RecentWeight {
+  entry: BodyWeightEntry;
+  /** Rispetto alla misura prima; null per la prima in assoluto. */
+  change: number | null;
+}
+
+/** Le ultime misure, dalla più recente, con la variazione rispetto a quella prima. */
+export function recentWeights(entries: readonly BodyWeightEntry[], count = 5): RecentWeight[] {
+  const sorted = [...entries].sort(compareWeightEntries);
+  return sorted
+    .map((entry, index) => {
+      const previous = sorted[index - 1];
+      return { entry, change: previous ? roundWeight(entry.weightKg - previous.weightKg) : null };
+    })
+    .slice(-count)
+    .reverse();
 }

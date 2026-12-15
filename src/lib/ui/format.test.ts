@@ -10,6 +10,7 @@ import {
   formatPercent,
   formatShortDate,
   formatTime,
+  formatTotalTime,
   formatWeight,
   formatWeightChange,
   formatWorkoutDuration,
@@ -91,6 +92,14 @@ describe("durata di un allenamento", () => {
     expect(formatWorkoutDuration(3150)).toBe("53 min");
     expect(formatWorkoutDuration(3929)).toBe("1 h 5 min");
   });
+
+  it("nel tempo totale dello storico, oltre le 10 ore mostra solo le ore", () => {
+    expect(formatTotalTime(3120)).toBe("52 min");
+    expect(formatTotalTime(35_100)).toBe("9 h 45 min");
+    expect(formatTotalTime(36_000)).toBe("10 h");
+    expect(formatTotalTime(36_060)).toBe("10 h");
+    expect(formatTotalTime(547_400)).toBe("152 h");
+  });
 });
 
 describe("parti di una riga", () => {
@@ -98,6 +107,7 @@ describe("parti di una riga", () => {
     expect(joinParts(["5 esercizi", "circa 35 min"])).toBe("5\u00a0esercizi\u00a0· circa\u00a035\u00a0min");
     expect(joinParts(["Petto"])).toBe("Petto");
     expect(joinParts([])).toBe("");
+    expect(joinParts(["18:00", "", "Parziale"])).toBe("18:00\u00a0· Parziale");
   });
 });
 

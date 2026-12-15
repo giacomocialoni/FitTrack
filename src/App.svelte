@@ -20,6 +20,8 @@
   import HomeScreen from "./screens/home/HomeScreen.svelte";
   import SessionScreen from "./screens/session/SessionScreen.svelte";
   import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
+  import ExerciseProgressScreen from "./screens/stats/ExerciseProgressScreen.svelte";
+  import SessionDetailScreen from "./screens/stats/SessionDetailScreen.svelte";
   import StatsScreen from "./screens/stats/StatsScreen.svelte";
   import LoadingScreen from "./screens/system/LoadingScreen.svelte";
   import UnavailableScreen from "./screens/system/UnavailableScreen.svelte";
@@ -118,6 +120,10 @@
             <ExercisesScreen />
           {:else if route.name === "plan-editor"}
             <PlanEditorScreen planId={route.planId} />
+          {:else if route.name === "session-detail"}
+            <SessionDetailScreen sessionId={route.sessionId} />
+          {:else if route.name === "exercise-progress"}
+            <ExerciseProgressScreen exerciseId={route.exerciseId} />
           {:else if route.name === "components" && ComponentsScreen}
             <ComponentsScreen />
           {/if}

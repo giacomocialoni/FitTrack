@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { WorkoutSummary } from "../../lib/domain/workout";
   import { router } from "../../lib/state/router.svelte";
+  import { statsView } from "../../lib/state/stats-view.svelte";
   import { workout } from "../../lib/state/workout.svelte";
   import Alert from "../../lib/ui/Alert.svelte";
   import Button from "../../lib/ui/Button.svelte";
@@ -101,6 +102,7 @@
       full
       onclick={() => {
         workout.closeSummary();
+        statsView.section = "history";
         router.navigate({ name: "stats" });
       }}
     >

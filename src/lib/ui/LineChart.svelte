@@ -22,9 +22,11 @@
     to,
     height = 168,
     formatValue = (value: number) => formatNumber(value),
-    formatDate = (time: number) =>
-      new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(time),
+    formatDate,
   }: Props = $props();
+
+  const dayMonth = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" });
+  const dayMonthYear = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" });
 
   const gutter = 44;
   const padding = { top: 10, right: 8, bottom: 10 };
@@ -41,6 +43,10 @@
     const end = to ?? points.at(-1)?.t ?? start;
     return end > start ? [start, end] : [start - 43_200_000, start + 43_200_000];
   });
+
+  // Se il periodo attraversa due anni, le date dicono anche l'anno: "15 dic 2025".
+  const spansYears = $derived(new Date(xDomain[0]).getFullYear() !== new Date(xDomain[1]).getFullYear());
+  const dateText = $derived(formatDate ?? ((time: number) => (spansYears ? dayMonthYear : dayMonth).format(time)));
 
   const x = (time: number) => scaleLinear(time, xDomain, [gutter, width - padding.right]);
   const y = (value: number) => scaleLinear(value, yDomain, [height - padding.bottom, padding.top]);
@@ -62,9 +68,9 @@
       return `${label}: nessun dato.`;
     }
     if (points.length === 1) {
-      return `${label}: ${formatValue(first.value)} il ${formatDate(first.t)}.`;
+      return `${label}: ${formatValue(first.value)} il ${dateText(first.t)}.`;
     }
-    return `${label}: da ${formatValue(first.value)} il ${formatDate(first.t)} a ${formatValue(last.value)} il ${formatDate(last.t)}; minimo ${formatValue(Math.min(...values))}, massimo ${formatValue(Math.max(...values))}.`;
+    return `${label}: da ${formatValue(first.value)} il ${dateText(first.t)} a ${formatValue(last.value)} il ${dateText(last.t)}; minimo ${formatValue(Math.min(...values))}, massimo ${formatValue(Math.max(...values))}.`;
   });
 
   function pick(event: PointerEvent): void {
@@ -105,7 +111,7 @@
   <div class="readout" aria-hidden="true">
     {#if readout}
       <span class="readout-value num">{formatValue(readout.value)}</span>
-      <span class="readout-label">{active === null ? `ultimo, ${formatDate(readout.t)}` : formatDate(readout.t)}</span>
+      <span class="readout-label">{active === null ? `ultimo, ${dateText(readout.t)}` : dateText(readout.t)}</span>
     {/if}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (si esplora col dito, il mouse o le frecce; VoiceOver ha riassunto e tabella) -->
@@ -150,7 +156,7 @@
           <path class="line" d={path} />
         {/if}
         {#if showMarkers || points.length === 1}
-          {#each points as point, index (point.t)}
+          {#each points as point, index (index)}
             <circle class="marker" cx={xs[index]} cy={y(point.value)} r="4" />
           {/each}
         {:else if last}
@@ -163,8 +169,8 @@
     {/if}
   </div>
   <div class="axis" aria-hidden="true">
-    <span>{formatDate(xDomain[0])}</span>
-    <span>{formatDate(xDomain[1])}</span>
+    <span>{dateText(xDomain[0])}</span>
+    <span>{dateText(xDomain[1])}</span>
   </div>
   <table class="visually-hidden">
     <caption>{label}</caption>
@@ -172,8 +178,8 @@
       <tr><th scope="col">Data</th><th scope="col">Valore</th></tr>
     </thead>
     <tbody>
-      {#each points as point (point.t)}
-        <tr><td>{formatDate(point.t)}</td><td>{formatValue(point.value)}</td></tr>
+      {#each points as point, index (index)}
+        <tr><td>{dateText(point.t)}</td><td>{formatValue(point.value)}</td></tr>
       {/each}
     </tbody>
   </table>

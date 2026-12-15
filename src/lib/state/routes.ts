@@ -16,10 +16,14 @@ export type Route =
   | { name: "exercises" }
   /** Editor di una scheda; planId null per una scheda nuova. */
   | { name: "plan-editor"; planId: string | null }
+  /** Dettaglio di una sessione dello storico. */
+  | { name: "session-detail"; sessionId: string }
+  /** Andamento e record di un esercizio. */
+  | { name: "exercise-progress"; exerciseId: string }
   /** Solo durante lo sviluppo: il catalogo dei componenti dello stile. */
   | { name: "components" };
 
-type FixedRoute = Exclude<Route, { name: "plan-editor" }>;
+type FixedRoute = Exclude<Route, { name: "plan-editor" | "session-detail" | "exercise-progress" }>;
 
 const paths: Record<FixedRoute["name"], string> = {
   home: "/home",
@@ -33,16 +37,24 @@ const paths: Record<FixedRoute["name"], string> = {
 
 const newPlanPath = "/plans/new";
 const planPathPattern = /^\/plans\/([^/]+)$/;
+const sessionPathPattern = /^\/history\/([^/]+)$/;
+const exercisePathPattern = /^\/progress\/([^/]+)$/;
 
 export function isTab(name: string): name is TabName {
   return (tabs as readonly string[]).includes(name);
 }
 
 export function routePath(route: Route): string {
-  if (route.name === "plan-editor") {
-    return route.planId === null ? newPlanPath : `/plans/${encodeURIComponent(route.planId)}`;
+  switch (route.name) {
+    case "plan-editor":
+      return route.planId === null ? newPlanPath : `/plans/${encodeURIComponent(route.planId)}`;
+    case "session-detail":
+      return `/history/${encodeURIComponent(route.sessionId)}`;
+    case "exercise-progress":
+      return `/progress/${encodeURIComponent(route.exerciseId)}`;
+    default:
+      return paths[route.name];
   }
-  return paths[route.name];
 }
 
 function decodeSegment(segment: string): string | null {
@@ -63,6 +75,16 @@ export function parseRoute(hash: string, options: { dev: boolean }): Route | nul
   if (planMatch) {
     const planId = decodeSegment(planMatch[1] ?? "");
     return planId ? { name: "plan-editor", planId } : null;
+  }
+  const sessionMatch = sessionPathPattern.exec(path);
+  if (sessionMatch) {
+    const sessionId = decodeSegment(sessionMatch[1] ?? "");
+    return sessionId ? { name: "session-detail", sessionId } : null;
+  }
+  const exerciseMatch = exercisePathPattern.exec(path);
+  if (exerciseMatch) {
+    const exerciseId = decodeSegment(exerciseMatch[1] ?? "");
+    return exerciseId ? { name: "exercise-progress", exerciseId } : null;
   }
   for (const [name, routePathValue] of Object.entries(paths) as [FixedRoute["name"], string][]) {
     if (routePathValue === path) {

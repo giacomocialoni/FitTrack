@@ -1,10 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { calendarDay, compareMonths, indexCalendar, monthOf } from "../../lib/domain/calendar";
+  import { calendarDay, indexCalendar } from "../../lib/domain/calendar";
   import { fromDateKey, toDateKey } from "../../lib/domain/dates";
   import { greetingFor } from "../../lib/domain/greeting";
   import { overview } from "../../lib/domain/overview";
   import { app } from "../../lib/state/app.svelte";
+  import { homeView } from "../../lib/state/home-view.svelte";
   import { minuteClock } from "../../lib/state/today.svelte";
   import { formatLongDate } from "../../lib/ui/format";
   import ScreenHeader from "../../lib/ui/ScreenHeader.svelte";
@@ -29,27 +30,12 @@
   );
   const monthName = $derived(new Intl.DateTimeFormat("it-IT", { month: "long" }).format(today));
 
-  let month = $state(monthOf(new Date()));
-  let selected = $state(toDateKey(new Date()));
-  const day = $derived(calendarDay(selected, index, today));
+  const day = $derived(calendarDay(homeView.selected, index, today));
 
-  // A mezzanotte, chi guardava oggi passa al nuovo oggi; il resto della scelta resta com'è.
-  let followedToday = untrack(() => todayKey);
+  // A mezzanotte (o tornando sulla Home un altro giorno), chi guardava oggi passa al nuovo oggi.
   $effect(() => {
     const key = todayKey;
-    untrack(() => {
-      if (key === followedToday) {
-        return;
-      }
-      const previous = fromDateKey(followedToday);
-      if (selected === followedToday) {
-        selected = key;
-      }
-      if (compareMonths(month, monthOf(previous)) === 0) {
-        month = monthOf(fromDateKey(key));
-      }
-      followedToday = key;
-    });
+    untrack(() => homeView.follow(key));
   });
 </script>
 
@@ -67,7 +53,7 @@
   <TodayCard {todayKey} />
 
   <div class="calendar">
-    <CalendarCard {index} {today} bind:month bind:selected />
+    <CalendarCard {index} {today} bind:month={homeView.month} bind:selected={homeView.selected} />
     <DayDetail {day} {today} />
   </div>
 </div>
