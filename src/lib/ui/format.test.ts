@@ -9,6 +9,7 @@ import {
   formatNumber,
   formatPercent,
   formatShortDate,
+  withArticle,
   formatTime,
   formatTotalTime,
   formatWeight,
@@ -82,6 +83,14 @@ describe("date brevi", () => {
     const now = new Date("2026-12-13T10:00:00+01:00");
     expect(formatShortDate(new Date("2026-12-05T18:00:00+01:00"), now)).toBe("5 dic");
     expect(formatShortDate(new Date("2025-03-01T09:00:00+01:00"), now)).toBe("1 mar 2025");
+  });
+
+  it("con l'articolo, che davanti a 8 e 11 perde la vocale", () => {
+    expect(withArticle("il", "7 dic")).toBe("il 7 dic");
+    expect(withArticle("il", "8 dic")).toBe("l'8 dic");
+    expect(withArticle("del", "11 dic 2025")).toBe("dell'11 dic 2025");
+    expect(withArticle("al", "18 nov")).toBe("al 18 nov");
+    expect(withArticle("al", "1 mar")).toBe("al 1 mar");
   });
 });
 

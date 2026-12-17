@@ -20,7 +20,9 @@
     formatWeight,
     formatWeightChange,
     joinParts,
+    withArticle,
   } from "../../lib/ui/format";
+  import { windowPoints } from "../../lib/ui/charts";
   import LineChart from "../../lib/ui/LineChart.svelte";
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
@@ -40,7 +42,8 @@
   const recent = $derived(recentWeights(entries, 5));
   const period = $derived(statsView.weightPeriod);
   const range = $derived(weightWindow(period, now));
-  const points = $derived(weightPoints(entries, period, now));
+  // Le misure del periodo e l'ultima prima: la linea entra da lì.
+  const series = $derived(windowPoints(weightPoints(entries), range.from));
 
   let sheetOpen = $state(false);
   let editing = $state<BodyWeightEntry | null>(null);
@@ -71,7 +74,7 @@
         <p class="value num">{formatWeight(latest.latest.weightKg)}</p>
         <p class="detail">
           {#if latest.change !== null && latest.previous}
-            {formatWeightChange(latest.change)} rispetto al {formatShortDate(new Date(latest.previous.measuredAt), now)}
+            {formatWeightChange(latest.change)} rispetto {withArticle("al", formatShortDate(new Date(latest.previous.measuredAt), now))}
           {:else}
             La prima misura, {when(latest.latest)}
           {/if}
@@ -83,16 +86,20 @@
 
   <Card title="Andamento">
     <SegmentedControl bind:value={statsView.weightPeriod} options={periods} label="Periodo del grafico" />
-    {#if points.length > 0}
+    {#if series.points.length > 0}
       <LineChart
-        {points}
+        bands={[{ name: "Peso (kg)", points: series.points, before: series.before, formatValue: formatWeight, minSpan: 4 }]}
         label="Peso corporeo {periodNames[period]}"
         from={range.from}
         to={range.to}
-        formatValue={formatWeight}
       />
     {:else}
-      <p class="note">Nessuna misura {periodNames[period]}.</p>
+      <p class="note">
+        Nessuna misura {periodNames[period]}.
+        {#if series.before}
+          L'ultima è {withArticle("del", formatShortDate(new Date(series.before.t), now))}: {formatWeight(series.before.value)}.
+        {/if}
+      </p>
     {/if}
   </Card>
 

@@ -260,11 +260,10 @@
 
   <Card title="Peso corporeo">
     <LineChart
-      points={weightPoints}
+      bands={[{ name: "Peso (kg)", points: weightPoints, formatValue: (value) => formatKg(value), minSpan: 4 }]}
       label="Peso corporeo"
       from={weightPoints[0]?.t}
       to={weightPoints.at(-1)?.t}
-      formatValue={(value) => formatKg(value)}
     />
   </Card>
 

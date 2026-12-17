@@ -6,6 +6,7 @@ import {
   exerciseMetrics,
   exerciseRecords,
   exerciseSeries,
+  exerciseWindow,
   groupPeriods,
   primaryGroup,
   weekNumbers,
@@ -171,5 +172,24 @@ describe("andamento e record per esercizio (§6.7)", () => {
     expect(exerciseMetrics(history)).toEqual(["duration", "distance"]);
     expect(exerciseSeries(history, "duration").map((point) => point.value)).toEqual([1200, 1500]);
     expect(exerciseSeries(history, "distance").map((point) => point.sessionId)).toEqual(["s1"]);
+  });
+
+  it("il carico segue solo gli allenamenti fatti con carico", () => {
+    const [mixed] = exerciseHistories([
+      concludedSession(makePlan("a", [repsEntry(bench, 3, 10, 20)]), "2026-12-01T18:00:00+01:00", { id: "with" }),
+      concludedSession(makePlan("b", [repsEntry(bench, 3, 15, 0)]), "2026-12-03T18:00:00+01:00", { id: "without" }),
+    ]);
+    if (!mixed) {
+      throw new Error("manca lo storico");
+    }
+    expect(exerciseSeries(mixed, "weight").map((point) => point.sessionId)).toEqual(["with"]);
+    expect(exerciseSeries(mixed, "reps").map((point) => point.sessionId)).toEqual(["with", "without"]);
+  });
+
+  it("il periodo del grafico: ultimi 3 o 12 mesi fino ad adesso, oppure dal giorno della prima sessione", () => {
+    const history = find(bench);
+    expect(exerciseWindow(history, 90, now)).toEqual({ from: new Date(2026, 8, 12).getTime(), to: now.getTime() });
+    expect(exerciseWindow(history, 365, now)).toEqual({ from: new Date(2025, 11, 11).getTime(), to: now.getTime() });
+    expect(exerciseWindow(history, "all", now)).toEqual({ from: new Date(2026, 10, 30).getTime(), to: now.getTime() });
   });
 });

@@ -102,6 +102,13 @@ export function formatShortDate(date: Date, now = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? shortDate : shortDateWithYear).format(date);
 }
 
+const elidedArticles = { il: "l'", del: "dell'", al: "all'" } as const;
+
+/** L'articolo davanti a una data: "il 7 dic", ma "l'8 dic" e "dell'11 dic". */
+export function withArticle(article: keyof typeof elidedArticles, date: string): string {
+  return /^(8|11)(?!\d)/.test(date) ? `${elidedArticles[article]}${date}` : `${article} ${date}`;
+}
+
 const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
 /** Ora locale: "07:05". */

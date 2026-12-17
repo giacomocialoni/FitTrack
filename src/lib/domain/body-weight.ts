@@ -1,5 +1,5 @@
 /** Peso corporeo (specifica §5.4 e §6.8): misure in kg con una cifra decimale. */
-import { startOfDay } from "./dates";
+import { lastDays } from "./dates";
 import { roundTo } from "./sessions";
 import { type BodyWeightEntry, limits } from "./types";
 
@@ -68,9 +68,7 @@ export type WeightPeriod = (typeof weightPeriods)[number];
 
 /** Gli ultimi `days` giorni, oggi compreso, fino ad adesso: l'asse copre tutto il periodo. */
 export function weightWindow(days: number, now: Date): { from: number; to: number } {
-  const start = startOfDay(now);
-  start.setDate(start.getDate() - (days - 1));
-  return { from: start.getTime(), to: now.getTime() };
+  return lastDays(days, now);
 }
 
 export interface WeightPoint {
@@ -79,13 +77,11 @@ export interface WeightPoint {
   id: string;
 }
 
-/** Le misure del periodo così come sono: nessun punto inventato per i giorni senza misure. */
-export function weightPoints(entries: readonly BodyWeightEntry[], days: number, now: Date): WeightPoint[] {
-  const { from } = weightWindow(days, now);
-  return [...entries].sort(compareWeightEntries).flatMap((entry) => {
-    const t = Date.parse(entry.measuredAt);
-    return t >= from ? [{ t, value: entry.weightKg, id: entry.id }] : [];
-  });
+/** Le misure per il grafico, dalla meno recente, così come sono: nessun punto inventato per i giorni senza misure. */
+export function weightPoints(entries: readonly BodyWeightEntry[]): WeightPoint[] {
+  return [...entries]
+    .sort(compareWeightEntries)
+    .map((entry) => ({ t: Date.parse(entry.measuredAt), value: entry.weightKg, id: entry.id }));
 }
 
 export interface RecentWeight {

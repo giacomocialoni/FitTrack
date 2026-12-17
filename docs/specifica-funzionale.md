@@ -392,11 +392,15 @@ In Stats, sezione «Progressi». Conta solo le sessioni completate e parziali.
   - andamento nel tempo: serie a settimana nelle ultime 12 settimane, quella in corso evidenziata.
   - La scelta del gruppo da una mappa del corpo è rimandata (§12).
 - **Esercizi fatti,** dal più recente, ognuno con il suo record principale. Toccandone uno si apre il suo andamento, i record personali e gli allenamenti in cui compare (dieci alla volta, ognuno apre il dettaglio §6.3).
-- **Andamento per esercizio,** con il record (quando si può seguire più di una misura, si sceglie quale):
+- **Andamento per esercizio** negli ultimi 3 mesi, negli ultimi 12 mesi oppure da sempre: la scelta vale per tutti gli esercizi e resta finché l'app è aperta.
+  - Il grafico funziona come quello del peso (§6.8): linea morbida, che entra dal bordo sinistro dall'ultimo allenamento prima del periodo.
+  - Quando si seguono due misure, stanno in due fasce dello stesso grafico, con le stesse date: toccando un allenamento si leggono entrambe.
+  - La scala copre almeno 10 kg di carico, 6 ripetizioni, 1 minuto per le serie a tempo, 10 minuti di cardio e 2 km.
+  - Se nel periodo non ci sono allenamenti, si indica l'ultimo, con la data e il risultato.
 
   | Tipo | Cosa si segue |
   |---|---|
-  | `reps` | Carico massimo oppure ripetizioni massime per sessione. Se l'esercizio non è mai stato fatto con carico, solo le ripetizioni. |
+  | `reps` | Carico massimo e ripetizioni massime per sessione. Il carico conta solo le sessioni fatte con carico; se l'esercizio non è mai stato fatto con carico, solo le ripetizioni. |
   | `time` | Durata massima di una serie, per sessione. |
   | `cardio` | Durata e distanza totali per sessione. |
 
@@ -419,7 +423,9 @@ In Stats, sezione «Peso»; la misura si aggiunge anche dalla panoramica (§6.1)
 - **Ultima misura** e variazione rispetto alla precedente.
 - **Andamento** negli ultimi 7 giorni, 30 giorni o 12 mesi.
   - L'asse del tempo copre tutto il periodo, anche i giorni senza misure, senza inventare punti.
-  - La scala dei valori si adatta alle misure.
+  - Una linea morbida passa per ogni misura, senza salire o scendere oltre i valori misurati. Se c'è una misura prima del periodo, la linea entra dal bordo sinistro venendo da quella.
+  - La scala dei valori copre almeno 4 kg, centrata sulle misure: le piccole oscillazioni restano piccole.
+  - Se nel periodo non ci sono misure, si indica l'ultima, con la data.
   - Quando il periodo attraversa due anni, le date dicono anche l'anno.
 - **Ultime 5 misure,** ognuna con la variazione rispetto alla precedente.
 

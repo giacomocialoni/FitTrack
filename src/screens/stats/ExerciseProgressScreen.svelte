@@ -2,22 +2,27 @@
   import {
     type ExerciseHistory,
     type ExerciseMetric,
+    type ExercisePeriod,
     type ExerciseSessionEntry,
     exerciseHistories,
     exerciseMetrics,
     exerciseRecords,
     exerciseSeries,
+    exerciseWindow,
   } from "../../lib/domain/progress";
   import { roundTo } from "../../lib/domain/sessions";
   import { app } from "../../lib/state/app.svelte";
   import { countLabel } from "../../lib/state/messages";
   import { router } from "../../lib/state/router.svelte";
   import { routePath, tabLabels } from "../../lib/state/routes";
+  import { statsView } from "../../lib/state/stats-view.svelte";
+  import { minuteClock } from "../../lib/state/today.svelte";
   import Button from "../../lib/ui/Button.svelte";
   import Card from "../../lib/ui/Card.svelte";
+  import { type ChartBand, windowPoints } from "../../lib/ui/charts";
   import { formatKm } from "../../lib/ui/describe";
   import EmptyState from "../../lib/ui/EmptyState.svelte";
-  import { formatDuration, formatKg, formatNumber, formatShortDate, joinParts } from "../../lib/ui/format";
+  import { formatDuration, formatKg, formatNumber, formatShortDate, joinParts, withArticle } from "../../lib/ui/format";
   import LineChart from "../../lib/ui/LineChart.svelte";
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
@@ -31,46 +36,96 @@
   let { exerciseId }: Props = $props();
 
   const pageSize = 10;
-  const metricLabels: Record<ExerciseMetric, string> = {
-    weight: "Carico",
-    reps: "Ripetizioni",
-    duration: "Durata",
-    distance: "Distanza",
+  const periods: { value: ExercisePeriod; label: string }[] = [
+    { value: 90, label: "3 mesi" },
+    { value: 365, label: "12 mesi" },
+    { value: "all", label: "Tutto" },
+  ];
+  const periodNames: Record<ExercisePeriod, string> = {
+    90: "negli ultimi 3 mesi",
+    365: "negli ultimi 12 mesi",
+    all: "finora",
   };
 
+  const now = $derived(minuteClock.now);
   const history = $derived(exerciseHistories(app.data.sessions).find((item) => item.exerciseId === exerciseId));
   const back = $derived({ label: tabLabels[router.tab], onclick: () => router.back() });
-  const metrics = $derived(history ? exerciseMetrics(history) : []);
-  let chosen = $state<ExerciseMetric | null>(null);
-  const metric = $derived(chosen !== null && metrics.includes(chosen) ? chosen : (metrics[0] ?? "reps"));
+  const period = $derived(statsView.exercisePeriod);
   let shown = $state(pageSize);
 
+  /** Una fascia per misura, con le stesse date: carico e ripetizioni, oppure durata e distanza. */
   const chart = $derived.by(() => {
     if (!history) {
       return null;
     }
-    const series = exerciseSeries(history, metric);
-    // Durate lunghe in minuti, così la scala ha numeri tondi.
-    const inMinutes = metric === "duration" && Math.max(0, ...series.map((point) => point.value)) >= 300;
+    const range = exerciseWindow(history, period, now);
+    const metrics = exerciseMetrics(history);
+    const bands = metrics.map((metric) => band(history, metric, range.from));
     return {
-      points: series.map((point) => ({ t: point.t, value: inMinutes ? roundTo(point.value / 60, 1) : point.value })),
-      label: chartLabel(history, metric),
-      formatValue: valueFormatter(metric, inMinutes),
+      bands,
+      range,
+      label: chartLabel(history, metrics),
+      separator: history.measure === "reps" ? " × " : " · ",
+      empty: bands.every((item) => item.points.length === 0),
     };
   });
 
   const recent = $derived(history ? [...history.entries].reverse() : []);
 
-  function chartLabel(item: ExerciseHistory, chartMetric: ExerciseMetric): string {
-    switch (chartMetric) {
-      case "weight":
-        return "Carico massimo per allenamento";
+  /** Una misura dell'esercizio nel periodo, più l'ultimo valore prima: la linea entra da lì. */
+  function band(item: ExerciseHistory, metric: ExerciseMetric, from: number): ChartBand {
+    const series = exerciseSeries(item, metric);
+    // Durate lunghe in minuti, così la scala ha numeri tondi.
+    const inMinutes = metric === "duration" && Math.max(0, ...series.map((point) => point.value)) >= 300;
+    const points = series.map((point) => ({ t: point.t, value: inMinutes ? roundTo(point.value / 60, 1) : point.value }));
+    return {
+      ...windowPoints(points, from),
+      name: bandName(metric, inMinutes),
+      formatValue: valueFormatter(metric, inMinutes),
+      minSpan: minSpan(item, metric, inMinutes),
+      floor: 0,
+    };
+  }
+
+  function chartLabel(item: ExerciseHistory, metrics: readonly ExerciseMetric[]): string {
+    switch (item.measure) {
       case "reps":
-        return "Ripetizioni massime in una serie, per allenamento";
+        return metrics.includes("weight")
+          ? "Carico massimo e ripetizioni massime in una serie, per allenamento"
+          : "Ripetizioni massime in una serie, per allenamento";
+      case "time":
+        return "Serie più lunga, per allenamento";
+      case "cardio":
+        return metrics.includes("distance") ? "Durata e distanza totali per allenamento" : "Durata totale per allenamento";
+    }
+  }
+
+  function bandName(metric: ExerciseMetric, inMinutes: boolean): string {
+    switch (metric) {
+      case "weight":
+        return "Carico (kg)";
+      case "reps":
+        return "Ripetizioni";
       case "duration":
-        return item.measure === "cardio" ? "Durata totale per allenamento" : "Serie più lunga, per allenamento";
+        return inMinutes ? "Durata (min)" : "Durata (s)";
       case "distance":
-        return "Distanza totale per allenamento";
+        return "Distanza (km)";
+    }
+  }
+
+  /** Ampiezza minima della scala: le piccole differenze tra un allenamento e l'altro restano piccole. */
+  function minSpan(item: ExerciseHistory, metric: ExerciseMetric, inMinutes: boolean): number {
+    switch (metric) {
+      case "weight":
+        return 10;
+      case "reps":
+        return 6;
+      case "distance":
+        return 2;
+      case "duration": {
+        const seconds = item.measure === "cardio" ? 600 : 60;
+        return inMinutes ? seconds / 60 : seconds;
+      }
     }
   }
 
@@ -119,16 +174,24 @@
 
   <div class="page">
     <Card title="Andamento">
-      {#if metrics.length > 1}
-        <SegmentedControl
-          value={metric}
-          options={metrics.map((value) => ({ value, label: metricLabels[value] }))}
-          label="Cosa mostra il grafico"
-          onchange={(value) => (chosen = value)}
+      <SegmentedControl bind:value={statsView.exercisePeriod} options={periods} label="Periodo del grafico" />
+      {#if chart.empty}
+        <p class="note">
+          Nessun allenamento {periodNames[period]}.
+          {#if last}
+            L'ultimo è {withArticle("del", formatShortDate(new Date(last.startedAt), now))}: {describeEntry(history, last)}.
+          {/if}
+        </p>
+      {:else}
+        <LineChart
+          bands={chart.bands}
+          label={chart.label}
+          from={chart.range.from}
+          to={chart.range.to}
+          separator={chart.separator}
         />
+        <p class="note">{chart.label}, solo con le serie completate.</p>
       {/if}
-      <LineChart points={chart.points} label={chart.label} formatValue={chart.formatValue} />
-      <p class="note">{chart.label}, solo con le serie completate.</p>
     </Card>
 
     <List title="Record personali">

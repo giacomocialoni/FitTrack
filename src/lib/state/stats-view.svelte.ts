@@ -4,6 +4,7 @@
  */
 import type { WeightPeriod } from "../domain/body-weight";
 import type { HistoryFilter } from "../domain/history";
+import type { ExercisePeriod } from "../domain/progress";
 import type { MuscleGroup } from "../domain/types";
 
 export const statsSections = ["progress", "history", "weight"] as const;
@@ -17,6 +18,8 @@ class StatsView {
   /** Mesi dello storico mostrati: se ne aggiungono altri a richiesta. */
   historyMonths = $state(6);
   weightPeriod = $state<WeightPeriod>(30);
+  /** Periodo del grafico degli esercizi, uguale per tutti. */
+  exercisePeriod = $state<ExercisePeriod>(90);
 }
 
 export const statsView = new StatsView();

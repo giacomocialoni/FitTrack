@@ -38,6 +38,13 @@ export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+/** Gli ultimi `days` giorni, oggi compreso, fino ad adesso: il periodo di un grafico. */
+export function lastDays(days: number, now: Date): { from: number; to: number } {
+  const start = startOfDay(now);
+  start.setDate(start.getDate() - (days - 1));
+  return { from: start.getTime(), to: now.getTime() };
+}
+
 /**
  * Numero progressivo del giorno di calendario locale. La differenza tra due giorni
  * è sempre un intero, anche attraverso il cambio dell'ora legale.

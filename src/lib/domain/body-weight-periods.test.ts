@@ -14,12 +14,12 @@ describe("andamento del peso (§6.8)", () => {
     expect(weightWindow(7, now)).toEqual({ from: new Date(2026, 11, 7).getTime(), to: now.getTime() });
   });
 
-  it("mostra solo le misure del periodo, senza aggiungerne", () => {
-    expect(weightPoints(entries, 7, now).map((point) => [point.id, point.value])).toEqual([
+  it("il grafico usa le misure così come sono, dalla meno recente, senza aggiungerne", () => {
+    expect(weightPoints(entries).map((point) => [point.id, point.value])).toEqual([
+      ["a", 80],
       ["b", 79.6],
       ["c", 79.9],
     ]);
-    expect(weightPoints(entries, 30, now)).toHaveLength(3);
   });
 
   it("elenca le ultime misure con la variazione rispetto a quella prima", () => {

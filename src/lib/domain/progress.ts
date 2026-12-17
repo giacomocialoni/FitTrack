@@ -3,7 +3,7 @@
  * l'andamento di ogni esercizio e i record. Contano solo le sessioni completate e parziali.
  */
 import { getExercise } from "./catalog";
-import { startOfWeek } from "./dates";
+import { lastDays, startOfDay, startOfWeek } from "./dates";
 import { countCompletedSets, countsAsWorkout, isConcluded, isSetCompleted, roundTo, sessionVolume } from "./sessions";
 import { type PeriodChange, periodChange, periodSetCounts, targetMuscleGroups, weekKey } from "./stats";
 import { type MeasureType, type MuscleGroup, muscleGroups, type Session, type SessionExercise } from "./types";
@@ -316,8 +316,22 @@ export function exerciseRecords(history: ExerciseHistory): ExerciseRecords {
 /** Cosa si può seguire nel grafico di un esercizio (§6.7). */
 export type ExerciseMetric = "weight" | "reps" | "duration" | "distance";
 
+/** Periodi del grafico di un esercizio: ultimi 3 mesi, ultimi 12 mesi o da sempre (§6.7). */
+export const exercisePeriods = [90, 365, "all"] as const;
+export type ExercisePeriod = (typeof exercisePeriods)[number];
+
+/** Il periodo del grafico: gli ultimi giorni fino ad adesso, oppure dal giorno della prima sessione. */
+export function exerciseWindow(history: ExerciseHistory, period: ExercisePeriod, now: Date): { from: number; to: number } {
+  if (period !== "all") {
+    return lastDays(period, now);
+  }
+  const first = history.entries[0];
+  const from = startOfDay(first ? new Date(first.startedAt) : now).getTime();
+  return { from: Math.min(from, now.getTime()), to: now.getTime() };
+}
+
 /**
- * - `reps`: carico massimo oppure ripetizioni massime; solo le ripetizioni se non è mai stato caricato.
+ * - `reps`: carico massimo e ripetizioni massime; solo le ripetizioni se non è mai stato caricato.
  * - `time`: la serie più lunga.
  * - `cardio`: durata totale e, se registrata almeno una volta, distanza totale.
  */
@@ -339,12 +353,17 @@ export interface MetricPoint {
   sessionId: string;
 }
 
-/** Un punto per sessione; le sessioni senza quel dato (la distanza) restano fuori, senza inventare valori. */
+/**
+ * Un punto per sessione. Le sessioni senza quel dato restano fuori, senza inventare valori:
+ * la distanza non registrata e il carico delle sessioni a corpo libero.
+ */
 export function exerciseSeries(history: ExerciseHistory, metric: ExerciseMetric): MetricPoint[] {
   return history.entries.flatMap((entry) => {
     const value =
       metric === "weight"
-        ? entry.maxWeightKg
+        ? entry.maxWeightKg > 0
+          ? entry.maxWeightKg
+          : null
         : metric === "reps"
           ? entry.maxReps
           : metric === "distance"
