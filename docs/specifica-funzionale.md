@@ -395,7 +395,7 @@ In Stats, sezione «Progressi». Conta solo le sessioni completate e parziali.
 - **Andamento per esercizio** negli ultimi 3 mesi, negli ultimi 12 mesi oppure da sempre: la scelta vale per tutti gli esercizi e resta finché l'app è aperta.
   - Il grafico funziona come quello del peso (§6.8): linea morbida, che entra dal bordo sinistro dall'ultimo allenamento prima del periodo.
   - Quando si seguono due misure, stanno in due fasce dello stesso grafico, con le stesse date: toccando un allenamento si leggono entrambe.
-  - La scala copre almeno 10 kg di carico, 6 ripetizioni, 1 minuto per le serie a tempo, 10 minuti di cardio e 2 km.
+  - La scala copre almeno 10 kg di carico, 10 ripetizioni, 1 minuto per le serie a tempo, 10 minuti di cardio e 2 km.
   - Se nel periodo non ci sono allenamenti, si indica l'ultimo, con la data e il risultato.
 
   | Tipo | Cosa si segue |

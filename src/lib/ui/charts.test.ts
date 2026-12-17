@@ -60,8 +60,8 @@ describe("scala con un'ampiezza minima", () => {
   });
 
   it("non scende sotto il minimo possibile", () => {
-    expect(rangeTicks(1, 3, { minSpan: 6, floor: 0 })).toEqual([0, 2, 4, 6]);
-    expect(rangeTicks(8, 10, { minSpan: 6, floor: 0 })).toEqual([6, 8, 10, 12]);
+    expect(rangeTicks(1, 3, { minSpan: 10, floor: 0 })).toEqual([0, 5, 10]);
+    expect(rangeTicks(7, 12, { minSpan: 10, floor: 0 })).toEqual([5, 10, 15]);
     expect(rangeTicks(50, 60, { minSpan: 10, floor: 0 })).toEqual([50, 55, 60]);
   });
 });

@@ -119,7 +119,7 @@
       case "weight":
         return 10;
       case "reps":
-        return 6;
+        return 10;
       case "distance":
         return 2;
       case "duration": {
