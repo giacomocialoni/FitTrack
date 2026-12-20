@@ -4,8 +4,8 @@
   interface Props {
     /** Avanzamento da 0 a 1; oltre 1 l'anello resta pieno. */
     value: number;
-    /** Descrizione per VoiceOver, per esempio "2 allenamenti su 3". */
-    label: string;
+    /** Descrizione per VoiceOver, per esempio "2 allenamenti su 3". Senza, l'anello è decorativo. */
+    label?: string;
     size?: number;
     thickness?: number;
     tone?: "accent" | "success";
@@ -20,7 +20,14 @@
   const fraction = $derived(Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0)));
 </script>
 
-<div class="ring" role="img" aria-label={label} style:width="{size}px" style:height="{size}px">
+<div
+  class="ring"
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : "true"}
+  style:width="{size}px"
+  style:height="{size}px"
+>
   <svg viewBox="0 0 {size} {size}" aria-hidden="true">
     <circle class="track" cx={size / 2} cy={size / 2} r={radius} stroke-width={thickness} />
     {#if fraction > 0}

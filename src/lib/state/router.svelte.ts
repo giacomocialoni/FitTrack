@@ -7,7 +7,7 @@
  */
 import { tick } from "svelte";
 import { reducedMotion } from "../ui/motion.svelte";
-import { isTab, parseRoute, type Route, routePath, type TabName } from "./routes";
+import { isTab, parseRoute, type Route, routePath, type TabName, tabStep } from "./routes";
 
 interface HistoryEntry {
   depth: number;
@@ -30,9 +30,18 @@ class Router {
   tab = $state<TabName>("home");
 
   #depth = 0;
+  #step: -1 | 0 | 1 = 0;
   #scroll = new Map<TabName, number>();
   /** Sezione da aprire appena la cronologia è tornata al primo livello. */
   #pendingTab: TabName | null = null;
+
+  /**
+   * Direzione dell'ultimo cambio di schermata: 1 o -1 tra due sezioni, nell'ordine della barra,
+   * 0 negli altri casi. La usa la transizione tra le schermate.
+   */
+  get step(): -1 | 0 | 1 {
+    return this.#step;
+  }
 
   /** Legge l'indirizzo iniziale e ascolta i tasti Avanti e Indietro. Restituisce la funzione per smettere. */
   start(): () => void {
@@ -122,6 +131,7 @@ class Router {
   }
 
   #show(route: Route): void {
+    this.#step = tabStep(this.route, route);
     this.route = route;
     if (isTab(route.name)) {
       this.tab = route.name;

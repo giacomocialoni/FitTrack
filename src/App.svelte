@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
-  import { fade } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
   import SessionDock from "./lib/layout/SessionDock.svelte";
   import TabBar from "./lib/layout/TabBar.svelte";
   import { prepareSound } from "./lib/state/alerts";
@@ -10,6 +10,7 @@
   import { devHooks } from "./lib/state/dev-hooks";
   import { router } from "./lib/state/router.svelte";
   import { routePath } from "./lib/state/routes";
+  import { tabBar } from "./lib/state/tabbar.svelte";
   import { applyTheme, resolveTheme, storeAppearanceHint } from "./lib/state/theme";
   import { keepScreenAwake } from "./lib/state/wake-lock";
   import { workout } from "./lib/state/workout.svelte";
@@ -84,15 +85,24 @@
   const session = $derived(app.data.activeSession);
   const showDock = $derived(!fullScreen && session !== null);
 
-  // Spazio occupato in basso da barra delle sezioni e richiamo dell'allenamento; durante
-  // l'allenamento, dal pannello delle azioni (che ne scrive l'altezza in --session-panel).
+  // Spazio occupato in basso da barra delle sezioni e richiamo dell'allenamento, sempre con la
+  // barra intera perché il contenuto non salti quando si rimpicciolisce; durante l'allenamento,
+  // dal pannello delle azioni (che ne scrive l'altezza in --session-panel).
   const chromeBottom = $derived(
     fullScreen
       ? "var(--session-panel, env(safe-area-inset-bottom))"
       : showDock
-        ? "calc(var(--tabbar-height) + var(--dock-height) + 2 * var(--space-2) + env(safe-area-inset-bottom))"
-        : "calc(var(--tabbar-height) + env(safe-area-inset-bottom))",
+        ? "calc(var(--tabbar-gap) + var(--tabbar-height) + var(--dock-height) + 2 * var(--space-2))"
+        : "calc(var(--tabbar-gap) + var(--tabbar-height) + var(--space-2))",
   );
+
+  // Tra due sezioni la schermata entra dal lato di quella toccata; negli altri casi, dissolvenza.
+  function enter(node: Element) {
+    const step = router.step;
+    return step === 0
+      ? fade(node, { duration: motion(140) })
+      : fly(node, { x: step * 24, opacity: 0, duration: motion(240) });
+  }
 </script>
 
 <div class="app" style:--chrome-bottom={chromeBottom}>
@@ -105,7 +115,7 @@
   {:else}
     <div class="screen">
       {#key routePath(route)}
-        <div in:fade={{ duration: motion(140) }}>
+        <div in:enter>
           {#if route.name === "home"}
             <HomeScreen />
           {:else if route.name === "workout"}
@@ -132,9 +142,9 @@
     </div>
     {#if !fullScreen}
       {#if session}
-        <div class="dock-slot"><SessionDock {session} /></div>
+        <div class="dock-slot" class:compact={tabBar.compact}><SessionDock {session} /></div>
       {/if}
-      <TabBar />
+      <TabBar {session} />
     {/if}
   {/if}
   <ToastHost />
@@ -144,21 +154,28 @@
 <style>
   .screen {
     padding-bottom: var(--chrome-bottom);
+    /* Mentre una schermata entra di lato non compare lo scorrimento orizzontale. */
+    overflow-x: clip;
   }
 
   .dock-slot {
     position: fixed;
-    right: 0;
-    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2));
-    left: 0;
+    right: var(--space-4);
+    bottom: calc(var(--tabbar-gap) + var(--tabbar-height) + var(--space-2));
+    left: var(--space-4);
     z-index: 41;
-    padding: 0 var(--space-3);
+    transition: transform var(--duration-spring) var(--ease-spring);
+  }
+
+  /* Segue la barra delle sezioni quando si rimpicciolisce. */
+  .dock-slot.compact {
+    transform: translateY(calc(var(--tabbar-height) - var(--tabbar-compact-height)));
   }
 
   /* Ancorato all'altezza intera dello schermo: vedi TabBar.svelte. */
   @media (display-mode: standalone) {
     .dock-slot {
-      top: calc(100lvh - var(--tabbar-height) - env(safe-area-inset-bottom) - var(--space-2));
+      top: calc(100lvh - var(--tabbar-gap) - var(--tabbar-height) - var(--space-2));
       bottom: auto;
       translate: 0 -100%;
     }

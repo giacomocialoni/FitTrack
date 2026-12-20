@@ -41,10 +41,13 @@
   /* Grafici: gli elementi non in evidenza (contrasto 3:1, come l'accento). */
   --chart-muted: #6b717a;
 
-  /* Barre, velature e ombre. */
+  /* Barre, velature e ombre. --bar-float è il vetro della barra delle sezioni, staccata dai bordi. */
   --bar: rgb(16 17 20 / 86%);
+  --bar-float: rgb(31 34 38 / 84%);
+  --bar-float-border: rgb(255 255 255 / 8%);
   --scrim: rgb(0 0 0 / 60%);
   --shadow-raised: 0 16px 40px rgb(0 0 0 / 50%);
+  --shadow-float: 0 10px 30px rgb(0 0 0 / 40%);
   --statusbar: transparent;
 
   /* Caratteri: quelli di sistema (SF Pro su iPhone); i numeri in primo piano usano la versione arrotondata. */
@@ -76,12 +79,20 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
+  /* Molla: supera di poco l'arrivo e si assesta. Dove il browser non la conosce resta --ease-out. */
+  --ease-spring: var(--ease-out);
+  --duration-spring: 520ms;
 
   /* Misure dell'impaginazione. */
   --page-padding: 20px;
   --content-max: 640px;
   --header-height: 48px;
-  --tabbar-height: 58px;
+  /* Barra delle sezioni: una capsula sopra il fondo, più piccola mentre si scorre in giù. */
+  --tabbar-height: 62px;
+  --tabbar-compact-height: 48px;
+  --tabbar-max: 420px;
+  /* Distanza dal fondo: su iPhone resta sopra la barra Home, senza sprecare spazio. */
+  --tabbar-gap: max(var(--space-3), calc(env(safe-area-inset-bottom) - var(--space-2)));
   --dock-height: 64px;
   --touch: 44px;
   --touch-large: 56px;
@@ -116,8 +127,11 @@
   --chart-muted: #82868d;
 
   --bar: rgb(250 250 248 / 88%);
+  --bar-float: rgb(255 255 255 / 86%);
+  --bar-float-border: rgb(0 0 0 / 8%);
   --scrim: rgb(0 0 0 / 35%);
   --shadow-raised: 0 16px 40px rgb(20 20 20 / 16%);
+  --shadow-float: 0 10px 30px rgb(20 20 20 / 14%);
 
   /*
    * Nell'app installata su iPhone il testo della barra di stato è sempre bianco
@@ -126,17 +140,52 @@
   --statusbar: #0e0e0e;
 }
 
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0,
+      0.006,
+      0.025 2.8%,
+      0.101 6.1%,
+      0.539 18.9%,
+      0.721 25.3%,
+      0.849 31.5%,
+      0.937 38.1%,
+      0.968 41.8%,
+      0.991 45.7%,
+      1.006 50.1%,
+      1.015 55%,
+      1.017 63.9%,
+      1.001 85.9%,
+      1
+    );
+  }
+}
+
+/* "Aumenta contrasto": testo secondario e contorni più marcati; la barra delle sezioni perde il vetro. */
 @media (prefers-contrast: more) {
   :root {
     --text-2: #c3c7ce;
     --separator: rgb(255 255 255 / 22%);
     --control-border: #8d939c;
+    --bar-float: var(--raised);
+    --bar-float-border: var(--separator);
   }
 
   :root[data-theme="light"] {
     --text-2: #3d4047;
     --separator: rgb(0 0 0 / 22%);
     --control-border: #5c6067;
+    --bar-float: var(--raised);
+    --bar-float-border: var(--separator);
+  }
+}
+
+/* "Riduci trasparenza", dove il browser lo segnala: niente vetro. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme="light"] {
+    --bar-float: var(--raised);
   }
 }
 
@@ -145,6 +194,7 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-spring: 0ms;
   }
 
   *,

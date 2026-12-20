@@ -1,6 +1,6 @@
 <script lang="ts">
   import { countCompletedSets, countPlannedSets } from "../domain/sessions";
-  import { elapsedSeconds, restFraction, restState, setTimerState } from "../domain/timers";
+  import { elapsedSeconds, restState, sessionProgress, setTimerState } from "../domain/timers";
   import type { Session } from "../domain/types";
   import { clock } from "../state/clock.svelte";
   import { router } from "../state/router.svelte";
@@ -33,14 +33,8 @@
             ? "Recupero"
             : "In corso",
   );
-  // Barra in basso: quanto resta del recupero, oppure quanto è passato della serie a tempo.
-  const track = $derived(
-    timer.kind !== "none"
-      ? Math.min(1, timer.elapsedMs / 1000 / timer.targetSeconds)
-      : rest.kind === "running" || rest.kind === "paused"
-        ? restFraction(rest)
-        : null,
-  );
+  // Linea in basso: quanto resta del recupero, oppure quanto è passato della serie a tempo.
+  const track = $derived(sessionProgress(session, now));
   // Niente secondi nel nome letto da VoiceOver: cambierebbe di continuo.
   const accessibleName = $derived(
     `Allenamento in corso: ${session.planName}. ${statusText}, ${done} serie su ${total}. Apri l'allenamento`,
@@ -96,16 +90,16 @@
     align-items: center;
     gap: var(--space-3);
     width: 100%;
-    max-width: calc(var(--content-max) - 2 * var(--space-3));
+    max-width: var(--tabbar-max);
     height: var(--dock-height);
     margin: 0 auto;
-    padding: 0 var(--space-4) 0 var(--space-2);
+    padding: 0 var(--space-5) 0 10px;
     overflow: hidden;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     background: var(--raised);
     box-shadow:
       0 0 0 1px var(--separator),
-      var(--shadow-raised);
+      var(--shadow-float);
     color: var(--text);
     transition: transform var(--duration-fast) var(--ease-out);
   }
@@ -120,7 +114,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background: var(--accent);
     color: var(--on-accent);
     font-size: 22px;
@@ -175,12 +169,15 @@
     color: var(--success);
   }
 
+  /* Staccata dal bordo, così gli angoli tondi non ne tagliano le estremità. */
   .rest-track {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: var(--space-6);
+    bottom: 5px;
+    left: var(--space-6);
     height: 3px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
     background: var(--ring-track);
   }
 

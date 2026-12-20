@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTab, parseRoute, routePath } from "./routes";
+import { isTab, parseRoute, routePath, tabStep } from "./routes";
 
 describe("percorsi", () => {
   it("riconosce le tre sezioni, le impostazioni e l'allenamento", () => {
@@ -47,5 +47,14 @@ describe("percorsi", () => {
     expect(routePath({ name: "stats" })).toBe("/stats");
     expect(isTab("workout")).toBe(true);
     expect(isTab("settings")).toBe(false);
+  });
+
+  it("dà la direzione del passaggio tra due sezioni, nell'ordine della barra", () => {
+    expect(tabStep({ name: "home" }, { name: "workout" })).toBe(1);
+    expect(tabStep({ name: "home" }, { name: "stats" })).toBe(1);
+    expect(tabStep({ name: "stats" }, { name: "workout" })).toBe(-1);
+    expect(tabStep({ name: "workout" }, { name: "workout" })).toBe(0);
+    expect(tabStep({ name: "settings" }, { name: "workout" })).toBe(0);
+    expect(tabStep({ name: "home" }, { name: "session" })).toBe(0);
   });
 });

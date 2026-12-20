@@ -323,6 +323,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
 - **Tempo trascorso** sempre visibile; pausa e ripresa. La pausa ferma anche il recupero e il timer della serie.
 - **Sempre raggiungibile.**
   - Da qualunque parte dell'app si torna all'allenamento attivo, vedendone stato, tempo o recupero rimanente e avanzamento.
+  - Nella barra delle sezioni, un anello intorno all'icona Workout mostra il recupero in corso o la serie a tempo.
   - Sopravvive alla ricarica e alla chiusura dell'app.
 - **Esercizi:**
   - elenco con l'avanzamento di ciascuno;

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { makePlan, repsEntry } from "../../../tests/builders";
 import { createSessionFromPlan } from "./plans";
-import { elapsedSeconds, pauseSession, restFraction, restState, resumeSession, startRest } from "./timers";
+import {
+  elapsedSeconds,
+  pauseSession,
+  restFraction,
+  restState,
+  resumeSession,
+  sessionProgress,
+  startRest,
+} from "./timers";
 import type { Session } from "./types";
 
 const start = Date.parse("2026-12-13T18:00:00+01:00");
@@ -87,5 +95,24 @@ describe("pausa e ripresa", () => {
       remainingSeconds: 60,
       durationSeconds: 60,
     });
+  });
+});
+
+describe("avanzamento fuori dalla schermata dell'allenamento", () => {
+  it("durante il recupero dice quanto ne resta", () => {
+    const restTimer = { durationSeconds: 90, endsAt: start + 90_000, remainingSeconds: null, completed: false };
+    expect(sessionProgress(session({ restTimer }), start + 30_000)).toBeCloseTo(60 / 90);
+  });
+
+  it("durante una serie a tempo dice quanto ne è passato, fino al traguardo", () => {
+    const setTimer = { entryId: "id", setIndex: 0, targetSeconds: 60, elapsedMs: 0, runningSince: start };
+    expect(sessionProgress(session({ setTimer }), start + 15_000)).toBeCloseTo(0.25);
+    expect(sessionProgress(session({ setTimer }), start + 90_000)).toBe(1);
+  });
+
+  it("senza recupero né serie a tempo non mostra nulla", () => {
+    expect(sessionProgress(session(), start)).toBeNull();
+    const restTimer = { durationSeconds: 90, endsAt: start + 90_000, remainingSeconds: null, completed: false };
+    expect(sessionProgress(session({ restTimer }), start + 95_000)).toBeNull();
   });
 });

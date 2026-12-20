@@ -44,8 +44,9 @@ Valori definiti nella Fase 2. L'elenco completo è in `src/lib/ui/theme.css`; un
 - **Tipografia:** font di sistema (SF Pro su iPhone), cifre tabellari. Tempi, carichi e percentuali in numeri grandi e pesanti.
 - **Icone:** Phosphor (open source, licenza MIT), incluse nell'app.
 - **Forme:** angoli ampi; azioni principali grandi e facili da colpire col pollice.
+- **Barra delle sezioni:** una capsula di vetro staccata dal fondo, con una pillola arancio che scivola sulla sezione scelta. Scorrendo in giù si rimpicciolisce e mostra solo le icone; risalendo, o in fondo alla pagina, torna intera. Durante un allenamento un anello intorno all'icona Workout mostra il recupero.
 - **Grafici:** SVG disegnati su misura, nello stesso stile.
-- **Movimento:** breve e funzionale, per esempio al completamento di una serie o a fine recupero. Si spegne con "Riduci movimento".
+- **Movimento:** breve e funzionale, per esempio al completamento di una serie, a fine recupero o nel passaggio tra le sezioni, che entrano dal lato di quella toccata. Si spegne con "Riduci movimento".
 - **Contrasto:** livello AA verificato su entrambi i temi.
 
 ## 4. Architettura tecnica

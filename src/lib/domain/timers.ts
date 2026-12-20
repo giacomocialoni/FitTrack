@@ -131,6 +131,20 @@ export function setTimerState(session: Session, now: number): SetTimerState {
   };
 }
 
+/**
+ * Avanzamento mostrato fuori dalla schermata dell'allenamento (richiamo e barra delle sezioni):
+ * quanto resta del recupero, da 1 a 0, oppure quanto è passato della serie a tempo, da 0 a 1.
+ * Null quando non c'è né un recupero né una serie a tempo in corso.
+ */
+export function sessionProgress(session: Session, now: number): number | null {
+  const timer = setTimerState(session, now);
+  if (timer.kind !== "none") {
+    return timer.targetSeconds > 0 ? Math.min(1, timer.elapsedMs / 1000 / timer.targetSeconds) : 1;
+  }
+  const rest = restState(session, now);
+  return rest.kind === "running" || rest.kind === "paused" ? restFraction(rest) : null;
+}
+
 /** Avvia un recupero; con l'allenamento in pausa parte fermo. */
 export function startRest(session: Session, durationSeconds: number, now: number): Session {
   const running = session.status === "running";

@@ -44,6 +44,17 @@ export function isTab(name: string): name is TabName {
   return (tabs as readonly string[]).includes(name);
 }
 
+/**
+ * Direzione di un passaggio tra due sezioni, nell'ordine della barra (Home, Workout, Stats):
+ * 1 verso destra, -1 verso sinistra, 0 per tutti gli altri cambi di schermata.
+ */
+export function tabStep(from: Route, to: Route): -1 | 0 | 1 {
+  if (!isTab(from.name) || !isTab(to.name) || from.name === to.name) {
+    return 0;
+  }
+  return tabs.indexOf(to.name) > tabs.indexOf(from.name) ? 1 : -1;
+}
+
 export function routePath(route: Route): string {
   switch (route.name) {
     case "plan-editor":
