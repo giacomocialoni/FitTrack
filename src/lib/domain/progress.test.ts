@@ -9,6 +9,7 @@ import {
   exerciseWindow,
   groupPeriods,
   primaryGroup,
+  recentRecord,
   weekNumbers,
   weekSetsByGroup,
   weeklyGroupSets,
@@ -184,6 +185,28 @@ describe("andamento e record per esercizio (§6.7)", () => {
     }
     expect(exerciseSeries(mixed, "weight").map((point) => point.sessionId)).toEqual(["with"]);
     expect(exerciseSeries(mixed, "reps").map((point) => point.sessionId)).toEqual(["with", "without"]);
+  });
+
+  it("segna il record principale battuto negli ultimi 30 giorni (§7.12)", () => {
+    // Panca: 20 kg, poi 22,5 kg l'8 dicembre.
+    expect(recentRecord(find(bench), now)?.sessionId).toBe("s3");
+    expect(recentRecord(find(bench), new Date(2027, 0, 6, 20))?.sessionId).toBe("s3");
+    expect(recentRecord(find(bench), new Date(2027, 0, 7, 20))).toBeNull();
+    // Una volta sola: nessun confronto, nessun record.
+    expect(recentRecord(find(pushUp), now)).toBeNull();
+    expect(recentRecord(find(plank), now)).toBeNull();
+    // Cardio con la distanza: conta la distanza, e la sessione senza non la batte.
+    expect(recentRecord(find(walk), now)).toBeNull();
+
+    const reps = (startedAt: string, count: number, id: string) =>
+      concludedSession(makePlan(id, [repsEntry(pushUp, 3, count, 0)]), startedAt, { id });
+    const [bodyweight] = exerciseHistories([
+      reps("2026-12-01T18:00:00+01:00", 10, "a"),
+      reps("2026-12-03T18:00:00+01:00", 12, "b"),
+      reps("2026-12-05T18:00:00+01:00", 12, "c"),
+    ]);
+    // A corpo libero contano le ripetizioni; eguagliare il record non basta.
+    expect(recentRecord(bodyweight!, now)?.sessionId).toBe("b");
   });
 
   it("il periodo del grafico: ultimi 3 o 12 mesi fino ad adesso, oppure dal giorno della prima sessione", () => {

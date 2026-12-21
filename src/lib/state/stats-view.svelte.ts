@@ -20,6 +20,8 @@ class StatsView {
   weightPeriod = $state<WeightPeriod>(30);
   /** Periodo del grafico degli esercizi, uguale per tutti. */
   exercisePeriod = $state<ExercisePeriod>(90);
+  /** Gruppo muscolare che filtra l'elenco degli esercizi; null per tutti. */
+  exerciseGroup = $state<string | null>(null);
 }
 
 export const statsView = new StatsView();

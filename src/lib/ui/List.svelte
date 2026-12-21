@@ -6,15 +6,18 @@
     title?: string;
     /** Nota sotto l'elenco. */
     footer?: string;
+    /** Tra il titolo e l'elenco, per esempio dei filtri. */
+    toolbar?: Snippet;
     children: Snippet;
   }
 
-  let { title, footer, children }: Props = $props();
+  let { title, footer, toolbar, children }: Props = $props();
   const id = $props.id();
 </script>
 
 <section class="group" aria-labelledby={title ? id : undefined}>
   {#if title}<h2 {id} class="title">{title}</h2>{/if}
+  {#if toolbar}{@render toolbar()}{/if}
   <ul class="list">
     {@render children()}
   </ul>

@@ -313,6 +313,46 @@ export function exerciseRecords(history: ExerciseHistory): ExerciseRecords {
   }
 }
 
+/** Per quanti giorni un nuovo record resta segnato nell'elenco degli esercizi (§7.12). */
+export const recentRecordDays = 30;
+
+/**
+ * Il valore principale di una sessione, lo stesso del record mostrato nell'elenco (§7.12).
+ * Null se in quella sessione manca (la distanza non registrata).
+ */
+function mainValue(history: ExerciseHistory, entry: ExerciseSessionEntry, loaded: boolean, withDistance: boolean): number | null {
+  switch (history.measure) {
+    case "reps":
+      return loaded ? entry.maxWeightKg : entry.maxReps;
+    case "time":
+      return entry.maxDurationSeconds;
+    case "cardio":
+      return withDistance ? entry.totalDistanceKm : entry.totalDurationSeconds;
+  }
+}
+
+/**
+ * L'ultima sessione in cui l'esercizio ha battuto il suo record principale, se è degli
+ * ultimi `days` giorni (§7.12). La prima volta non è un record: serve un valore di prima.
+ */
+export function recentRecord(history: ExerciseHistory, now: Date, days = recentRecordDays): ExerciseSessionEntry | null {
+  const loaded = history.entries.some((entry) => entry.maxWeightKg > 0);
+  const withDistance = history.entries.some((entry) => entry.totalDistanceKm !== null);
+  let best: number | null = null;
+  let latest: ExerciseSessionEntry | null = null;
+  for (const entry of history.entries) {
+    const value = mainValue(history, entry, loaded, withDistance);
+    if (value === null) {
+      continue;
+    }
+    if (best !== null && value > best) {
+      latest = entry;
+    }
+    best = Math.max(best ?? value, value);
+  }
+  return latest && Date.parse(latest.startedAt) >= lastDays(days, now).from ? latest : null;
+}
+
 /** Cosa si può seguire nel grafico di un esercizio (§6.7). */
 export type ExerciseMetric = "weight" | "reps" | "duration" | "distance";
 
