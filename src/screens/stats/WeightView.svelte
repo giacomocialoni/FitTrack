@@ -15,6 +15,7 @@
   import Card from "../../lib/ui/Card.svelte";
   import EmptyState from "../../lib/ui/EmptyState.svelte";
   import {
+    capitalize,
     formatShortDate,
     formatTime,
     formatWeight,
@@ -74,7 +75,7 @@
         <p class="value num">{formatWeight(latest.latest.weightKg)}</p>
         <p class="detail">
           {#if latest.change !== null && latest.previous}
-            {formatWeightChange(latest.change)} rispetto {withArticle("al", formatShortDate(new Date(latest.previous.measuredAt), now))}
+            {capitalize(formatWeightChange(latest.change))} rispetto {withArticle("al", formatShortDate(new Date(latest.previous.measuredAt), now))}
           {:else}
             La prima misura, {when(latest.latest)}
           {/if}

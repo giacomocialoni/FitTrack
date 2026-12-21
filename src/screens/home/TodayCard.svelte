@@ -32,7 +32,7 @@
     if (change === null) {
       return when;
     }
-    return joinParts([when, change === 0 ? "stabile" : formatWeightChange(change)]);
+    return joinParts([when, formatWeightChange(change)]);
   });
 </script>
 

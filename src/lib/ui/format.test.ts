@@ -126,11 +126,13 @@ describe("peso corporeo", () => {
     expect(formatWeight(78.14)).toBe("78,1 kg");
   });
 
-  it("mostra la variazione con il segno", () => {
+  it("mostra la variazione con il segno, «stabile» se arrotondata è zero", () => {
     expect(formatWeightChange(0.3)).toBe("+0,3 kg");
     expect(formatWeightChange(-0.25)).toBe("\u22120,3 kg");
-    expect(formatWeightChange(0.04)).toBe("0,0 kg");
-    expect(formatWeightChange(-0.04)).toBe("0,0 kg");
+    expect(formatWeightChange(0)).toBe("stabile");
+    expect(formatWeightChange(0.04)).toBe("stabile");
+    expect(formatWeightChange(-0.04)).toBe("stabile");
+    expect(formatWeightChange(0.05)).toBe("+0,1 kg");
   });
 });
 

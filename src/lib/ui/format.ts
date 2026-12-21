@@ -29,12 +29,14 @@ export function formatWeight(value: number): string {
   return `${formatWeightValue(value)} kg`;
 }
 
-/** Variazione del peso con il segno: "+0,3 kg", "−0,2 kg", "0,0 kg". */
+/** Variazione del peso con il segno: "+0,3 kg", "−0,2 kg"; "stabile" se arrotondata è zero (§6.8). */
 export function formatWeightChange(value: number): string {
   // Si arrotonda il valore assoluto: −0,25 e +0,25 diventano entrambi 0,3.
   const magnitude = Math.round(Math.abs(value) * 10) / 10;
-  const sign = magnitude === 0 ? "" : value > 0 ? "+" : "\u2212";
-  return `${sign}${formatWeight(magnitude)}`;
+  if (magnitude === 0) {
+    return "stabile";
+  }
+  return `${value > 0 ? "+" : "\u2212"}${formatWeight(magnitude)}`;
 }
 
 export function formatPercent(value: number): string {
