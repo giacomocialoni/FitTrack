@@ -147,6 +147,15 @@
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
   }
 
+  /* Ancorato all'altezza intera dello schermo: vedi TabBar.svelte. */
+  @media (display-mode: standalone) {
+    .panel {
+      top: 100lvh;
+      bottom: auto;
+      translate: 0 -100%;
+    }
+  }
+
   .inner {
     display: grid;
     gap: var(--space-3);

@@ -71,6 +71,15 @@
     pointer-events: none;
   }
 
+  /* Ancorato all'altezza intera dello schermo: vedi TabBar.svelte. */
+  @media (display-mode: standalone) {
+    .toasts {
+      top: calc(100lvh - var(--toast-offset, var(--chrome-bottom, env(safe-area-inset-bottom))) - var(--space-3));
+      bottom: auto;
+      translate: 0 -100%;
+    }
+  }
+
   .toast {
     display: flex;
     align-items: center;

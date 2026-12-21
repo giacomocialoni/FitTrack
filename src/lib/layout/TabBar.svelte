@@ -47,6 +47,17 @@
     backdrop-filter: saturate(180%) blur(20px);
   }
 
+  /* Nell'app installata su iPhone, dopo la chiusura della tastiera Safari può lasciare il fondo
+     della finestra più in alto del dovuto: gli elementi ancorati a «bottom» restano a metà
+     schermo. Li ancoriamo invece all'altezza intera dello schermo, che la tastiera non cambia. */
+  @media (display-mode: standalone) {
+    .tabbar {
+      top: 100lvh;
+      bottom: auto;
+      translate: 0 -100%;
+    }
+  }
+
   ul {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

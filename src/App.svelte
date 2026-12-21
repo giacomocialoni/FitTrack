@@ -154,4 +154,13 @@
     z-index: 41;
     padding: 0 var(--space-3);
   }
+
+  /* Ancorato all'altezza intera dello schermo: vedi TabBar.svelte. */
+  @media (display-mode: standalone) {
+    .dock-slot {
+      top: calc(100lvh - var(--tabbar-height) - env(safe-area-inset-bottom) - var(--space-2));
+      bottom: auto;
+      translate: 0 -100%;
+    }
+  }
 </style>
