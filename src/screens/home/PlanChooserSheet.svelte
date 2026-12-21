@@ -9,6 +9,7 @@
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
   import Sheet from "../../lib/ui/Sheet.svelte";
+  import Tag from "../../lib/ui/Tag.svelte";
   import { startPlanWorkout } from "../workout/start";
 
   interface Props {
@@ -28,15 +29,11 @@
       return "Nessun esercizio: aggiungili in Workout";
     }
     const last = lastByPlan.get(plan.id);
-    const parts = [
+    return joinParts([
       countLabel(plan.exercises.length, "esercizio", "esercizi"),
       `circa ${estimatePlanMinutes(plan)} min`,
       last === undefined ? "mai fatta" : `ultima ${formatShortDate(new Date(last))}`,
-    ];
-    if (plan.id === suggestedId) {
-      parts.unshift("Consigliata");
-    }
-    return joinParts(parts);
+    ]);
   }
 
   async function start(plan: Plan): Promise<void> {
@@ -60,6 +57,10 @@
       >
         {#snippet leading()}
           <CategoryIcon category={plan.category} size={22} tile />
+        {/snippet}
+        {#snippet details()}
+          <!-- Come in Workout: la scheda consigliata è la «Prossima». -->
+          {#if plan.id === suggestedId}<Tag tone="accent">Prossima</Tag>{/if}
         {/snippet}
         {#snippet trailing()}
           {#if plan.exercises.length > 0}

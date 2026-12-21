@@ -14,10 +14,10 @@
   import { router } from "../../lib/state/router.svelte";
   import CategoryIcon from "../../lib/ui/CategoryIcon.svelte";
   import { formatShortDate, joinParts } from "../../lib/ui/format";
-  import Icon from "../../lib/ui/Icon.svelte";
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
   import ScreenHeader from "../../lib/ui/ScreenHeader.svelte";
+  import Tag from "../../lib/ui/Tag.svelte";
   import SettingsButton from "../SettingsButton.svelte";
   import PlanImport from "./PlanImport.svelte";
   import PlanSheet from "./PlanSheet.svelte";
@@ -40,16 +40,12 @@
       return "Nessun esercizio";
     }
     const last = lastByPlan.get(plan.id);
-    const parts = [
+    return joinParts([
       countLabel(plan.exercises.length, "esercizio", "esercizi"),
       `${countPlanSets(plan)} serie`,
       `circa ${estimatePlanMinutes(plan)} min`,
       last === undefined ? "mai fatta" : `ultima ${formatShortDate(new Date(last))}`,
-    ];
-    if (plan.id === suggestedId) {
-      parts.unshift("Consigliata");
-    }
-    return joinParts(parts);
+    ]);
   }
 
   function openPlan(plan: Plan): void {
@@ -83,20 +79,20 @@
   >
     {#each plans as plan (plan.id)}
       {@const progress = suggestionCounts.get(plan.id) ?? 0}
+      {@const suggested = plan.id === suggestedId}
       <ListRow title={plan.name} subtitle={subtitle(plan)} chevron onclick={() => openPlan(plan)}>
         {#snippet leading()}
-          <span class="category" class:suggested={plan.id === suggestedId}>
+          <span class="category" class:suggested>
             <CategoryIcon category={plan.category} size={22} />
           </span>
         {/snippet}
-        {#snippet trailing()}
+        {#snippet details()}
+          {#if suggested}<Tag tone="accent">Prossima</Tag>{/if}
           {#if progress > 0}
-            <span class="progress" title="Progressione suggerita">
-              <Icon name="trend-up" />
-              <span class="visually-hidden">
-                {progress === 1 ? "Un suggerimento di progressione" : `${progress} suggerimenti di progressione`}
-              </span>
-            </span>
+            <Tag tone="success" icon="trend-up">
+              {progress === 1 ? "1 progressione" : `${progress} progressioni`}
+              <span class="visually-hidden">{progress === 1 ? " suggerita" : " suggerite"}</span>
+            </Tag>
           {/if}
         {/snippet}
       </ListRow>
@@ -169,15 +165,4 @@
     color: var(--on-accent);
   }
 
-  .progress {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--success) 16%, transparent);
-    color: var(--success);
-    font-size: 16px;
-  }
 </style>

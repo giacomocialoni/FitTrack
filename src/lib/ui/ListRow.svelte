@@ -27,6 +27,8 @@
     disabled?: boolean;
     leading?: Snippet;
     trailing?: Snippet;
+    /** Sotto il sottotitolo, per esempio delle etichette (Tag). */
+    details?: Snippet;
   }
 
   let {
@@ -44,6 +46,7 @@
     disabled = false,
     leading,
     trailing,
+    details,
   }: Props = $props();
 </script>
 
@@ -56,6 +59,7 @@
   <span class="text">
     <span class="title">{title}</span>
     {#if subtitle}<span class="subtitle">{subtitle}</span>{/if}
+    {#if details}<span class="details">{@render details()}</span>{/if}
   </span>
   {#if value}<span class="value">{value}</span>{/if}
   {#if trailing}{@render trailing()}{/if}
@@ -176,6 +180,13 @@
     color: var(--text-2);
     font-size: 14px;
     line-height: 1.35;
+  }
+
+  .details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) 6px;
+    margin-top: var(--space-1);
   }
 
   .value {
