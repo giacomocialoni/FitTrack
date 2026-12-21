@@ -11,7 +11,7 @@
   } from "../../lib/domain/workout";
   import { clock } from "../../lib/state/clock.svelte";
   import { router } from "../../lib/state/router.svelte";
-  import { workout } from "../../lib/state/workout.svelte";
+  import { sessionToastScope, workout } from "../../lib/state/workout.svelte";
   import ActionSheet, { type ActionItem } from "../../lib/ui/ActionSheet.svelte";
   import { confirm } from "../../lib/ui/confirm.svelte";
   import EmptyState from "../../lib/ui/EmptyState.svelte";
@@ -21,7 +21,7 @@
   import IconButton from "../../lib/ui/IconButton.svelte";
   import { reducedMotion } from "../../lib/ui/motion.svelte";
   import ProgressBar from "../../lib/ui/ProgressBar.svelte";
-  import { showToast } from "../../lib/ui/toast.svelte";
+  import { showToast, toaster } from "../../lib/ui/toast.svelte";
   import ExerciseDetailSheet from "../exercises/ExerciseDetailSheet.svelte";
   import ExercisePickerSheet from "../exercises/ExercisePickerSheet.svelte";
   import ExerciseListSheet from "./ExerciseListSheet.svelte";
@@ -77,6 +77,9 @@
     noteTarget = { entryId: entry.id, title: `Nota: ${entry.exerciseName}`, value: entry.note, maxlength: limits.exerciseNote };
     noteOpen = true;
   }
+
+  // I messaggi dell'allenamento (con il loro «Annulla») restano qui: non seguono altrove.
+  $effect(() => () => toaster.dismissScope(sessionToastScope));
 
   // Cambiando esercizio si torna in cima, dove ci sono immagini e obiettivi.
   let shownIndex: number | null = null;

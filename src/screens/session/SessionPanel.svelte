@@ -33,6 +33,9 @@
   let { session, now, primary, onresume, onfinishtimer, oncanceltimer, onadjustrest, onskiprest }: Props = $props();
 
   const rest = $derived(restState(session, now));
+  /** Ultimi secondi del recupero: il tempo cambia colore e ogni secondo "batte" (§6.6). */
+  const endingSeconds = 5;
+  const ending = $derived(rest.kind === "running" && rest.remainingSeconds <= endingSeconds);
   const timer = $derived(setTimerState(session, now));
   const timerExercise = $derived(
     timer.kind === "none" ? undefined : session.exercises.find((item) => item.id === timer.entryId),
@@ -108,7 +111,10 @@
       <div class="rest">
         <div class="timer-top">
           <p class="label">Recupero</p>
-          <p class="clock num">{formatClock(rest.remainingSeconds)}</p>
+          <p class="clock num" class:ending>
+            <!-- Negli ultimi secondi il numero si ricrea a ogni secondo, così l'animazione parte con lui. -->
+            {#key ending ? rest.remainingSeconds : 0}<span class="digits">{formatClock(rest.remainingSeconds)}</span>{/key}
+          </p>
         </div>
         <ProgressBar
           value={restFraction(rest)}
@@ -127,7 +133,10 @@
         <p class="finished"><Icon name="check-circle-fill" /> Recupero finito</p>
       {/if}
       {#if primary}
-        <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
+        <!-- A recupero finito l'azione principale si fa notare: è il momento di ripartire. -->
+        <div class="primary" class:ready={rest.kind === "finished"}>
+          <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
+        </div>
       {/if}
     {/if}
   </div>
@@ -226,6 +235,30 @@
     color: var(--success);
   }
 
+  .clock.ending {
+    color: var(--accent-text);
+  }
+
+  .digits {
+    display: inline-block;
+    transform-origin: right center;
+  }
+
+  /* Con "Riduci movimento" le animazioni si spengono (theme.css): resta il colore. */
+  .ending .digits {
+    animation: beat 600ms var(--ease-out);
+  }
+
+  @keyframes beat {
+    from {
+      transform: scale(1.14);
+    }
+
+    to {
+      transform: scale(1);
+    }
+  }
+
   .hint {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -253,5 +286,32 @@
     color: var(--accent-text);
     font-size: 17px;
     font-weight: 750;
+    animation: arrive var(--duration-slow) var(--ease-out) both;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+  }
+
+  .primary {
+    border-radius: var(--radius-lg);
+  }
+
+  /* Tre onde attorno al pulsante, poi si ferma: si nota senza distrarre. */
+  .primary.ready {
+    animation: ready 1.1s ease-out 3;
+  }
+
+  @keyframes ready {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+
+    to {
+      box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent);
+    }
   }
 </style>

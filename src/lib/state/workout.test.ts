@@ -4,7 +4,7 @@ import { makePlan, repsEntry, timeEntry } from "../../../tests/builders";
 import { elapsedSeconds, restState, setTimerState } from "../domain/timers";
 import { toaster } from "../ui/toast.svelte";
 import { AppState } from "./app.svelte";
-import { WorkoutController } from "./workout.svelte";
+import { sessionToastScope, WorkoutController } from "./workout.svelte";
 
 const start = Date.parse("2026-12-13T10:00:00+01:00");
 const plan = makePlan(
@@ -195,6 +195,22 @@ describe("messaggi e annulla", () => {
     harness.clock.now += 60_000;
     await harness.workout.completeSet(entryId(harness, 1));
     expect(toaster.items.at(-1)!.message).toBe("Tutte le serie completate: termina l'allenamento per salvarlo.");
+    harness.app.closeDatabase();
+  });
+
+  it("le conferme a ogni serie sono piccole e restano nella schermata dell'allenamento", async () => {
+    const harness = await open();
+    await harness.workout.startFromPlan(makePlan("corta", [repsEntry("curl-manubri", 2, 10, 8, 30)]));
+    await harness.workout.completeSet(entryId(harness, 0));
+    expect(toaster.items.at(-1)).toMatchObject({ message: "Serie 1 registrata.", compact: true, scope: sessionToastScope });
+    harness.clock.now += 60_000;
+    await harness.workout.completeSet(entryId(harness, 0));
+    // L'invito a terminare resta grande: è la prossima cosa da fare.
+    expect(toaster.items.at(-1)).toMatchObject({ compact: false, scope: sessionToastScope });
+
+    toaster.show("Scheda salvata.");
+    toaster.dismissScope(sessionToastScope);
+    expect(toaster.items.map((toast) => toast.message)).toEqual(["Scheda salvata."]);
     harness.app.closeDatabase();
   });
 });

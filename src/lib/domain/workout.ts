@@ -376,6 +376,31 @@ export function updateSet(session: Session, entryId: string, setIndex: number, v
   return { ...session, exercises: replaceAt(session.exercises, index, updated) };
 }
 
+/**
+ * I valori di una serie già fatta da riusare in una serie da fare (§6.6, «Ultima volta»):
+ * ripetizioni e carico, oppure durata e carico, oppure la sola durata. RIR e distanza no:
+ * si sanno solo a fine serie. Null se la serie non è completata o il tipo di misura è diverso.
+ */
+export function reusableSetValues(source: SessionExercise, setIndex: number, measure: SessionExercise["measure"]): SetValues | null {
+  if (source.measure !== measure) {
+    return null;
+  }
+  switch (source.measure) {
+    case "reps": {
+      const set = source.sets[setIndex];
+      return set && isSetCompleted(set) ? { reps: set.reps, weightKg: set.weightKg } : null;
+    }
+    case "time": {
+      const set = source.sets[setIndex];
+      return set && isSetCompleted(set) ? { durationSeconds: set.durationSeconds, weightKg: set.weightKg } : null;
+    }
+    case "cardio": {
+      const set = source.sets[setIndex];
+      return set && isSetCompleted(set) ? { durationSeconds: set.durationSeconds } : null;
+    }
+  }
+}
+
 /** Aggiunge una serie in fondo, con i valori dell'ultima (§6.6). Al massimo 20. */
 export function addSet(session: Session, entryId: string): Session {
   const index = entryIndex(session, entryId);

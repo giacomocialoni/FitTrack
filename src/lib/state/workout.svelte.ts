@@ -34,7 +34,7 @@ import {
   updateSet,
   type WorkoutSummary,
 } from "../domain/workout";
-import { showToast, type ToastAction } from "../ui/toast.svelte";
+import { showToast, type ToastAction, type ToastOptions } from "../ui/toast.svelte";
 import { playAlert, prepareSound } from "./alerts";
 import { type AppState, app } from "./app.svelte";
 
@@ -44,6 +44,17 @@ export type StartResult = "started" | "busy" | "empty" | "failed";
 export interface CompletedSet {
   entryId: string;
   setIndex: number;
+}
+
+/** I messaggi dell'allenamento in corso spariscono quando se ne chiude la schermata. */
+export const sessionToastScope = "session";
+
+/**
+ * Conferme frequenti (serie registrata, esercizio saltato…): piccole, per non coprire la
+ * serie dopo, e un po' più brevi. «Annulla» resta per qualche secondo (§6.6).
+ */
+function quietToast(action: ToastAction, tone: ToastOptions["tone"] = "neutral"): ToastOptions {
+  return { action, tone, compact: true, scope: sessionToastScope, durationMs: 4000 };
 }
 
 /**
@@ -147,11 +158,16 @@ export class WorkoutController {
     const done = after.exercises.find((item) => item.id === entryId);
     const action = this.#undo(before, after);
     if (countOpenSets(after) === 0) {
-      showToast("Tutte le serie completate: termina l'allenamento per salvarlo.", { tone: "success", action });
+      // L'invito a terminare resta grande: è il prossimo passo.
+      showToast("Tutte le serie completate: termina l'allenamento per salvarlo.", {
+        tone: "success",
+        action,
+        scope: sessionToastScope,
+      });
     } else if (done && isExerciseDone(done)) {
-      showToast(`Esercizio completato: ${done.exerciseName}.`, { tone: "success", action });
+      showToast(`Esercizio completato: ${done.exerciseName}.`, quietToast(action, "success"));
     } else {
-      showToast(`Serie ${setIndex + 1} registrata.`, { action });
+      showToast(`Serie ${setIndex + 1} registrata.`, quietToast(action));
     }
     return { entryId, setIndex };
   }
@@ -339,7 +355,7 @@ export class WorkoutController {
     if (after === before || !(await this.#app.setActiveSession(after))) {
       return false;
     }
-    showToast(message(before), { action: this.#undo(before, after) });
+    showToast(message(before), quietToast(this.#undo(before, after)));
     return true;
   }
 

@@ -12,6 +12,9 @@ export interface Toast {
   message: string;
   tone: ToastTone;
   action?: ToastAction;
+  /** Piccolo e con i colori della pagina: per le conferme frequenti, che non devono coprire. */
+  compact: boolean;
+  scope?: string;
 }
 
 export interface ToastOptions {
@@ -19,6 +22,9 @@ export interface ToastOptions {
   /** Per esempio "Annulla". */
   action?: ToastAction;
   durationMs?: number;
+  compact?: boolean;
+  /** La schermata a cui appartiene il messaggio: uscendo da lì sparisce (dismissScope). */
+  scope?: string;
 }
 
 /** Massimo di messaggi visibili insieme. */
@@ -30,7 +36,14 @@ class Toaster {
 
   show(message: string, options: ToastOptions = {}): number {
     const id = this.#nextId++;
-    const toast: Toast = { id, message, tone: options.tone ?? "neutral", action: options.action };
+    const toast: Toast = {
+      id,
+      message,
+      tone: options.tone ?? "neutral",
+      action: options.action,
+      compact: options.compact ?? false,
+      scope: options.scope,
+    };
     this.items = [...this.items.slice(1 - maxVisible), toast];
     const duration = options.durationMs ?? (options.action || toast.tone === "danger" ? 6000 : 3500);
     setTimeout(() => this.dismiss(id), duration);
@@ -39,6 +52,13 @@ class Toaster {
 
   dismiss(id: number): void {
     this.items = this.items.filter((toast) => toast.id !== id);
+  }
+
+  /** Toglie i messaggi di una schermata, per esempio quando la si chiude. */
+  dismissScope(scope: string): void {
+    if (this.items.some((toast) => toast.scope === scope)) {
+      this.items = this.items.filter((toast) => toast.scope !== scope);
+    }
   }
 }
 

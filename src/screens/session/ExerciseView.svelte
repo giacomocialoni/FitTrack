@@ -2,10 +2,10 @@
   import { getExercise } from "../../lib/domain/catalog";
   import { isSetCompleted, lastPerformance } from "../../lib/domain/sessions";
   import { limits, type Session, type SessionExercise } from "../../lib/domain/types";
-  import { openSetIndex, type SetValues, setBlock } from "../../lib/domain/workout";
+  import { openSetIndex, reusableSetValues, type SetValues, setBlock } from "../../lib/domain/workout";
   import { app } from "../../lib/state/app.svelte";
   import Button from "../../lib/ui/Button.svelte";
-  import { describeCompletedSets, describeRest, describeSet, describeTarget } from "../../lib/ui/describe";
+  import { describeRest, describeSet, describeTarget } from "../../lib/ui/describe";
   import { formatLongDate } from "../../lib/ui/format";
   import Icon from "../../lib/ui/Icon.svelte";
   import IconButton from "../../lib/ui/IconButton.svelte";
@@ -48,6 +48,31 @@
   const openIndex = $derived(exercise.skipped ? -1 : openSetIndex(exercise));
   const timing = $derived(session.setTimer?.entryId === exercise.id);
   const blocked = $derived(setBlock(session, exercise.id, now));
+
+  // «Ultima volta»: ogni serie fatta si tocca per riusarne i valori nella serie da fare (§6.6).
+  const lastSets = $derived(
+    last
+      ? last.exercise.sets.flatMap((set, index) =>
+          isSetCompleted(set)
+            ? [{ index, text: describeSet(last.exercise, index), values: reusableSetValues(last.exercise, index, exercise.measure) }]
+            : [],
+        )
+      : [],
+  );
+  const canReuse = $derived(openIndex >= 0 && !timing);
+  // Con l'esercizio, perché passando a un altro questa vista resta la stessa.
+  let copied = $state<{ entryId: string; index: number; message: string } | null>(null);
+  const copiedIndex = $derived(copied?.entryId === exercise.id ? copied.index : null);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function reuse(index: number, values: SetValues): void {
+    onchangeset(openIndex, values);
+    copied = { entryId: exercise.id, index, message: `Valori copiati nella serie ${openIndex + 1}.` };
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copied = null), 1500);
+  }
+
+  $effect(() => () => clearTimeout(copiedTimer));
 </script>
 
 <section class="exercise" aria-labelledby="exercise-name">
@@ -87,9 +112,33 @@
     <div class="last">
       <p class="last-title">Ultima volta · {formatLongDate(new Date(last.session.startedAt))}</p>
       <ul class="last-sets">
-        {#each describeCompletedSets(last.exercise) as text, index (index)}<li>{text}</li>{/each}
+        {#each lastSets as item, position (item.index)}
+          {@const values = item.values}
+          <!-- La serie con lo stesso numero di quella da fare è in evidenza: è il confronto più diretto. -->
+          <li>
+            {#if canReuse && values}
+              <button
+                type="button"
+                class="last-set"
+                class:match={position === openIndex}
+                class:copied={copiedIndex === item.index}
+                aria-label="Usa nella serie {openIndex + 1}: {item.text}"
+                onclick={() => reuse(item.index, values)}
+              >
+                {#if copiedIndex === item.index}<Icon name="check" size={14} />{/if}
+                {item.text}
+              </button>
+            {:else}
+              <span class="last-set">{item.text}</span>
+            {/if}
+          </li>
+        {/each}
       </ul>
+      {#if canReuse && lastSets.some((item) => item.values)}
+        <p class="last-hint">Tocca una serie per usarne i valori nella serie {openIndex + 1}.</p>
+      {/if}
       {#if last.exercise.note}<p class="last-note">{last.exercise.note}</p>{/if}
+      <p class="visually-hidden" role="status">{copied?.message ?? ""}</p>
     </div>
   {/if}
 
@@ -246,12 +295,51 @@
     gap: var(--space-1) var(--space-2);
   }
 
-  .last-sets li {
+  .last-set {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     padding: 2px var(--space-2);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: var(--fill);
+    color: var(--text);
     font-size: 14px;
     font-weight: 600;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  /* Disegnati piccoli, ma con un'area di tocco di 44 px. */
+  button.last-set {
+    position: relative;
+    min-height: 32px;
+  }
+
+  button.last-set::after {
+    position: absolute;
+    inset: -6px -2px;
+    content: "";
+  }
+
+  button.last-set:active {
+    transform: scale(0.95);
+  }
+
+  .last-set.match {
+    border-color: var(--control-border);
+  }
+
+  .last-set.copied {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .last-hint {
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.4;
   }
 
   .last-note {

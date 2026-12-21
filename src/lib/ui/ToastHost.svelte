@@ -32,7 +32,12 @@
 
 <div class="toasts" role="status" aria-live="polite" bind:this={container}>
   {#each toaster.items as toast (toast.id)}
-    <div class="toast" in:fly={{ y: 24, duration: motion(220) }} out:fade={{ duration: motion(160) }}>
+    <div
+      class="toast"
+      class:compact={toast.compact}
+      in:fly={{ y: toast.compact ? 12 : 24, duration: motion(toast.compact ? 180 : 220) }}
+      out:fade={{ duration: motion(160) }}
+    >
       {#if toast.tone === "success"}
         <span class="icon success"><Icon name="check-circle-fill" /></span>
       {:else if toast.tone === "danger"}
@@ -125,5 +130,50 @@
     font-weight: 750;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /*
+   * Compatto: una pillola con i colori della pagina, larga quanto il testo. Per le conferme
+   * che arrivano a ogni serie: si vede, ma non copre i valori della serie dopo.
+   */
+  .toast.compact {
+    gap: var(--space-2);
+    width: auto;
+    min-height: var(--touch);
+    padding: 0 var(--space-1) 0 var(--space-4);
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-full);
+    background: light-dark(var(--raised), var(--fill));
+    color: var(--text);
+  }
+
+  .compact:not(:has(.action)) {
+    padding-right: var(--space-4);
+  }
+
+  .compact .message {
+    padding: var(--space-2) 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .compact .icon {
+    font-size: 18px;
+  }
+
+  .compact .icon.success {
+    color: var(--success);
+  }
+
+  .compact .icon.danger {
+    color: var(--danger);
+  }
+
+  .compact .action {
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    color: var(--accent-text);
+    font-size: 14px;
+    text-decoration: none;
   }
 </style>

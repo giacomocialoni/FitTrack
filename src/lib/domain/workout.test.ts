@@ -20,6 +20,7 @@ import {
   removeExercise,
   removeSet,
   replaceExercise,
+  reusableSetValues,
   selectExercise,
   setBlock,
   setExerciseNote,
@@ -214,6 +215,33 @@ describe("valori delle serie", () => {
       { durationSeconds: 900, distanceKm: null },
     ]);
     expect(updateSet(walked, walk, 0, { distanceKm: null }).exercises[2]!.sets[0]).toMatchObject({ distanceKm: null });
+  });
+
+  it("dall'ultima volta si riusano ripetizioni, carico e durata, mai RIR e distanza", () => {
+    let last = updateSet(begin(), bench, 0, { reps: 10, weightKg: 42.5, rir: 2 });
+    last = completeSet(last, bench, start);
+    const [lastBench, lastPlank, lastWalk] = completeEverything(last, start + 100_000).session.exercises as [
+      SessionExercise,
+      SessionExercise,
+      SessionExercise,
+    ];
+
+    const values = reusableSetValues(lastBench, 0, "reps");
+    expect(values).toEqual({ reps: 10, weightKg: 42.5 });
+    // Come una modifica a mano: i valori passano alle serie da fare che avevano gli stessi.
+    const today = storable(updateSet(begin(), bench, 0, values!));
+    expect(benchSets(today)).toMatchObject([
+      { reps: 10, weightKg: 42.5, rir: null },
+      { reps: 10, weightKg: 42.5, rir: null },
+      { reps: 10, weightKg: 42.5, rir: null },
+    ]);
+
+    expect(reusableSetValues(lastPlank, 1, "time")).toEqual({ durationSeconds: 30, weightKg: 0 });
+    expect(reusableSetValues(lastWalk, 0, "cardio")).toEqual({ durationSeconds: 600 });
+    // Una serie non fatta, che non esiste o di un altro tipo di misura non si riusa.
+    expect(reusableSetValues(begin().exercises[0]!, 0, "reps")).toBeNull();
+    expect(reusableSetValues(lastBench, 5, "reps")).toBeNull();
+    expect(reusableSetValues(lastPlank, 0, "reps")).toBeNull();
   });
 });
 
