@@ -202,14 +202,14 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
   - ultimo allenamento ("oggi", "ieri", "N giorni fa").
 - **Prossimo allenamento consigliato** (§7.4): esercizi, serie, durata stimata e data dell'ultima volta.
   - Si avvia con un tocco.
-  - Si può scegliere un'altra scheda. L'elenco segue l'ordine delle schede e indica la consigliata; quelle senza esercizi non si possono scegliere. Il tocco avvia subito.
+  - Si può scegliere un'altra scheda. L'elenco segue l'ordine delle schede e indica la consigliata con l'etichetta «Prossima»; quelle senza esercizi non si possono scegliere. Il tocco avvia subito.
   - In alternativa si inizia un allenamento libero.
   - Se un allenamento è già in corso, invece di iniziarne un altro si propone di riprenderlo.
 - **Allenamento in corso:** se c'è, viene messo in primo piano con il tempo trascorso, le serie completate e la possibilità di riprenderlo.
 - **Nessuna scheda:** invito a crearne una, a importarla o ad allenarsi a ruota libera. Se ci sono schede ma nessuna ha esercizi, un invito porta alle schede.
 - **Azioni rapide del giorno:**
   - creatina di oggi, con un interruttore;
-  - peso: l'ultima misura, quando è stata presa e la variazione rispetto alla precedente ("stabile" se non cambia). Da qui si aggiunge una misura (§6.8).
+  - peso: l'ultima misura, quando è stata presa e la variazione rispetto alla precedente, scritta come in Stats ("stabile" se non cambia). Da qui si aggiunge una misura (§6.8).
 
 Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del giorno, calendario con il giorno selezionato (§6.2).
 
@@ -221,16 +221,17 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - ritorno rapido a oggi: il pulsante «Oggi» compare quando il mese mostrato o il giorno selezionato non sono quelli di oggi;
   - cambio mese anche con uno swipe orizzontale.
 - **Ogni giorno mostra:**
-  - se ci si è allenati: un anello intorno al numero con la percentuale (verde al 100%), la percentuale scritta e l'icona della categoria della scheda (con più sessioni, la più alta);
+  - se ci si è allenati: un anello intorno al numero con la percentuale (verde al 100%) e l'icona della categoria della scheda (con più sessioni, la più alta). La percentuale è scritta solo sotto il 100%: al 100% basta l'anello verde;
   - la creatina assunta, con l'icona della pillola;
   - il giorno di riposo programmato, con una luna, solo se in quel giorno non ci si è allenati.
   - Oggi ha il numero su fondo pieno; i giorni futuri sono più chiari e non si selezionano.
   - Una legenda spiega i segni; la voce del riposo compare solo se ci sono giorni di riposo programmati.
+  - Lo spazio per percentuali e icone c'è solo nelle settimane che ne hanno: le settimane vuote sono più basse e il mese occupa meno spazio.
 - **Riepilogo del mese:** numero di allenamenti, percentuale media, giorni di creatina.
 - **Selezionando un giorno:**
   - le sessioni di quel giorno (nome, ora, durata, percentuale; «Parziale» se non è completata), con accesso al dettaglio (§6.3);
   - senza sessioni: «Giorno di riposo» se è programmato, altrimenti «Nessun allenamento»;
-  - la creatina del giorno, modificabile (non nei giorni futuri).
+  - la creatina del giorno, modificabile (non nei giorni futuri). Per oggi non si ripete: è già tra le azioni del giorno (§6.1).
   - Tornando dal dettaglio, il calendario mostra ancora il mese e il giorno scelti.
 - **Regola:** una sessione appartiene al giorno locale in cui è iniziata.
 
@@ -262,7 +263,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - data dell'ultima sessione;
   - elenco degli esercizi, consultabile.
 
-  La scheda consigliata è in evidenza, e un segno indica quelle con suggerimenti di progressione. Toccando una scheda si apre il suo dettaglio: suggerimenti, esercizi e azioni.
+  La scheda consigliata è in evidenza, con l'etichetta «Prossima»; un'etichetta dice quanti suggerimenti di progressione ha una scheda («2 progressioni»). Toccando una scheda si apre il suo dettaglio: suggerimenti, esercizi e azioni.
 - **Azioni:**
   - creare;
   - modificare;
@@ -330,8 +331,9 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
 - **Esercizio corrente:**
   - immagini, animate come nel dettaglio (§6.5), e obiettivi;
   - risultati e nota dell'ultima volta in cui è stato eseguito: data, serie (carico × ripetizioni e RIR, oppure durata e distanza) e nota.
+  - Toccando una serie dell'ultima volta, i suoi valori passano nella serie aperta, come se si cambiassero a mano: ripetizioni e carico, oppure durata e carico; mai RIR e distanza. Non durante il timer della serie.
 - **Serie,** secondo il tipo di misura:
-  - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore; il RIR è facoltativo.
+  - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore. Il RIR è facoltativo e si sceglie con un tocco tra 0, 1, 2, 3 e 4+ (4 o più); toccando di nuovo quello scelto si toglie.
   - `time`: il timer della serie conta alla rovescia dalla durata obiettivo e avvisa alla fine.
     - Si può fermare prima o lasciar continuare oltre.
     - Si può annullare: la serie resta da fare. Se il timer gira da almeno 10 s, si chiede conferma.
@@ -339,6 +341,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
     - La durata registrata è quella effettiva, e si può correggere.
     - Il carico è facoltativo.
   - `cardio`: come `time`, più la distanza facoltativa, inserita a fine serie.
+  - Per gli esercizi a corpo libero (§5.1), finché il carico è 0 al suo posto c'è «Corpo libero», con il pulsante «Zavorra» per aggiungerne uno.
   - Ripetizioni e durata possono superare l'obiettivo, ma nella percentuale contano al massimo quanto l'obiettivo.
   - Le serie si completano in ordine: si può completare solo la prima serie non ancora completata dell'esercizio. Non si può farlo durante il recupero né in pausa.
   - Una serie completata si può correggere.
@@ -346,9 +349,10 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
 - **Recupero:**
   - parte da solo dopo una serie, con la durata prevista per l'esercizio, se nella sessione restano serie da fare e il recupero è maggiore di 0;
   - conto alla rovescia con avanzamento, ±15 s, salta, indicazione della prossima serie;
+  - negli ultimi 5 secondi le cifre cambiano colore e pulsano (senza movimento se il sistema chiede di ridurlo);
   - alla fine, se attivo nelle preferenze, avviso sonoro a due toni, più la vibrazione dove disponibile;
   - l'avviso suona solo se la fine è appena passata: se l'app era chiusa o in background, al ritorno non suona in ritardo. Lo stesso vale per la fine del timer della serie;
-  - resta segnalato "recupero finito" finché non si prosegue.
+  - resta segnalato "recupero finito" finché non si prosegue, e il pulsante per completare la serie torna in risalto.
 - **Modifiche al volo:**
   - aggiungere una serie a un esercizio: copia i valori dell'ultima serie;
   - togliere una serie non completata;
@@ -363,6 +367,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - esercizio completato;
   - tutte le serie completate: "termina l'allenamento per salvarlo".
 - **Annulla:** i messaggi di serie registrata, esercizio saltato ed esercizio tolto permettono di annullare l'azione per qualche secondo.
+- I messaggi di serie registrata, esercizio completato, saltato e tolto sono piccoli, per non coprire il recupero. Tutti i messaggi dell'allenamento restano nella sua schermata: uscendo, spariscono.
 
 **Conclusione**
 - Senza serie completate l'allenamento non si salva: si propone di scartarlo.
@@ -392,6 +397,8 @@ In Stats, sezione «Progressi». Conta solo le sessioni completate e parziali.
   - andamento nel tempo: serie a settimana nelle ultime 12 settimane, quella in corso evidenziata.
   - La scelta del gruppo da una mappa del corpo è rimandata (§12).
 - **Esercizi fatti,** dal più recente, ognuno con il suo record principale. Toccandone uno si apre il suo andamento, i record personali e gli allenamenti in cui compare (dieci alla volta, ognuno apre il dettaglio §6.3).
+  - Se gli esercizi sono di più gruppi, sopra l'elenco c'è un filtro per gruppo muscolare, con il numero di esercizi di ciascuno. La scelta resta finché l'app è aperta.
+  - Un trofeo accanto al record segna gli esercizi che lo hanno battuto negli ultimi 30 giorni (§7.12).
 - **Andamento per esercizio** negli ultimi 3 mesi, negli ultimi 12 mesi oppure da sempre: la scelta vale per tutti gli esercizi e resta finché l'app è aperta.
   - Il grafico funziona come quello del peso (§6.8): linea morbida, che entra dal bordo sinistro dall'ultimo allenamento prima del periodo.
   - Quando si seguono due misure, stanno in due fasce dello stesso grafico, con le stesse date: toccando un allenamento si leggono entrambe.
@@ -420,7 +427,7 @@ In Stats, sezione «Peso»; la misura si aggiunge anche dalla panoramica (§6.1)
   - Un momento nel futuro non si accetta: un messaggio lo spiega.
   - Dopo il salvataggio, per qualche secondo si può annullare.
 - **Correggere o eliminare** una misura sbagliata, toccandola tra le ultime misure: peso e momento si cambiano come nell'aggiunta; l'eliminazione chiede conferma. In entrambi i casi, per qualche secondo si può annullare.
-- **Ultima misura** e variazione rispetto alla precedente.
+- **Ultima misura** e variazione rispetto alla precedente. La variazione ha il segno ed è al decimo di kg ("+0,3 kg", "−0,2 kg"); se arrotondata è zero si scrive "stabile".
 - **Andamento** negli ultimi 7 giorni, 30 giorni o 12 mesi.
   - L'asse del tempo copre tutto il periodo, anche i giorni senza misure, senza inventare punti.
   - Una linea morbida passa per ogni misura, senza salire o scendere oltre i valori misurati. Se c'è una misura prima del periodo, la linea entra dal bordo sinistro venendo da quella.
@@ -535,6 +542,14 @@ In quel caso vale la prima riga che corrisponde:
 | `reps` | 3 serie × 10 ripetizioni, carico iniziale suggerito (§5.1), recupero 90 s |
 | `time` | 3 serie × 30 s, 0 kg, recupero 60 s |
 | `cardio` | 1 serie × 20 minuti, recupero 0 s |
+
+**7.12 Record recente** (elenco degli esercizi, §6.7).
+- Il record principale è quello scritto nella riga:
+  - carico massimo per `reps`, oppure ripetizioni massime se l'esercizio non è mai stato fatto con carico;
+  - serie più lunga per `time`;
+  - distanza totale per `cardio`, oppure durata totale se la distanza non è mai stata registrata.
+- Una sessione lo batte se supera il migliore delle sessioni precedenti. La prima sessione non lo batte: serve un valore di prima.
+- Il trofeo c'è se l'ultima sessione che l'ha battuto è degli ultimi 30 giorni, oggi compreso.
 
 ## 8. Importazione, esportazione e compatibilità
 
