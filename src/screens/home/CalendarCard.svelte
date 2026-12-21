@@ -99,6 +99,11 @@
     selected = day.key;
   }
 
+  /** La percentuale si scrive solo se manca qualcosa: al 100% lo dice già l'anello verde. */
+  function partialPercent(day: CalendarDay): number | null {
+    return day.workout && day.workout.percent < 100 ? day.workout.percent : null;
+  }
+
   function describeDay(day: CalendarDay): string {
     const date = formatLongDate(fromDateKey(day.key), today);
     const details: string[] = [];
@@ -141,46 +146,54 @@
   >
     {#key `${month.year}-${month.month}`}
       <div class="grid" in:fly={{ x: direction * 48, duration: motion(direction === 0 ? 0 : 220), opacity: 0 }}>
-        {#each view.weeks.flat() as day, cell (day?.key ?? `vuoto-${cell}`)}
-          {#if day}
-            <button
-              type="button"
-              class="day"
-              class:today={day.today}
-              class:selected={day.key === selected}
-              class:future={day.future}
-              disabled={day.future}
-              aria-pressed={day.key === selected}
-              aria-current={day.today ? "date" : undefined}
-              aria-label={describeDay(day)}
-              onclick={() => select(day)}
-            >
-              {#if day.workout}
-                <Ring
-                  value={day.workout.percent / 100}
-                  label=""
-                  size={32}
-                  thickness={3}
-                  tone={day.workout.percent >= 100 ? "success" : "accent"}
-                >
-                  <span class="number num">{fromDateKey(day.key).getDate()}</span>
-                </Ring>
-              {:else}
-                <span class="plain"><span class="number num">{fromDateKey(day.key).getDate()}</span></span>
-              {/if}
-              <span class="percent num">{day.workout ? `${day.workout.percent}%` : ""}</span>
-              <span class="marks">
+        {#each view.weeks as week, row (row)}
+          <!-- Una settimana senza segni è più bassa: lo spazio per percentuali e icone c'è solo se serve. -->
+          {@const percents = week.some((day) => day !== null && partialPercent(day) !== null)}
+          {@const marks = week.some((day) => day !== null && (day.workout !== null || day.restDay || day.creatine))}
+          {#each week as day, column (day?.key ?? `vuoto-${row}-${column}`)}
+            {#if day}
+              {@const partial = partialPercent(day)}
+              <button
+                type="button"
+                class="day"
+                class:today={day.today}
+                class:selected={day.key === selected}
+                class:future={day.future}
+                disabled={day.future}
+                aria-pressed={day.key === selected}
+                aria-current={day.today ? "date" : undefined}
+                aria-label={describeDay(day)}
+                onclick={() => select(day)}
+              >
                 {#if day.workout}
-                  <CategoryIcon category={day.workout.category} size={13} />
-                {:else if day.restDay}
-                  <Icon name="moon" size={12} />
+                  <Ring
+                    value={day.workout.percent / 100}
+                    label=""
+                    size={32}
+                    thickness={3}
+                    tone={day.workout.percent >= 100 ? "success" : "accent"}
+                  >
+                    <span class="number num">{fromDateKey(day.key).getDate()}</span>
+                  </Ring>
+                {:else}
+                  <span class="plain"><span class="number num">{fromDateKey(day.key).getDate()}</span></span>
                 {/if}
-                {#if day.creatine}<span class="creatine"><Icon name="pill" size={12} /></span>{/if}
-              </span>
-            </button>
-          {:else}
-            <span class="blank"></span>
-          {/if}
+                {#if percents}<span class="percent num">{partial === null ? "" : `${partial}%`}</span>{/if}
+                {#if marks}
+                  <span class="marks">
+                    {#if day.workout}
+                      <CategoryIcon category={day.workout.category} size={13} />
+                    {:else if day.restDay}
+                      <Icon name="moon" size={12} />
+                    {/if}
+                    {#if day.creatine}<span class="creatine"><Icon name="pill" size={12} /></span>{/if}
+                  </span>
+                {/if}
+              </button>
+            {:else}
+              <span class="blank"></span>
+            {/if}
+          {/each}
         {/each}
       </div>
     {/key}

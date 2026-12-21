@@ -61,7 +61,8 @@
       subtitle={day.restDay ? "Programmato nelle impostazioni" : undefined}
     />
   {/each}
-  {#if !day.future}
+  <!-- La creatina di oggi è già tra le azioni del giorno, poco sopra (§6.1): qui sarebbe un doppione. -->
+  {#if !day.future && !day.today}
     <ListRow
       icon="pill"
       iconTone="accent"
