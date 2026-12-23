@@ -152,6 +152,8 @@
         format={formatClock}
         parse={parseClock}
       />
+      <Stepper label="Carico" layout="stacked" bind:value={weight} min={0} max={500} decimals={2} unit="kg" />
+      <Stepper label="Ripetizioni" layout="stacked" bind:value={reps} min={1} max={100} unit="rip" />
     </div>
     <p class="note">Valori: {formatKg(weight)} · {reps} ripetizioni · {formatClock(restSeconds)} di recupero</p>
   </Card>

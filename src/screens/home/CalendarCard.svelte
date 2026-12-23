@@ -17,6 +17,7 @@
   import IconButton from "../../lib/ui/IconButton.svelte";
   import { motion } from "../../lib/ui/motion.svelte";
   import Ring from "../../lib/ui/Ring.svelte";
+  import { swipeHandlers } from "../../lib/ui/swipe";
 
   interface Props {
     index: CalendarIndex;
@@ -65,37 +66,10 @@
     selected = todayKey;
   }
 
-  // Swipe orizzontale sui giorni: cambia mese. Quello verticale resta lo scorrimento della pagina.
-  let swipe: { id: number; x: number; y: number } | null = null;
-  let swiped = false;
-
-  function swipeStart(event: PointerEvent): void {
-    if (event.pointerType === "mouse" && event.button !== 0) {
-      return;
-    }
-    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    swiped = false;
-  }
-
-  function swipeEnd(event: PointerEvent): void {
-    if (!swipe || swipe.id !== event.pointerId) {
-      return;
-    }
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-      swiped = true;
-      go(dx < 0 ? 1 : -1);
-    }
-  }
+  // Swipe orizzontale sui giorni: cambia mese. Il tocco che lo chiude non seleziona un giorno.
+  const swipe = swipeHandlers(go);
 
   function select(day: CalendarDay): void {
-    // Il tocco che chiude uno swipe non seleziona un giorno.
-    if (swiped) {
-      swiped = false;
-      return;
-    }
     selected = day.key;
   }
 
@@ -140,9 +114,7 @@
     class="days"
     role="group"
     aria-label="Giorni di {formatMonthYear(firstDay)}"
-    onpointerdown={swipeStart}
-    onpointerup={swipeEnd}
-    onpointercancel={() => (swipe = null)}
+    {...swipe}
   >
     {#key `${month.year}-${month.month}`}
       <div class="grid" in:fly={{ x: direction * 48, duration: motion(direction === 0 ? 0 : 220), opacity: 0 }}>

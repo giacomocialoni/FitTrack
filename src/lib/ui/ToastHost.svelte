@@ -35,6 +35,7 @@
     <div
       class="toast"
       class:compact={toast.compact}
+      class:scoped={toast.scope !== undefined}
       in:fly={{ y: toast.compact ? 12 : 24, duration: motion(toast.compact ? 180 : 220) }}
       out:fade={{ duration: motion(160) }}
     >
@@ -98,6 +99,12 @@
     box-shadow: var(--shadow-raised);
     color: var(--bg);
     pointer-events: auto;
+  }
+
+  /* Uno alla volta: chi arriva e chi va via si danno il cambio nello stesso punto, senza salti. */
+  .toast.scoped {
+    grid-area: 1 / 1;
+    align-self: end;
   }
 
   .icon {

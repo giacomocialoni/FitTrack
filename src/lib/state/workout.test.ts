@@ -187,6 +187,17 @@ describe("messaggi e annulla", () => {
     harness.app.closeDatabase();
   });
 
+  it("Annulla dopo l'ultima serie riporta anche all'esercizio di prima", async () => {
+    const harness = await open();
+    await harness.workout.startFromPlan(makePlan("corta", [repsEntry("curl-manubri", 1, 10, 8, 30), repsEntry("dead-bug", 1, 10, 0, 30)]));
+    await harness.workout.completeSet(entryId(harness, 0));
+    expect(harness.workout.session!.selectedExerciseIndex).toBe(1);
+    toaster.items.at(-1)!.action!.run();
+    expect(harness.workout.session!.selectedExerciseIndex).toBe(0);
+    expect(harness.workout.session!.exercises[0]!.sets[0]!.completedAt).toBeNull();
+    harness.app.closeDatabase();
+  });
+
   it("dice quando un esercizio è completato e quando sono finite tutte le serie", async () => {
     const harness = await open();
     await harness.workout.startFromPlan(makePlan("corta", [repsEntry("curl-manubri", 1, 10, 8, 30), repsEntry("dead-bug", 1, 10, 0, 30)]));
@@ -195,6 +206,24 @@ describe("messaggi e annulla", () => {
     harness.clock.now += 60_000;
     await harness.workout.completeSet(entryId(harness, 1));
     expect(toaster.items.at(-1)!.message).toBe("Tutte le serie completate: termina l'allenamento per salvarlo.");
+    harness.app.closeDatabase();
+  });
+
+  it("mostra un messaggio dell'allenamento alla volta, senza toccare gli altri", async () => {
+    const harness = await open();
+    toaster.dismissScope(sessionToastScope);
+    const others = toaster.items.length;
+    toaster.show("Scheda salvata.");
+    await harness.workout.startFromPlan(plan);
+    const bench = entryId(harness, 0);
+    await harness.workout.completeSet(bench);
+    await harness.workout.skipRest();
+    await harness.workout.completeSet(bench);
+    expect(toaster.items.filter((toast) => toast.scope === sessionToastScope).map((toast) => toast.message)).toEqual([
+      "Serie 2 registrata.",
+    ]);
+    expect(toaster.items).toHaveLength(others + 2);
+    toaster.dismiss(toaster.items.find((toast) => toast.message === "Scheda salvata.")!.id);
     harness.app.closeDatabase();
   });
 

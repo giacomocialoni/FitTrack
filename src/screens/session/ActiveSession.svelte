@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { fly, type TransitionConfig } from "svelte/transition";
   import { countCompletedSets, countPlannedSets, isSetCompleted } from "../../lib/domain/sessions";
   import { elapsedSeconds, setTimerState } from "../../lib/domain/timers";
   import { limits, type Session, type SessionExercise } from "../../lib/domain/types";
@@ -17,14 +19,13 @@
   import EmptyState from "../../lib/ui/EmptyState.svelte";
   import Button from "../../lib/ui/Button.svelte";
   import { formatClock } from "../../lib/ui/format";
-  import Icon from "../../lib/ui/Icon.svelte";
   import IconButton from "../../lib/ui/IconButton.svelte";
-  import { reducedMotion } from "../../lib/ui/motion.svelte";
-  import ProgressBar from "../../lib/ui/ProgressBar.svelte";
+  import { motion } from "../../lib/ui/motion.svelte";
   import { showToast, toaster } from "../../lib/ui/toast.svelte";
   import ExerciseDetailSheet from "../exercises/ExerciseDetailSheet.svelte";
   import ExercisePickerSheet from "../exercises/ExercisePickerSheet.svelte";
   import ExerciseListSheet from "./ExerciseListSheet.svelte";
+  import ExerciseStrip from "./ExerciseStrip.svelte";
   import ExerciseView from "./ExerciseView.svelte";
   import NoteSheet from "./NoteSheet.svelte";
   import SessionPanel, { type PrimaryAction } from "./SessionPanel.svelte";
@@ -81,14 +82,36 @@
   // I messaggi dell'allenamento (con il loro «Annulla») restano qui: non seguono altrove.
   $effect(() => () => toaster.dismissScope(sessionToastScope));
 
-  // Cambiando esercizio si torna in cima, dove ci sono immagini e obiettivi.
+  // Cambiando esercizio si riparte dall'alto, dove ci sono immagine e obiettivi. Subito, senza
+  // animazione: poi ExerciseView porta in vista la serie da fare, se resta sotto il pannello.
   let shownIndex: number | null = null;
   $effect(() => {
     if (shownIndex !== null && shownIndex !== index) {
-      window.scrollTo({ top: 0, behavior: reducedMotion.current ? "auto" : "smooth" });
+      window.scrollTo({ top: 0 });
     }
     shownIndex = index;
   });
+
+  // L'esercizio nuovo entra dal lato giusto: da destra andando avanti, da sinistra tornando indietro.
+  let enteredIndex = untrack(() => index);
+
+  function enter(node: Element): TransitionConfig {
+    const step = Math.sign(index - enteredIndex);
+    enteredIndex = index;
+    return fly(node, { x: step * 24, opacity: 0, duration: motion(240) });
+  }
+
+  function swipeTo(target: number): void {
+    if (target < 0 || target >= count) {
+      return;
+    }
+    // A differenza di un tocco, uno swipe non chiude il campo in cui si sta scrivendo:
+    // lo si chiude prima, così il valore resta a questo esercizio e non passa al prossimo.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    void workout.select(target);
+  }
 
   // --- Azioni ----------------------------------------------------------------------
 
@@ -96,7 +119,8 @@
   async function complete(entry: SessionExercise): Promise<void> {
     const result = await workout.completeSet(entry.id);
     if (result && entry.measure === "cardio") {
-      openSet(result.entryId, result.setIndex, "Serie completata: aggiungi la distanza, se vuoi.");
+      // Il nome serve: sotto il foglio si vede già il prossimo esercizio.
+      openSet(result.entryId, result.setIndex, `${entry.exerciseName}: serie completata. Aggiungi la distanza, se vuoi.`);
     }
   }
 
@@ -195,22 +219,14 @@
 
   // --- Azione principale e menu ------------------------------------------------------
 
-  const primary = $derived.by((): PrimaryAction | null => {
-    if (count === 0) {
-      return { label: "Aggiungi esercizi", icon: "list-plus", run: () => (addOpen = true) };
-    }
+  const primary = $derived.by((): PrimaryAction => {
     const entry = exercise;
     if (entry && isExercisePending(entry)) {
       const setIndex = openSetIndex(entry);
       if (entry.measure === "reps") {
         return { label: `Completa la serie ${setIndex + 1}`, icon: "check", run: () => void complete(entry) };
       }
-      const seconds = entry.sets[setIndex]?.durationSeconds ?? entry.durationTargetSeconds;
-      return {
-        label: `Avvia la serie ${setIndex + 1} · ${formatClock(seconds)}`,
-        icon: "play-fill",
-        run: () => void workout.startSetTimer(entry.id),
-      };
+      return { label: `Avvia la serie ${setIndex + 1}`, icon: "play-fill", run: () => void workout.startSetTimer(entry.id) };
     }
     if (nextPendingIndex(session) !== null) {
       return { label: "Prossimo esercizio", icon: "arrow-right", run: () => void workout.goToNextPending() };
@@ -281,65 +297,47 @@
 <div class="session">
   <header class="top">
     <IconButton icon="caret-down" label="Riduci l'allenamento" variant="filled" onclick={() => router.back()} />
-    <h1 class="top-title">{session.planName}</h1>
-    <IconButton icon="dots-three" label="Azioni dell'allenamento" variant="filled" onclick={() => (sessionMenuOpen = true)} />
+    <div class="titles">
+      <h1>{session.planName}</h1>
+      <p class="status">
+        <span class="num">{formatClock(elapsedSeconds(session, now))}</span>
+        {#if count > 0}
+          <span aria-hidden="true">· {done}/{planned} serie</span>
+          <span class="visually-hidden">{done} di {planned} serie completate</span>
+        {/if}
+      </p>
+    </div>
+    <div class="buttons">
+      <IconButton
+        icon={paused ? "play-fill" : "pause-fill"}
+        label={paused ? "Riprendi l'allenamento" : "Metti in pausa l'allenamento"}
+        variant={paused ? "accent" : "filled"}
+        onclick={() => void (paused ? workout.resume() : workout.pause())}
+      />
+      <IconButton icon="dots-three" label="Azioni dell'allenamento" variant="filled" onclick={() => (sessionMenuOpen = true)} />
+    </div>
   </header>
 
-  <section class="clock" aria-label="Tempo e avanzamento">
-    <div class="clock-row">
-      <div>
-        <p class="elapsed num" class:paused>{formatClock(elapsedSeconds(session, now))}</p>
-        <p class="status">
-          {#if paused}<Icon name="pause-fill" /> In pausa{:else}In corso{/if} · {done} di {planned} serie
-        </p>
-      </div>
-      <button
-        type="button"
-        class="pause"
-        class:paused
-        aria-label={paused ? "Riprendi l'allenamento" : "Metti in pausa l'allenamento"}
-        onclick={() => void (paused ? workout.resume() : workout.pause())}
-      >
-        <Icon name={paused ? "play-fill" : "pause-fill"} />
-      </button>
-    </div>
-    <ProgressBar value={planned > 0 ? done / planned : 0} label="Serie completate" valueText="{done} su {planned}" size="sm" />
-  </section>
-
   {#if exercise}
-    <nav class="exercise-nav" aria-label="Esercizi">
-      <IconButton
-        icon="caret-left"
-        label="Esercizio precedente"
-        disabled={index === 0}
-        onclick={() => void workout.select(index - 1)}
-      />
-      <button type="button" class="nav-title" onclick={() => (listOpen = true)}>
-        Esercizio {index + 1} di {count}
-        <Icon name="caret-down" />
-      </button>
-      <IconButton
-        icon="caret-right"
-        label="Esercizio successivo"
-        disabled={index >= count - 1}
-        onclick={() => void workout.select(index + 1)}
-      />
-    </nav>
+    <ExerciseStrip {session} onselect={(target) => void workout.select(target)} onadd={() => (addOpen = true)} />
 
-    <ExerciseView
-      {session}
-      {exercise}
-      {now}
-      ondetail={() => (detailOpen = true)}
-      onmenu={() => (exerciseMenuOpen = true)}
-      onnote={() => openExerciseNote(exercise)}
-      onunskip={() => void workout.unskipExercise(exercise.id)}
-      oneditset={(setIndex) => openSet(exercise.id, setIndex)}
-      onchangeset={(setIndex, values) => changeSet(exercise.id, setIndex, values)}
-      onremoveset={(setIndex) => void workout.removeSet(exercise.id, setIndex)}
-      onaddset={() => void workout.addSet(exercise.id)}
-      oncompletewithouttimer={() => void complete(exercise)}
-    />
+    {#key exercise.id}
+      <div in:enter>
+        <ExerciseView
+          {session}
+          {exercise}
+          {now}
+          onswipe={(step) => swipeTo(index + step)}
+          ondetail={() => (detailOpen = true)}
+          onmenu={() => (exerciseMenuOpen = true)}
+          onnote={() => openExerciseNote(exercise)}
+          onunskip={() => void workout.unskipExercise(exercise.id)}
+          oneditset={(setIndex) => openSet(exercise.id, setIndex)}
+          onchangeset={(setIndex, values) => changeSet(exercise.id, setIndex, values)}
+          onaddset={() => void workout.addSet(exercise.id)}
+        />
+      </div>
+    {/key}
   {:else}
     <EmptyState icon="list-plus" title="Scegli gli esercizi" level={2}>
       Aggiungi dal catalogo quelli che vuoi fare: puoi aggiungerne altri in qualunque momento.
@@ -362,12 +360,20 @@
   <SessionPanel
     {session}
     {now}
+    {exercise}
     {primary}
     onresume={() => void workout.resume()}
     onfinishtimer={() => void finishTimer()}
     oncanceltimer={() => void cancelTimer()}
     onadjustrest={(delta) => void workout.adjustRest(delta)}
     onskiprest={() => void workout.skipRest()}
+    onchangeset={changeSet}
+    oneditset={openSet}
+    oncompletewithouttimer={() => {
+      if (exercise) {
+        void complete(exercise);
+      }
+    }}
   />
 {/if}
 
@@ -442,108 +448,46 @@
 <style>
   .session {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-5);
+    gap: var(--space-3);
     max-width: var(--content-max);
     margin: 0 auto;
     padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--page-padding) var(--space-6);
   }
 
+  /* Il titolo sta al centro dello schermo; se è lungo usa tutto lo spazio tra i pulsanti. */
   .top {
     display: grid;
-    grid-template-columns: var(--touch) minmax(0, 1fr) var(--touch);
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
     gap: var(--space-2);
   }
 
-  .top-title {
+  .titles {
+    text-align: center;
+  }
+
+  h1 {
     overflow: hidden;
     font-size: 17px;
     font-weight: 700;
-    text-align: center;
+    line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .clock {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .clock-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-
-  .elapsed {
-    font-size: 52px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-
-  .elapsed.paused {
-    color: var(--text-2);
-  }
-
   .status {
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .buttons {
     display: flex;
-    align-items: center;
     gap: var(--space-1);
-    margin-top: var(--space-2);
-    color: var(--text-2);
-    font-size: 15px;
-    font-weight: 550;
-  }
-
-  .pause {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 60px;
-    height: 60px;
-    border-radius: var(--radius-full);
-    background: var(--fill-strong);
-    color: var(--text);
-    font-size: 26px;
-    transition: transform var(--duration-fast) var(--ease-out);
-  }
-
-  .pause.paused {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-
-  .pause:active {
-    transform: scale(0.94);
-  }
-
-  .exercise-nav {
-    display: grid;
-    grid-template-columns: var(--touch) minmax(0, 1fr) var(--touch);
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-  }
-
-  .nav-title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-height: var(--touch);
-    border-radius: var(--radius-md);
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .nav-title :global(svg) {
-    color: var(--text-2);
+    justify-self: end;
   }
 
   .session-note {

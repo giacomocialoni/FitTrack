@@ -97,6 +97,44 @@ export function describeSet(exercise: SessionExercise, index: number): string {
   }
 }
 
+/** Una serie in due parti: il risultato e, in piccolo, il resto (RIR, carico o distanza). */
+export interface SetParts {
+  main: string;
+  detail: string | null;
+}
+
+/**
+ * Una serie per le righe dell'allenamento: "40 kg × 8" e "RIR 2", "45 s" e "5 kg",
+ * "20 min" e "2,4 km". `short` toglie l'unità e abbrevia: "40 × 8", "12 rip". Null se non esiste.
+ */
+export function describeSetParts(exercise: SessionExercise, index: number, short = false): SetParts | null {
+  switch (exercise.measure) {
+    case "reps": {
+      const set = exercise.sets[index];
+      if (!set) {
+        return null;
+      }
+      const loaded = `${short ? formatNumber(set.weightKg, 2) : formatKg(set.weightKg)} × ${set.reps}`;
+      return {
+        main: set.weightKg > 0 ? loaded : `${set.reps} ${short ? "rip" : "ripetizioni"}`,
+        detail: set.rir === null ? null : `RIR ${set.rir}`,
+      };
+    }
+    case "time": {
+      const set = exercise.sets[index];
+      return set
+        ? { main: formatDuration(set.durationSeconds), detail: set.weightKg > 0 ? formatKg(set.weightKg) : null }
+        : null;
+    }
+    case "cardio": {
+      const set = exercise.sets[index];
+      return set
+        ? { main: formatDuration(set.durationSeconds), detail: set.distanceKm === null ? null : formatKm(set.distanceKm) }
+        : null;
+    }
+  }
+}
+
 /** Le serie completate, una per voce: per "l'ultima volta" e per il riepilogo. */
 export function describeCompletedSets(exercise: SessionExercise): string[] {
   return exercise.sets.flatMap((set, index) => (isSetCompleted(set) ? [describeSet(exercise, index)] : []));

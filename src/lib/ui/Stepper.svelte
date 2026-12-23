@@ -17,6 +17,8 @@
     format?: (value: number) => string;
     parse?: (text: string) => number | null;
     size?: "md" | "lg";
+    /** stacked: numero grande sopra, − e + larghi sotto, per il pannello dell'allenamento. */
+    layout?: "inline" | "stacked";
     disabled?: boolean;
     onchange?: (value: number) => void;
   }
@@ -33,6 +35,7 @@
     format = (number: number) => formatNumber(number, decimals),
     parse = parseDecimal,
     size = "md",
+    layout = "inline",
     disabled = false,
     onchange,
   }: Props = $props();
@@ -41,6 +44,8 @@
   const range = $derived({ min, max, step, decimals });
   let draft = $state<string | null>(null);
   const shown = $derived(draft ?? format(value));
+  /** Larghezza del numero in cifre: virgola e due punti ne occupano mezza. */
+  const digits = $derived(Math.max(1, shown.length - (shown.match(/[,.:]/g)?.length ?? 0) / 2));
 
   function set(next: number): boolean {
     if (next === value) {
@@ -93,7 +98,7 @@
   }
 </script>
 
-<div class="stepper {size}" class:disabled>
+<div class="stepper {size} {layout}" class:disabled>
   {#if showLabel}
     <label class="label" for={id}>{label}</label>
   {/if}
@@ -112,35 +117,36 @@
     >
       <Icon name="minus" />
     </button>
-    <div class="value">
-      <input
-        {id}
-        class="num"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        enterkeyhint="done"
-        aria-label={showLabel ? undefined : label}
-        {disabled}
-        value={shown}
-        style:width="{Math.min(Math.max(2, shown.length), 8) + 0.5}ch"
-        onfocus={(event) => {
-          draft = format(value);
-          event.currentTarget.select();
-        }}
-        oninput={(event) => (draft = event.currentTarget.value)}
-        onblur={commit}
-        onkeydown={(event) => {
-          if (event.key === "Enter") {
-            event.currentTarget.blur();
-          } else if (event.key === "Escape") {
-            draft = null;
-            event.currentTarget.blur();
-          }
-        }}
-      />
+    <!-- Tutto lo spazio tra i pulsanti porta al campo, non solo il numero. -->
+    <label class="value">
+      <span class="number figure" data-text={shown} style:--digits={digits}>
+        <input
+          {id}
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          enterkeyhint="done"
+          aria-label={showLabel ? undefined : label}
+          {disabled}
+          value={shown}
+          onfocus={(event) => {
+            draft = format(value);
+            event.currentTarget.select();
+          }}
+          oninput={(event) => (draft = event.currentTarget.value)}
+          onblur={commit}
+          onkeydown={(event) => {
+            if (event.key === "Enter") {
+              event.currentTarget.blur();
+            } else if (event.key === "Escape") {
+              draft = null;
+              event.currentTarget.blur();
+            }
+          }}
+        />
+      </span>
       {#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
-    </div>
+    </label>
     <button
       type="button"
       class="step"
@@ -203,7 +209,6 @@
     cursor: not-allowed;
   }
 
-  /* Mai più stretto del numero: se manca spazio si vede subito, invece di tagliare il valore. */
   .value {
     display: flex;
     align-items: baseline;
@@ -211,16 +216,36 @@
     gap: var(--space-1);
   }
 
-  /* Largo quanto il numero (larghezza impostata sopra), così l'unità gli resta accanto. */
+  /*
+   * Il campo sta sopra una copia nascosta del numero, che gli dà la larghezza giusta:
+   * così l'unità resta accanto e il valore non si taglia mai.
+   */
+  .number {
+    position: relative;
+    min-width: 1.2ch;
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  .number::after {
+    padding: 0 0.06em;
+    visibility: hidden;
+    white-space: pre;
+    content: attr(data-text);
+  }
+
   input {
-    min-width: 0;
-    max-width: 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     padding: 0;
     border: 0;
     background: none;
-    font-size: 28px;
-    font-weight: 700;
+    letter-spacing: inherit;
     text-align: center;
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   input:focus-visible {
@@ -244,8 +269,53 @@
     font-size: 26px;
   }
 
-  .lg input {
+  .lg .number {
     font-size: 36px;
+  }
+
+  /* Il numero si legge da lontano; i pulsanti prendono tutta la larghezza, sempre nello stesso punto. */
+  .stacked .row {
+    grid-template: "value value" 48px "minus plus" 48px / minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) 6px;
+    padding: 0;
+    background: none;
+  }
+
+  .stacked .value {
+    grid-area: value;
+    border-radius: var(--radius-md);
+    container-type: inline-size;
+  }
+
+  .stacked .step {
+    grid-area: minus;
+    width: 100%;
+    background: var(--fill);
+  }
+
+  .stacked .value + .step {
+    grid-area: plus;
+  }
+
+  /* "142,25" si rimpicciolisce quanto basta per stare nella colonna, con l'unità accanto. */
+  .stacked .number {
+    font-size: min(46px, calc((100cqw - 28px) / (var(--digits) * 0.64 + 0.12)));
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 48px;
+  }
+
+  .stacked .unit {
+    font-size: 17px;
+  }
+
+  .stacked .row:has(input:focus-visible) {
+    outline: none;
+  }
+
+  .stacked .value:has(input:focus-visible) {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
   }
 
   .disabled {

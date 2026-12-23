@@ -23,7 +23,10 @@ export interface ToastOptions {
   action?: ToastAction;
   durationMs?: number;
   compact?: boolean;
-  /** La schermata a cui appartiene il messaggio: uscendo da lì sparisce (dismissScope). */
+  /**
+   * La schermata a cui appartiene il messaggio. Se ne vede uno alla volta: il nuovo prende il
+   * posto del precedente. Uscendo dalla schermata sparisce (dismissScope).
+   */
   scope?: string;
 }
 
@@ -44,7 +47,8 @@ class Toaster {
       compact: options.compact ?? false,
       scope: options.scope,
     };
-    this.items = [...this.items.slice(1 - maxVisible), toast];
+    const others = toast.scope === undefined ? this.items : this.items.filter((item) => item.scope !== toast.scope);
+    this.items = [...others.slice(1 - maxVisible), toast];
     const duration = options.durationMs ?? (options.action || toast.tone === "danger" ? 6000 : 3500);
     setTimeout(() => this.dismiss(id), duration);
     return id;

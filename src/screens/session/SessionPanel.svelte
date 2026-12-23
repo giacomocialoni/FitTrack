@@ -11,26 +11,54 @@
 
 <script lang="ts">
   import { restFraction, restState, setTimerState } from "../../lib/domain/timers";
-  import type { Session } from "../../lib/domain/types";
-  import { upcomingSet } from "../../lib/domain/workout";
+  import type { Session, SessionExercise } from "../../lib/domain/types";
+  import {
+    isExercisePending,
+    isUpNext,
+    nextPendingIndex,
+    openSetIndex,
+    type SetValues,
+    upcomingSet,
+  } from "../../lib/domain/workout";
   import Button from "../../lib/ui/Button.svelte";
   import { describeSet } from "../../lib/ui/describe";
   import { formatClock } from "../../lib/ui/format";
   import Icon from "../../lib/ui/Icon.svelte";
   import ProgressBar from "../../lib/ui/ProgressBar.svelte";
+  import SetEditor from "./SetEditor.svelte";
 
   interface Props {
     session: Session;
     now: number;
-    primary: PrimaryAction | null;
+    /** L'esercizio mostrato, se ce n'è uno. */
+    exercise: SessionExercise | null;
+    primary: PrimaryAction;
     onresume: () => void;
     onfinishtimer: () => void;
     oncanceltimer: () => void;
     onadjustrest: (deltaSeconds: number) => void;
     onskiprest: () => void;
+    onchangeset: (entryId: string, setIndex: number, values: SetValues) => void;
+    /** Apre il foglio di una serie: dal recupero, per cambiare quella dopo. */
+    oneditset: (entryId: string, setIndex: number) => void;
+    /** Serie a tempo o cardio registrata senza usare il timer. */
+    oncompletewithouttimer: () => void;
   }
 
-  let { session, now, primary, onresume, onfinishtimer, oncanceltimer, onadjustrest, onskiprest }: Props = $props();
+  let {
+    session,
+    now,
+    exercise,
+    primary,
+    onresume,
+    onfinishtimer,
+    oncanceltimer,
+    onadjustrest,
+    onskiprest,
+    onchangeset,
+    oneditset,
+    oncompletewithouttimer,
+  }: Props = $props();
 
   const rest = $derived(restState(session, now));
   /** Ultimi secondi del recupero: il tempo cambia colore e ogni secondo "batte" (§6.6). */
@@ -41,13 +69,33 @@
     timer.kind === "none" ? undefined : session.exercises.find((item) => item.id === timer.entryId),
   );
 
-  const nextText = $derived.by(() => {
-    const next = upcomingSet(session);
-    const exercise = next ? session.exercises[next.exerciseIndex] : undefined;
-    if (!next || !exercise) {
+  /** La serie dopo il recupero; il nome dell'esercizio serve solo se sopra se ne sta guardando un altro. */
+  const next = $derived.by(() => {
+    const upcoming = upcomingSet(session);
+    const entry = upcoming ? session.exercises[upcoming.exerciseIndex] : undefined;
+    if (!upcoming || !entry) {
       return null;
     }
-    return `${exercise.exerciseName} · serie ${next.setIndex + 1} di ${exercise.sets.length} · ${describeSet(exercise, next.setIndex)}`;
+    return {
+      entryId: entry.id,
+      setIndex: upcoming.setIndex,
+      name: upcoming.exerciseIndex === session.selectedExerciseIndex ? null : entry.exerciseName,
+      text: describeSet(entry, upcoming.setIndex),
+    };
+  });
+
+  /** L'esercizio mostrato non ha più serie da fare: si dice perché, e cosa viene dopo. */
+  const closed = $derived.by(() => {
+    const pending = nextPendingIndex(session);
+    const following = pending === null ? undefined : session.exercises[pending];
+    return {
+      title: exercise?.skipped
+        ? "Esercizio saltato"
+        : following
+          ? "Esercizio completato"
+          : "Tutte le serie completate",
+      subtitle: following ? `Prossimo: ${following.exerciseName}` : "Termina l'allenamento per salvarlo.",
+    };
   });
 
   // Cosa VoiceOver annuncia: solo i passaggi importanti, mai il conto dei secondi.
@@ -57,6 +105,9 @@
     }
     if (timer.kind !== "none") {
       return timer.remainingSeconds === 0 ? "Obiettivo della serie raggiunto" : "";
+    }
+    if (isUpNext(session, now) && exercise) {
+      return `Prossimo esercizio: ${exercise.exerciseName}`;
     }
     return rest.kind === "finished" ? "Recupero finito" : "";
   });
@@ -74,25 +125,20 @@
   <p class="visually-hidden" role="status">{announcement}</p>
   <div class="inner">
     {#if session.status === "paused"}
-      <div class="state">
-        <span class="badge"><Icon name="pause-fill" /></span>
-        <div>
-          <p class="title">In pausa</p>
-          <p class="subtitle">Tempo, recupero e timer della serie sono fermi.</p>
-        </div>
+      <div class="message">
+        <p class="title"><Icon name="pause-fill" /> In pausa</p>
+        <p class="hint">Tempo, recupero e timer della serie sono fermi.</p>
       </div>
       <Button size="lg" full icon="play-fill" onclick={onresume}>Riprendi</Button>
     {:else if timer.kind !== "none"}
       {@const over = timer.remainingSeconds === 0}
-      <div class="timer">
-        <div class="timer-top">
-          <p class="label">
-            Serie {timer.setIndex + 1}{timerExercise ? ` · ${timerExercise.exerciseName}` : ""}
-          </p>
-          <p class="clock num" class:over aria-live="off">
-            {over ? `+${formatClock(timer.overtimeSeconds)}` : formatClock(timer.remainingSeconds)}
-          </p>
-        </div>
+      <div class="caption">
+        <p class="label">Serie {timer.setIndex + 1}{timerExercise ? ` · ${timerExercise.exerciseName}` : ""}</p>
+      </div>
+      <p class="clock num" class:over aria-live="off">
+        {over ? `+${formatClock(timer.overtimeSeconds)}` : formatClock(timer.remainingSeconds)}
+      </p>
+      <div class="progress">
         <ProgressBar
           value={timer.elapsedMs / 1000 / timer.targetSeconds}
           label="Durata della serie"
@@ -108,48 +154,77 @@
         <Button size="lg" icon="check" onclick={onfinishtimer}>Fine serie</Button>
       </div>
     {:else if rest.kind === "running"}
-      <div class="rest">
-        <div class="timer-top">
-          <p class="label">Recupero</p>
-          <p class="clock num" class:ending>
-            <!-- Negli ultimi secondi il numero si ricrea a ogni secondo, così l'animazione parte con lui. -->
-            {#key ending ? rest.remainingSeconds : 0}<span class="digits">{formatClock(rest.remainingSeconds)}</span>{/key}
-          </p>
-        </div>
-        <ProgressBar
-          value={restFraction(rest)}
-          label="Recupero rimanente"
-          valueText="Mancano {rest.remainingSeconds} secondi su {rest.durationSeconds}"
-        />
-        {#if nextText}<p class="hint">Prossima: {nextText}</p>{/if}
+      <div class="caption">
+        <p class="label">Recupero</p>
+        {#if next}
+          {@const target = next}
+          <button
+            type="button"
+            class="next"
+            aria-label="Poi {target.name ? `${target.name}, ` : ''}serie {target.setIndex + 1}: {target.text}. Modifica"
+            onclick={() => oneditset(target.entryId, target.setIndex)}
+          >
+            <span class="next-text">Poi {#if target.name}{target.name} · {/if}<strong>{target.text}</strong></span>
+            <Icon name="pencil-simple" size={16} />
+          </button>
+        {/if}
       </div>
+      <p class="clock num" class:ending>
+        <!-- Negli ultimi secondi il numero si ricrea a ogni secondo, così l'animazione parte con lui. -->
+        {#key ending ? rest.remainingSeconds : 0}<span class="digits">{formatClock(rest.remainingSeconds)}</span>{/key}
+      </p>
+      <ProgressBar
+        value={restFraction(rest)}
+        label="Recupero rimanente"
+        valueText="Mancano {rest.remainingSeconds} secondi su {rest.durationSeconds}"
+      />
       <div class="buttons three">
         <Button variant="secondary" size="lg" aria-label="Togli 15 secondi" onclick={() => onadjustrest(-15)}>−15 s</Button>
         <Button variant="secondary" size="lg" icon="skip-forward" onclick={onskiprest}>Salta</Button>
         <Button variant="secondary" size="lg" aria-label="Aggiungi 15 secondi" onclick={() => onadjustrest(15)}>+15 s</Button>
       </div>
     {:else}
+      {#if exercise && isExercisePending(exercise)}
+        {@const entry = exercise}
+        {@const setIndex = openSetIndex(entry)}
+        <SetEditor
+          exercise={entry}
+          {setIndex}
+          layout="panel"
+          onchange={(values) => onchangeset(entry.id, setIndex, values)}
+        />
+        {#if entry.measure !== "reps"}
+          <Button variant="plain" full onclick={oncompletewithouttimer}>Registra senza timer</Button>
+        {/if}
+      {:else if exercise}
+        <div class="message">
+          <p class="title">{closed.title}</p>
+          <p class="hint">{closed.subtitle}</p>
+        </div>
+      {/if}
+      <!-- A recupero finito l'azione principale si fa notare: è il momento di ripartire. -->
+      <div class="primary" class:ready={rest.kind === "finished"}>
+        <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
+      </div>
       {#if rest.kind === "finished"}
         <p class="finished"><Icon name="check-circle-fill" /> Recupero finito</p>
-      {/if}
-      {#if primary}
-        <!-- A recupero finito l'azione principale si fa notare: è il momento di ripartire. -->
-        <div class="primary" class:ready={rest.kind === "finished"}>
-          <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
-        </div>
       {/if}
     {/if}
   </div>
 </div>
 
 <style>
+  /* Sempre alto uguale: tra serie, recupero e timer cambia solo il contenuto, mai la posizione. */
   .panel {
+    --panel-content: 228px;
+
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
     z-index: 40;
-    padding: var(--space-3) var(--page-padding) max(var(--space-3), env(safe-area-inset-bottom));
+    /* In basso, la stessa distanza dalla barra Home della barra delle sezioni. */
+    padding: var(--space-4) var(--page-padding) max(var(--space-4), calc(env(safe-area-inset-bottom) - var(--space-2)));
     border-top: 1px solid var(--separator);
     background: color-mix(in srgb, var(--bar) 92%, transparent);
     backdrop-filter: blur(20px) saturate(1.6);
@@ -167,51 +242,50 @@
 
   .inner {
     display: grid;
+    align-content: space-between;
     gap: var(--space-3);
+    min-height: var(--panel-content);
     max-width: calc(var(--content-max) - 2 * var(--page-padding));
     margin: 0 auto;
   }
 
-  .state {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
+  .message {
+    display: grid;
+    gap: var(--space-1);
+    align-self: center;
+    text-align: center;
   }
 
-  .badge {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-md);
-    background: var(--fill-strong);
-    font-size: 20px;
+  /* Il messaggio sta al centro dello spazio sopra il pulsante. */
+  .inner:has(> .message) {
+    grid-template-rows: 1fr auto;
+    align-content: stretch;
   }
 
   .title {
-    font-size: 17px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
-  .subtitle,
   .hint {
     color: var(--text-2);
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
   }
 
-  .timer,
-  .rest {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .timer-top {
+  .caption {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+    min-height: 24px;
   }
 
   .label {
@@ -223,12 +297,46 @@
     white-space: nowrap;
   }
 
+  .next {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+
+  /* Riga bassa, ma con un'area di tocco di 44 px. */
+  .next::after {
+    position: absolute;
+    inset: -12px -8px;
+    content: "";
+  }
+
+  .next-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .next strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .progress {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* Si legge anche col telefono appoggiato a terra. */
   .clock {
-    flex: none;
-    font-size: 40px;
+    font-size: 76px;
     font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1;
+    letter-spacing: -0.03em;
+    line-height: 0.9;
+    text-align: center;
   }
 
   .clock.over {
@@ -241,7 +349,6 @@
 
   .digits {
     display: inline-block;
-    transform-origin: right center;
   }
 
   /* Con "Riduci movimento" le animazioni si spengono (theme.css): resta il colore. */
@@ -251,18 +358,12 @@
 
   @keyframes beat {
     from {
-      transform: scale(1.14);
+      transform: scale(1.1);
     }
 
     to {
       transform: scale(1);
     }
-  }
-
-  .hint {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .buttons {
@@ -278,14 +379,23 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* A cavallo del bordo: si vede senza spostare i comandi. */
   .finished {
+    position: absolute;
+    top: 0;
+    left: 50%;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    color: var(--accent-text);
-    font-size: 17px;
+    gap: 6px;
+    height: 32px;
+    padding: 0 var(--space-4) 0 var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 15px;
     font-weight: 750;
+    white-space: nowrap;
+    translate: -50% -50%;
     animation: arrive var(--duration-slow) var(--ease-out) both;
   }
 

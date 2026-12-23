@@ -36,7 +36,6 @@
     <SetEditor
       {exercise}
       {setIndex}
-      showRir
       showDistance={!!completed}
       {durationLocked}
       {onchange}

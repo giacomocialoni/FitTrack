@@ -10,8 +10,12 @@
   interface Props {
     exercise: SessionExercise;
     setIndex: number;
-    /** RIR, facoltativo (ripetizioni). */
-    showRir?: boolean;
+    /**
+     * rows: un valore per riga con la sua etichetta, nei fogli;
+     * panel: carico e ripetizioni (o durata) affiancati, con numeri grandi, nel pannello
+     * dell'allenamento. L'ordine è lo stesso: prima il carico, come in "40 kg × 8".
+     */
+    layout?: "rows" | "panel";
     /** Distanza, facoltativa (cardio): si inserisce a fine serie. */
     showDistance?: boolean;
     /** Durata ferma mentre il timer della serie la misura. */
@@ -19,7 +23,10 @@
     onchange: (values: SetValues) => void;
   }
 
-  let { exercise, setIndex, showRir = false, showDistance = false, durationLocked = false, onchange }: Props = $props();
+  let { exercise, setIndex, layout = "rows", showDistance = false, durationLocked = false, onchange }: Props = $props();
+
+  const panel = $derived(layout === "panel");
+  const stepper = $derived(panel ? "stacked" : "inline");
 
   // La distanza è facoltativa: un passo sotto lo zero vuol dire "non indicata" (—).
   const formatOptional = (value: number, decimals: number) => (value < 0 ? "—" : formatNumber(value, decimals));
@@ -49,7 +56,22 @@
 </script>
 
 {#snippet field(label: string)}
-  <span class="label" aria-hidden="true">{label}</span>
+  {#if !panel}<span class="label" aria-hidden="true">{label}</span>{/if}
+{/snippet}
+
+{#snippet reps(value: number)}
+  <div class="field">
+    {@render field("Ripetizioni")}
+    <Stepper
+      label="Ripetizioni"
+      layout={stepper}
+      {value}
+      min={limits.reps.min}
+      max={limits.reps.max}
+      unit={panel ? "rip" : undefined}
+      onchange={(next) => onchange({ reps: next })}
+    />
+  </div>
 {/snippet}
 
 {#snippet load(weightKg: number, label: string)}
@@ -58,6 +80,7 @@
       {@render field("Carico")}
       <Stepper
         {label}
+        layout={stepper}
         value={weightKg}
         min={limits.weightKg.min}
         max={limits.weightKg.max}
@@ -71,7 +94,14 @@
       {@render field("Carico")}
       <div class="bodyweight">
         <span>Corpo libero</span>
-        <Button variant="secondary" size="sm" icon="plus" aria-label="Aggiungi una zavorra" onclick={() => void openLoad()}>
+        <Button
+          variant="secondary"
+          size={panel ? "md" : "sm"}
+          full={panel}
+          icon="plus"
+          aria-label="Aggiungi una zavorra"
+          onclick={() => void openLoad()}
+        >
           Zavorra
         </Button>
       </div>
@@ -79,84 +109,73 @@
   {/if}
 {/snippet}
 
-<div class="fields">
+{#snippet duration(seconds: number, step: number, range: { min: number; max: number })}
+  <div class="field">
+    {@render field("Durata")}
+    <Stepper
+      label="Durata"
+      layout={stepper}
+      value={seconds}
+      min={range.min}
+      max={range.max}
+      {step}
+      format={formatClock}
+      parse={parseClock}
+      disabled={durationLocked}
+      onchange={(durationSeconds) => onchange({ durationSeconds })}
+    />
+  </div>
+{/snippet}
+
+{#snippet rirField(rir: number | null)}
+  <div class="field rir">
+    <span class="label" aria-hidden="true">RIR{#if !panel}<small>in riserva</small>{/if}</span>
+    <div class="choices" role="group" aria-label="RIR, ripetizioni in riserva (facoltativo)">
+      {#each rirChoices as choice (choice)}
+        {@const top = choice === rirTop}
+        {@const pressed = rir !== null && (top ? rir >= choice : rir === choice)}
+        <button
+          type="button"
+          class="choice num"
+          aria-pressed={pressed}
+          aria-label={top ? `${choice} o più` : String(choice)}
+          onclick={() => onchange({ rir: pressed ? null : choice })}
+        >
+          {top ? `${choice}+` : choice}
+        </button>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
+<div class="fields {layout}">
   {#if exercise.measure === "reps"}
     {@const set = exercise.sets[setIndex]}
     {#if set}
-      <div class="field">
-        {@render field("Ripetizioni")}
-        <Stepper
-          label="Ripetizioni"
-          value={set.reps}
-          min={limits.reps.min}
-          max={limits.reps.max}
-          onchange={(reps) => onchange({ reps })}
-        />
+      <div class="main">
+        {@render load(set.weightKg, "Carico in chili")}
+        {@render reps(set.reps)}
       </div>
-      {@render load(set.weightKg, "Carico in chili")}
-      {#if showRir}
-        {@const rir = set.rir}
-        <div class="field">
-          <span class="label" aria-hidden="true">RIR<small>in riserva</small></span>
-          <div class="choices" role="group" aria-label="RIR, ripetizioni in riserva (facoltativo)">
-            {#each rirChoices as choice (choice)}
-              {@const top = choice === rirTop}
-              {@const pressed = rir !== null && (top ? rir >= choice : rir === choice)}
-              <button
-                type="button"
-                class="choice num"
-                aria-pressed={pressed}
-                aria-label={top ? `${choice} o più` : String(choice)}
-                onclick={() => onchange({ rir: pressed ? null : choice })}
-              >
-                {top ? `${choice}+` : choice}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
+      {@render rirField(set.rir)}
     {/if}
   {:else if exercise.measure === "time"}
     {@const set = exercise.sets[setIndex]}
     {#if set}
-      <div class="field">
-        {@render field("Durata")}
-        <Stepper
-          label="Durata"
-          value={set.durationSeconds}
-          min={limits.setDuration.time.min}
-          max={limits.setDuration.time.max}
-          step={5}
-          format={formatClock}
-          parse={parseClock}
-          disabled={durationLocked}
-          onchange={(durationSeconds) => onchange({ durationSeconds })}
-        />
+      <div class="main">
+        {@render load(set.weightKg, "Carico in chili (facoltativo)")}
+        {@render duration(set.durationSeconds, 5, limits.setDuration.time)}
       </div>
-      {@render load(set.weightKg, "Carico in chili (facoltativo)")}
     {/if}
   {:else}
     {@const set = exercise.sets[setIndex]}
     {#if set}
-      <div class="field">
-        {@render field("Durata")}
-        <Stepper
-          label="Durata"
-          value={set.durationSeconds}
-          min={limits.setDuration.cardio.min}
-          max={limits.setDuration.cardio.max}
-          step={60}
-          format={formatClock}
-          parse={parseClock}
-          disabled={durationLocked}
-          onchange={(durationSeconds) => onchange({ durationSeconds })}
-        />
-      </div>
+      {@render duration(set.durationSeconds, 60, limits.setDuration.cardio)}
       {#if showDistance}
         <div class="field">
           {@render field("Distanza")}
           <Stepper
             label="Distanza in chilometri (facoltativa)"
+            layout={stepper}
             value={set.distanceKm ?? -distanceStep}
             min={-distanceStep}
             max={limits.distanceKm.max}
@@ -178,8 +197,12 @@
     gap: var(--space-2);
   }
 
+  .rows .main {
+    display: contents;
+  }
+
   /* Etichetta a sinistra: lo stepper ha tutta la larghezza che resta, anche per "142,5 kg". */
-  .field {
+  .rows .field {
     display: grid;
     grid-template-columns: 5.75rem minmax(0, 1fr);
     align-items: center;
@@ -240,5 +263,57 @@
   .choice[aria-pressed="true"] {
     background: var(--accent);
     color: var(--on-accent);
+  }
+
+  /* --- Nel pannello dell'allenamento --- */
+
+  .panel {
+    gap: var(--space-3);
+  }
+
+  .panel .main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .panel .rir {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .panel .choices {
+    gap: 6px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .panel .choice {
+    height: var(--touch);
+    background: var(--fill);
+    font-size: 18px;
+  }
+
+  .panel .choice[aria-pressed="true"] {
+    background: var(--accent);
+  }
+
+  /* Alto come lo stepper accanto: testo al posto del numero, pulsante al posto di − e +. */
+  .panel .bodyweight {
+    display: grid;
+    grid-template-rows: 48px 48px;
+    justify-content: stretch;
+    gap: var(--space-2);
+    padding: 0;
+    color: var(--text-2);
+    font-size: 17px;
+    text-align: center;
+  }
+
+  .panel .bodyweight :global(.button) {
+    height: 48px;
   }
 </style>

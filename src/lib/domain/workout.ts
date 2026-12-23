@@ -99,6 +99,20 @@ export function upcomingSet(session: Session): { exerciseIndex: number; setIndex
   return exercise && exerciseIndex !== null ? { exerciseIndex, setIndex: openSetIndex(exercise) } : null;
 }
 
+/**
+ * Vero nel recupero tra due esercizi: quello mostrato è il prossimo, ancora da iniziare (§6.6).
+ * È il momento in cui si preparano i pesi.
+ */
+export function isUpNext(session: Session, now: number): boolean {
+  const rest = restState(session, now).kind;
+  const next = upcomingSet(session);
+  return (
+    (rest === "running" || rest === "paused") &&
+    next?.exerciseIndex === session.selectedExerciseIndex &&
+    next.setIndex === 0
+  );
+}
+
 /** Perché adesso non si può completare (o far partire) la serie di un esercizio. */
 export type SetBlock = "missing" | "paused" | "resting" | "skipped" | "done" | "other-timer";
 
@@ -189,6 +203,9 @@ export function selectExercise(session: Session, index: number): Session {
  * Completa la prima serie non completata dell'esercizio (§6.6). Se il timer della serie
  * era partito, registra la durata effettiva. Poi parte il recupero, se nella sessione
  * restano serie da fare e il recupero dell'esercizio è maggiore di 0.
+ *
+ * Finito l'esercizio mostrato si passa subito al prossimo da fare: già durante il recupero
+ * si vede cosa preparare. Se si sta guardando un altro esercizio, si resta lì.
  */
 export function completeSet(session: Session, entryId: string, now: number): Session {
   if (setBlock(session, entryId, now) !== null) {
@@ -214,13 +231,17 @@ export function completeSet(session: Session, entryId: string, now: number): Ses
       ? { ...set, durationSeconds: timedSeconds, completedAt }
       : { ...set, completedAt };
   });
+  const completed = withSets(exercise, sets);
   const next: Session = {
     ...session,
-    exercises: replaceAt(session.exercises, index, withSets(exercise, sets)),
+    exercises: replaceAt(session.exercises, index, completed),
     setTimer: dropTimerOf(session, entryId),
     restTimer: null,
   };
-  return exercise.restSeconds > 0 && countOpenSets(next) > 0 ? startRest(next, exercise.restSeconds, now) : next;
+  const pending =
+    isExerciseDone(completed) && index === session.selectedExerciseIndex ? nextPendingIndex(next, index) : null;
+  const moved = pending === null ? next : { ...next, selectedExerciseIndex: pending };
+  return exercise.restSeconds > 0 && countOpenSets(moved) > 0 ? startRest(moved, exercise.restSeconds, now) : moved;
 }
 
 /** Fa partire il timer della serie a durata, dalla durata prevista per quella serie (§6.6). */

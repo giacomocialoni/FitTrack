@@ -14,10 +14,11 @@
   interface Props {
     exercise: Exercise;
     /**
-     * strip: per l'allenamento, ritagliata in 4:3 (la figura sta al centro);
-     * full: intera, per il dettaglio; thumb: miniatura della prima posa, decorativa.
+     * strip: fascia larga e bassa, per l'inizio di un esercizio; small: piccola e animata,
+     * accanto al nome; full: grande, per il dettaglio; thumb: miniatura della prima posa,
+     * decorativa. La figura si vede sempre intera.
      */
-    variant?: "strip" | "full" | "thumb";
+    variant?: "strip" | "small" | "full" | "thumb";
     /** Se c'è, le immagini sono un pulsante: per esempio, aprono la tecnica. */
     action?: { label: string; run: () => void };
   }
@@ -25,10 +26,14 @@
   let { exercise, variant = "strip", action }: Props = $props();
 
   const base = import.meta.env.BASE_URL;
-  const shown = $derived(variant === "thumb" ? exercise.images.slice(0, 1) : exercise.images);
   const animation = $derived(
     variant === "thumb" ? "none" : poseAnimation(exercise.images.length, playback.choice, reducedMotion.current),
   );
+  // Da ferma, l'immagine piccola mostra una posa sola: due affiancate non si leggerebbero.
+  const single = $derived(variant === "thumb" || (variant === "small" && animation !== "playing"));
+  const shown = $derived(single ? exercise.images.slice(0, 1) : exercise.images);
+  // Nella fascia larga anche un'immagine sola riempie la riga, come le pose che si alternano.
+  const staged = $derived(animation === "playing" || (variant === "strip" && shown.length === 1));
 
   function togglePlayback(): void {
     playback.choice = animation === "playing" ? "pause" : "play";
@@ -46,11 +51,13 @@
 </script>
 
 {#snippet pictures()}
-  {#if animation === "playing"}
+  {#if staged}
     <div
       class="stage {variant}"
       role={action ? undefined : "img"}
-      aria-label={action ? undefined : `${exercise.name}: animazione dalla posizione iniziale a quella finale`}
+      aria-label={action
+        ? undefined
+        : `${exercise.name}: ${shown.length > 1 ? "animazione dalla posizione iniziale a quella finale" : "esecuzione"}`}
     >
       <div class="frame">
         {#each shown as path, index (path)}
@@ -95,7 +102,8 @@
     {:else}
       {@render pictures()}
     {/if}
-    {#if animation !== "none"}
+    <!-- Nella piccola non c'è posto: l'animazione si ferma dalla tecnica o dall'immagine larga, e vale per tutte. -->
+    {#if animation !== "none" && variant !== "small"}
       <button
         type="button"
         class="playback"
@@ -129,7 +137,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .strip.single,
   .full.single {
     grid-template-columns: minmax(0, 50%);
     justify-content: center;
@@ -147,8 +154,14 @@
     user-select: none;
   }
 
-  .strip img {
-    aspect-ratio: 4 / 3;
+  /*
+   * Alta uguale, ferma o in movimento. Sugli schermi bassi cede spazio più in fretta:
+   * sotto devono restare in vista almeno tre serie (una su un iPhone SE).
+   */
+  .strip img,
+  .stage.strip {
+    height: clamp(72px, 26svh - 104px, 132px);
+    object-fit: contain;
   }
 
   .thumb {
@@ -159,7 +172,7 @@
     border-radius: var(--radius-sm);
   }
 
-  /* Le pose che si alternano stanno al centro di una fascia larga quanto lo schermo. */
+  /* Le pose stanno al centro di una fascia larga quanto lo schermo. */
   .stage {
     position: relative;
     overflow: hidden;
@@ -167,9 +180,8 @@
     background: #d9f1fc;
   }
 
-  /* Alta come le due pose affiancate: il resto della schermata non si sposta. */
-  .stage.strip {
-    aspect-ratio: 8 / 3;
+  .stage.small {
+    aspect-ratio: 1;
   }
 
   .stage.full {
@@ -182,13 +194,9 @@
     top: 0;
     left: 50%;
     height: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1;
     translate: -50% 0;
     mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-  }
-
-  .full .frame {
-    aspect-ratio: 1;
   }
 
   .stage img {

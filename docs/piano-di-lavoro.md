@@ -27,7 +27,7 @@
 | **Workout** | Schede: elenco, editor, progressione, importazione ed esportazione. Catalogo esercizi: ricerca, filtro, dettaglio, esportazione per l'AI. |
 | **Stats** | La settimana in numeri. Serie per gruppo muscolare. Andamento per esercizio e record. Storico con filtri, dettaglio, note ed eliminazione. Peso corporeo. |
 | Impostazioni | Raggiungibili da ogni sezione: aspetto, obiettivo, giorni di riposo, avvisi, schermo acceso, dati e backup, crediti. |
-| Allenamento in corso | Una schermata a sé, a tutto schermo. Quando si naviga altrove resta un richiamo sempre visibile, con il tempo o il recupero. |
+| Allenamento in corso | Una schermata a sé, a tutto schermo: in alto gli esercizi in miniatura, in basso i comandi della serie, sempre nello stesso punto. Quando si naviga altrove resta un richiamo sempre visibile, con il tempo o il recupero. |
 
 ## 3. Linee guida dello stile "Sport scuro"
 

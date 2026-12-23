@@ -15,6 +15,7 @@ import {
   finishCheck,
   finishSession,
   finishSetTimer,
+  isUpNext,
   nextPendingIndex,
   planFromSession,
   removeExercise,
@@ -369,6 +370,49 @@ describe("navigazione tra gli esercizi", () => {
     expect(selectExercise(session, 0)).toBe(session);
     const free = createFreeSession(start);
     expect(selectExercise(free, 1)).toBe(free);
+  });
+
+  it("finito l'esercizio mostrato si passa al prossimo da fare, già durante il recupero", () => {
+    const short = begin(
+      makePlan("tre", [
+        repsEntry("curl-manubri", 2, 10, 8, 60),
+        repsEntry("dead-bug", 1, 10, 0, 30),
+        repsEntry("alzate-laterali", 1, 12, 5, 30),
+      ]),
+    );
+    const [curl, deadBug, raises] = ["s-2", "s-3", "s-4"] as const;
+    const first = completeSet(short, curl, start);
+    expect(first.selectedExerciseIndex).toBe(0);
+    const second = storable(completeSet(first, curl, start + 100_000));
+    expect(second.selectedExerciseIndex).toBe(1);
+    expect(restState(second, start + 101_000)).toMatchObject({ kind: "running", durationSeconds: 60 });
+
+    // Quelli saltati non contano, e arrivati in fondo si ricomincia dall'inizio.
+    expect(completeSet(skipExercise(first, deadBug), curl, start + 100_000).selectedExerciseIndex).toBe(2);
+    expect(completeSet(selectExercise(short, 2), raises, start).selectedExerciseIndex).toBe(0);
+  });
+
+  it("non cambia esercizio se era l'ultimo da fare, o se se ne sta guardando un altro", () => {
+    const last = selectExercise(markDone(markDone(begin(), 0), 1), 2);
+    expect(completeSet(last, walk, start).selectedExerciseIndex).toBe(2);
+
+    const timing = startSetTimer(selectExercise(begin(), 2), walk, start);
+    const elsewhere = finishSetTimer(selectExercise(timing, 0), start + 600_000);
+    expect(elsewhere.exercises[2]!.sets[0]!.completedAt).not.toBeNull();
+    expect(elsewhere.selectedExerciseIndex).toBe(0);
+  });
+
+  it("durante il recupero dice se l'esercizio mostrato è il prossimo", () => {
+    const pair = begin(makePlan("due", [repsEntry("curl-manubri", 2, 10, 8, 60), repsEntry("dead-bug", 1, 10, 0, 30)]));
+    expect(isUpNext(pair, start)).toBe(false);
+    const first = completeSet(pair, "s-2", start);
+    expect(isUpNext(first, start + 1000)).toBe(false);
+    const moved = completeSet(first, "s-2", start + 100_000);
+    expect(isUpNext(moved, start + 101_000)).toBe(true);
+    expect(isUpNext(pauseSession(moved, start + 101_000), start + 500_000)).toBe(true);
+    // Finito il recupero, o tornando a guardare quello di prima, non più.
+    expect(isUpNext(moved, start + 200_000)).toBe(false);
+    expect(isUpNext(selectExercise(moved, 0), start + 101_000)).toBe(false);
   });
 
   it("indica la serie che viene dopo", () => {

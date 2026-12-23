@@ -325,16 +325,21 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - Da qualunque parte dell'app si torna all'allenamento attivo, vedendone stato, tempo o recupero rimanente e avanzamento.
   - Nella barra delle sezioni, un anello intorno all'icona Workout mostra il recupero in corso o la serie a tempo.
   - Sopravvive alla ricarica e alla chiusura dell'app.
+- **Comandi sempre in basso.**
+  - Un pannello fisso contiene ciò che serve per la serie da fare: carico, ripetizioni o durata, RIR e il pulsante per completarla. Per fare una serie non si scorre mai.
+  - Timer della serie, recupero e pausa prendono lì il posto dei comandi. Il pannello resta alto uguale, così nulla si sposta.
 - **Esercizi:**
-  - elenco con l'avanzamento di ciascuno;
-  - esercizio precedente e successivo;
-  - un comando porta al prossimo esercizio non completato e non saltato: cerca in avanti e, arrivato in fondo, ricomincia dall'inizio.
+  - in alto, una miniatura per ciascuno, con l'avanzamento e un segno se è completato o saltato: toccandola si passa a quell'esercizio. L'elenco con i nomi è nel menu dell'allenamento;
+  - scorrendo di lato su immagine o nome si va all'esercizio precedente o successivo;
+  - completata l'ultima serie dell'esercizio mostrato, si passa subito al prossimo non completato e non saltato: cerca in avanti e, arrivato in fondo, ricomincia dall'inizio. Durante il recupero è indicato come «Prossimo esercizio», così si prepara ciò che serve. Se si sta guardando un altro esercizio, si resta lì;
+  - su un esercizio completato o saltato, un comando porta al prossimo con la stessa regola.
 - **Esercizio corrente:**
-  - immagini, animate come nel dettaglio (§6.5), e obiettivi;
-  - risultati e nota dell'ultima volta in cui è stato eseguito: data, serie (carico × ripetizioni e RIR, oppure durata e distanza) e nota.
-  - Toccando una serie dell'ultima volta, i suoi valori passano nella serie aperta, come se si cambiassero a mano: ripetizioni e carico, oppure durata e carico; mai RIR e distanza. Non durante il timer della serie.
+  - immagine, animata come nel dettaglio (§6.5): grande finché nessuna serie è completata, poi piccola accanto al nome. Toccandola si apre la tecnica;
+  - obiettivi, nota di oggi e nota dell'ultima volta in cui è stato eseguito;
+  - accanto a ogni serie, il risultato della stessa serie dell'ultima volta: carico × ripetizioni e RIR, oppure durata e carico o distanza. Sopra c'è la data.
+  - Toccando il risultato accanto alla serie da fare, i suoi valori passano nella serie, come se si cambiassero a mano: ripetizioni e carico, oppure durata e carico; mai RIR e distanza. Non durante il timer della serie.
 - **Serie,** secondo il tipo di misura:
-  - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore. Il RIR è facoltativo e si sceglie con un tocco tra 0, 1, 2, 3 e 4+ (4 o più); toccando di nuovo quello scelto si toglie.
+  - `reps`: ripetizioni e carico si cambiano con ±1 oppure scrivendo il valore. Il RIR è facoltativo e si sceglie con un tocco tra 0, 1, 2, 3 e 4+ (4 o più), prima di completare la serie; toccando di nuovo quello scelto si toglie.
   - `time`: il timer della serie conta alla rovescia dalla durata obiettivo e avvisa alla fine.
     - Si può fermare prima o lasciar continuare oltre.
     - Si può annullare: la serie resta da fare. Se il timer gira da almeno 10 s, si chiede conferma.
@@ -345,18 +350,18 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - Per gli esercizi a corpo libero (§5.1), finché il carico è 0 al suo posto c'è «Corpo libero», con il pulsante «Zavorra» per aggiungerne uno.
   - Ripetizioni e durata possono superare l'obiettivo, ma nella percentuale contano al massimo quanto l'obiettivo.
   - Le serie si completano in ordine: si può completare solo la prima serie non ancora completata dell'esercizio. Non si può farlo durante il recupero né in pausa.
-  - Una serie completata si può correggere.
+  - Toccando una serie si apre un foglio per cambiarla: anche se è già completata, o se non è ancora il suo turno.
   - Cambiando ripetizioni, carico o durata di una serie, si aggiornano anche le serie successive non completate che avevano lo stesso valore.
 - **Recupero:**
   - parte da solo dopo una serie, con la durata prevista per l'esercizio, se nella sessione restano serie da fare e il recupero è maggiore di 0;
-  - conto alla rovescia con avanzamento, ±15 s, salta, indicazione della prossima serie;
+  - conto alla rovescia con avanzamento, ±15 s, salta, indicazione della prossima serie, che si tocca per cambiarla;
   - negli ultimi 5 secondi le cifre cambiano colore e pulsano (senza movimento se il sistema chiede di ridurlo);
   - alla fine, se attivo nelle preferenze, avviso sonoro a due toni, più la vibrazione dove disponibile;
   - l'avviso suona solo se la fine è appena passata: se l'app era chiusa o in background, al ritorno non suona in ritardo. Lo stesso vale per la fine del timer della serie;
   - resta segnalato "recupero finito" finché non si prosegue, e il pulsante per completare la serie torna in risalto.
 - **Modifiche al volo:**
   - aggiungere una serie a un esercizio: copia i valori dell'ultima serie;
-  - togliere una serie non completata;
+  - togliere una serie non completata, dal suo foglio;
   - aggiungere un esercizio dal catalogo, con i valori proposti (§7.11);
   - sostituire un esercizio senza serie completate con un altro;
   - saltare un esercizio: resta nella sessione come non eseguito e conta come mancante;
@@ -368,7 +373,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - esercizio completato;
   - tutte le serie completate: "termina l'allenamento per salvarlo".
 - **Annulla:** i messaggi di serie registrata, esercizio saltato ed esercizio tolto permettono di annullare l'azione per qualche secondo.
-- I messaggi di serie registrata, esercizio completato, saltato e tolto sono piccoli, per non coprire il recupero. Tutti i messaggi dell'allenamento restano nella sua schermata: uscendo, spariscono.
+- I messaggi di serie registrata, esercizio completato, saltato e tolto sono piccoli, per non coprire le serie, e se ne vede uno alla volta: il nuovo prende il posto del precedente. Tutti i messaggi dell'allenamento restano nella sua schermata: uscendo, spariscono.
 
 **Conclusione**
 - Senza serie completate l'allenamento non si salva: si propone di scartarlo.

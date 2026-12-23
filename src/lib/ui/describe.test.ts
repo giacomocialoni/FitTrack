@@ -10,6 +10,7 @@ import {
   describeRecord,
   describeRest,
   describeSet,
+  describeSetParts,
   describeSuggestion,
   describeTarget,
   formatKm,
@@ -56,6 +57,19 @@ describe("obiettivi e serie a parole", () => {
       "25 min · 2,45 km",
     );
     expect(describeSet(bench, 9)).toBe("");
+  });
+
+  it("nelle righe dell'allenamento separa il risultato dal resto, anche in breve", () => {
+    const heavy = { ...bench, sets: [{ number: 1, reps: 6, weightKg: 142.5, rir: 0, completedAt: null }] } as SessionExercise;
+    expect(describeSetParts(heavy, 0)).toEqual({ main: "142,5 kg × 6", detail: "RIR 0" });
+    expect(describeSetParts(heavy, 0, true)).toEqual({ main: "142,5 × 6", detail: "RIR 0" });
+    expect(describeSetParts(deadBug, 0)).toEqual({ main: "12 ripetizioni", detail: null });
+    expect(describeSetParts(deadBug, 0, true)).toEqual({ main: "12 rip", detail: null });
+    expect(describeSetParts(plank, 0, true)).toEqual({ main: "45 s", detail: "5 kg" });
+    const run = { ...walk, sets: [{ number: 1, durationSeconds: 1500, distanceKm: 2.45, completedAt: null }] } as SessionExercise;
+    expect(describeSetParts(run, 0)).toEqual({ main: "25 min", detail: "2,45 km" });
+    expect(describeSetParts(walk, 0)).toEqual({ main: "20 min", detail: null });
+    expect(describeSetParts(bench, 9)).toBeNull();
   });
 
   it("elenca le serie completate e l'avanzamento", () => {
