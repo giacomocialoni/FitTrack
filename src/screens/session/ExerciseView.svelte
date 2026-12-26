@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { backOut } from "svelte/easing";
-  import { scale, slide } from "svelte/transition";
+  import { backOut, cubicOut } from "svelte/easing";
+  import { slide, type TransitionConfig } from "svelte/transition";
   import { getExercise } from "../../lib/domain/catalog";
   import { isSetCompleted, lastPerformance } from "../../lib/domain/sessions";
   import { limits, type Session, type SessionExercise, type SessionSet } from "../../lib/domain/types";
@@ -77,6 +77,20 @@
   }
 
   $effect(() => () => clearTimeout(copiedTimer));
+
+  /** La spunta arriva con un rimbalzo, e attorno si allarga un'onda verde. */
+  function stamp(_node: Element): TransitionConfig {
+    return {
+      duration: motion(460),
+      css: (t) => {
+        const wave = cubicOut(t);
+        return `
+          transform: scale(${0.3 + 0.7 * backOut(Math.min(1, t * 1.4))});
+          box-shadow: 0 0 0 ${12 * wave}px color-mix(in srgb, var(--success) ${50 * (1 - wave)}%, transparent);
+        `;
+      },
+    };
+  }
 
   // Con tante serie, quella da fare torna in vista da sola sopra il pannello.
   let list = $state<HTMLElement>();
@@ -161,7 +175,13 @@
           {@const parts = describeSetParts(exercise, index)}
           {@const past = lastSets[index]}
           {@const values = active && !timing ? past?.values : null}
-          <li class="set" class:done class:active aria-current={active ? "step" : undefined}>
+          <li
+            class="set"
+            class:done
+            class:active
+            aria-current={active ? "step" : undefined}
+            transition:slide={{ duration: motion(220) }}
+          >
             <button
               type="button"
               class="set-row"
@@ -170,7 +190,7 @@
             >
               <span class="number">
                 {#if done}
-                  <span class="check" in:scale={{ start: 0.3, duration: motion(320), easing: backOut }}><Icon name="check" /></span>
+                  <span class="check" in:stamp><Icon name="check" /></span>
                 {:else}{index + 1}{/if}
               </span>
               <span class="set-text">{parts?.main}{#if parts?.detail}<small>{parts.detail}</small>{/if}</span>
@@ -429,8 +449,12 @@
     color: var(--bg);
   }
 
+  /* Grande quanto il cerchio, da cui parte l'onda. */
   .check {
     display: grid;
+    place-self: stretch;
+    place-items: center;
+    border-radius: inherit;
   }
 
   .set-text {

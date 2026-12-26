@@ -327,7 +327,7 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - Sopravvive alla ricarica e alla chiusura dell'app.
 - **Comandi sempre in basso.**
   - Un pannello fisso contiene ciò che serve per la serie da fare: carico, ripetizioni o durata, RIR e il pulsante per completarla. Per fare una serie non si scorre mai.
-  - Timer della serie, recupero e pausa prendono lì il posto dei comandi. Il pannello resta alto uguale, così nulla si sposta.
+  - Timer della serie, recupero e pausa prendono lì il posto dei comandi, in dissolvenza. Il pannello resta alto uguale, così nulla si sposta, e i comandi nuovi rispondono subito.
 - **Esercizi:**
   - in alto, una miniatura per ciascuno, con l'avanzamento e un segno se è completato o saltato: toccandola si passa a quell'esercizio. L'elenco con i nomi è nel menu dell'allenamento;
   - scorrendo di lato su immagine o nome si va all'esercizio precedente o successivo;

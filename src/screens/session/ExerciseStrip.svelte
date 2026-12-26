@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { backOut } from "svelte/easing";
+  import { scale } from "svelte/transition";
   import { getExercise } from "../../lib/domain/catalog";
   import { isSetCompleted } from "../../lib/domain/sessions";
   import type { Session } from "../../lib/domain/types";
   import { isExerciseDone } from "../../lib/domain/workout";
   import Icon from "../../lib/ui/Icon.svelte";
-  import { reducedMotion } from "../../lib/ui/motion.svelte";
+  import { motion, reducedMotion } from "../../lib/ui/motion.svelte";
   import ExerciseImages from "../exercises/ExerciseImages.svelte";
 
   interface Props {
@@ -54,7 +56,9 @@
           <span class="picture">
             {#if catalog}<ExerciseImages exercise={catalog} variant="thumb" />{:else}<span class="number">{index + 1}</span>{/if}
             {#if finished || exercise.skipped}
-              <span class="mark"><Icon name={finished ? "check" : "skip-forward"} size={12} /></span>
+              <span class="mark" in:scale={{ start: 0.3, duration: motion(320), easing: backOut }}>
+                <Icon name={finished ? "check" : "skip-forward"} size={12} />
+              </span>
             {/if}
           </span>
           <span class="bar"><span style:width="{(completed / exercise.sets.length) * 100}%"></span></span>

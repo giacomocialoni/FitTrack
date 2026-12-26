@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { restFraction, restState, setTimerState } from "../../lib/domain/timers";
   import type { Session, SessionExercise } from "../../lib/domain/types";
   import {
@@ -24,6 +25,7 @@
   import { describeSet } from "../../lib/ui/describe";
   import { formatClock } from "../../lib/ui/format";
   import Icon from "../../lib/ui/Icon.svelte";
+  import { motion } from "../../lib/ui/motion.svelte";
   import ProgressBar from "../../lib/ui/ProgressBar.svelte";
   import SetEditor from "./SetEditor.svelte";
 
@@ -112,6 +114,12 @@
     return rest.kind === "finished" ? "Recupero finito" : "";
   });
 
+  // Tra uno stato e l'altro il contenuto cambia in dissolvenza: il vecchio esce svelto e il nuovo lo
+  // segue, così le scritte non si accavallano. Solo opacità: i comandi non si spostano, e chi tocca
+  // subito trova già attivo il pulsante nuovo.
+  const vanish = (node: Element) => fade(node, { duration: motion(100) });
+  const appear = (node: Element) => fade(node, { delay: motion(50), duration: motion(170) });
+
   // Altezza del pannello: la pagina lascia quello spazio in fondo, e i messaggi compaiono sopra.
   let height = $state(0);
   $effect(() => {
@@ -125,90 +133,98 @@
   <p class="visually-hidden" role="status">{announcement}</p>
   <div class="inner">
     {#if session.status === "paused"}
-      <div class="message">
-        <p class="title"><Icon name="pause-fill" /> In pausa</p>
-        <p class="hint">Tempo, recupero e timer della serie sono fermi.</p>
+      <div class="phase" in:appear out:vanish>
+        <div class="message">
+          <p class="title"><Icon name="pause-fill" /> In pausa</p>
+          <p class="hint">Tempo, recupero e timer della serie sono fermi.</p>
+        </div>
+        <Button size="lg" full icon="play-fill" onclick={onresume}>Riprendi</Button>
       </div>
-      <Button size="lg" full icon="play-fill" onclick={onresume}>Riprendi</Button>
     {:else if timer.kind !== "none"}
       {@const over = timer.remainingSeconds === 0}
-      <div class="caption">
-        <p class="label">Serie {timer.setIndex + 1}{timerExercise ? ` · ${timerExercise.exerciseName}` : ""}</p>
-      </div>
-      <p class="clock num" class:over aria-live="off">
-        {over ? `+${formatClock(timer.overtimeSeconds)}` : formatClock(timer.remainingSeconds)}
-      </p>
-      <div class="progress">
-        <ProgressBar
-          value={timer.elapsedMs / 1000 / timer.targetSeconds}
-          label="Durata della serie"
-          valueText={over ? "Obiettivo raggiunto" : `Mancano ${timer.remainingSeconds} secondi`}
-          tone={over ? "success" : "accent"}
-        />
-        <p class="hint">
-          {over ? "Obiettivo raggiunto: puoi continuare o fermarti." : `Obiettivo ${formatClock(timer.targetSeconds)}`}
+      <div class="phase" in:appear out:vanish>
+        <div class="caption">
+          <p class="label">Serie {timer.setIndex + 1}{timerExercise ? ` · ${timerExercise.exerciseName}` : ""}</p>
+        </div>
+        <p class="clock num" class:over aria-live="off">
+          {over ? `+${formatClock(timer.overtimeSeconds)}` : formatClock(timer.remainingSeconds)}
         </p>
-      </div>
-      <div class="buttons two">
-        <Button variant="secondary" size="lg" onclick={oncanceltimer}>Annulla</Button>
-        <Button size="lg" icon="check" onclick={onfinishtimer}>Fine serie</Button>
+        <div class="progress">
+          <ProgressBar
+            value={timer.elapsedMs / 1000 / timer.targetSeconds}
+            label="Durata della serie"
+            valueText={over ? "Obiettivo raggiunto" : `Mancano ${timer.remainingSeconds} secondi`}
+            tone={over ? "success" : "accent"}
+          />
+          <p class="hint">
+            {over ? "Obiettivo raggiunto: puoi continuare o fermarti." : `Obiettivo ${formatClock(timer.targetSeconds)}`}
+          </p>
+        </div>
+        <div class="buttons two">
+          <Button variant="secondary" size="lg" onclick={oncanceltimer}>Annulla</Button>
+          <Button size="lg" icon="check" onclick={onfinishtimer}>Fine serie</Button>
+        </div>
       </div>
     {:else if rest.kind === "running"}
-      <div class="caption">
-        <p class="label">Recupero</p>
-        {#if next}
-          {@const target = next}
-          <button
-            type="button"
-            class="next"
-            aria-label="Poi {target.name ? `${target.name}, ` : ''}serie {target.setIndex + 1}: {target.text}. Modifica"
-            onclick={() => oneditset(target.entryId, target.setIndex)}
-          >
-            <span class="next-text">Poi {#if target.name}{target.name} · {/if}<strong>{target.text}</strong></span>
-            <Icon name="pencil-simple" size={16} />
-          </button>
-        {/if}
-      </div>
-      <p class="clock num" class:ending>
-        <!-- Negli ultimi secondi il numero si ricrea a ogni secondo, così l'animazione parte con lui. -->
-        {#key ending ? rest.remainingSeconds : 0}<span class="digits">{formatClock(rest.remainingSeconds)}</span>{/key}
-      </p>
-      <ProgressBar
-        value={restFraction(rest)}
-        label="Recupero rimanente"
-        valueText="Mancano {rest.remainingSeconds} secondi su {rest.durationSeconds}"
-      />
-      <div class="buttons three">
-        <Button variant="secondary" size="lg" aria-label="Togli 15 secondi" onclick={() => onadjustrest(-15)}>−15 s</Button>
-        <Button variant="secondary" size="lg" icon="skip-forward" onclick={onskiprest}>Salta</Button>
-        <Button variant="secondary" size="lg" aria-label="Aggiungi 15 secondi" onclick={() => onadjustrest(15)}>+15 s</Button>
+      <div class="phase" in:appear out:vanish>
+        <div class="caption">
+          <p class="label">Recupero</p>
+          {#if next}
+            {@const target = next}
+            <button
+              type="button"
+              class="next"
+              aria-label="Poi {target.name ? `${target.name}, ` : ''}serie {target.setIndex + 1}: {target.text}. Modifica"
+              onclick={() => oneditset(target.entryId, target.setIndex)}
+            >
+              <span class="next-text">Poi {#if target.name}{target.name} · {/if}<strong>{target.text}</strong></span>
+              <Icon name="pencil-simple" size={16} />
+            </button>
+          {/if}
+        </div>
+        <p class="clock num" class:ending>
+          <!-- Negli ultimi secondi il numero si ricrea a ogni secondo, così l'animazione parte con lui. -->
+          {#key ending ? rest.remainingSeconds : 0}<span class="digits">{formatClock(rest.remainingSeconds)}</span>{/key}
+        </p>
+        <ProgressBar
+          value={restFraction(rest)}
+          label="Recupero rimanente"
+          valueText="Mancano {rest.remainingSeconds} secondi su {rest.durationSeconds}"
+        />
+        <div class="buttons three">
+          <Button variant="secondary" size="lg" aria-label="Togli 15 secondi" onclick={() => onadjustrest(-15)}>−15 s</Button>
+          <Button variant="secondary" size="lg" icon="skip-forward" onclick={onskiprest}>Salta</Button>
+          <Button variant="secondary" size="lg" aria-label="Aggiungi 15 secondi" onclick={() => onadjustrest(15)}>+15 s</Button>
+        </div>
       </div>
     {:else}
-      {#if exercise && isExercisePending(exercise)}
-        {@const entry = exercise}
-        {@const setIndex = openSetIndex(entry)}
-        <SetEditor
-          exercise={entry}
-          {setIndex}
-          layout="panel"
-          onchange={(values) => onchangeset(entry.id, setIndex, values)}
-        />
-        {#if entry.measure !== "reps"}
-          <Button variant="plain" full onclick={oncompletewithouttimer}>Registra senza timer</Button>
+      <div class="phase" in:appear out:vanish>
+        {#if exercise && isExercisePending(exercise)}
+          {@const entry = exercise}
+          {@const setIndex = openSetIndex(entry)}
+          <SetEditor
+            exercise={entry}
+            {setIndex}
+            layout="panel"
+            onchange={(values) => onchangeset(entry.id, setIndex, values)}
+          />
+          {#if entry.measure !== "reps"}
+            <Button variant="plain" full onclick={oncompletewithouttimer}>Registra senza timer</Button>
+          {/if}
+        {:else if exercise}
+          <div class="message">
+            <p class="title">{closed.title}</p>
+            <p class="hint">{closed.subtitle}</p>
+          </div>
         {/if}
-      {:else if exercise}
-        <div class="message">
-          <p class="title">{closed.title}</p>
-          <p class="hint">{closed.subtitle}</p>
+        <!-- A recupero finito l'azione principale si fa notare: è il momento di ripartire. -->
+        <div class="primary" class:ready={rest.kind === "finished"}>
+          <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
         </div>
-      {/if}
-      <!-- A recupero finito l'azione principale si fa notare: è il momento di ripartire. -->
-      <div class="primary" class:ready={rest.kind === "finished"}>
-        <Button size="lg" full icon={primary.icon} onclick={primary.run}>{primary.label}</Button>
+        {#if rest.kind === "finished"}
+          <p class="finished"><Icon name="check-circle-fill" /> Recupero finito</p>
+        {/if}
       </div>
-      {#if rest.kind === "finished"}
-        <p class="finished"><Icon name="check-circle-fill" /> Recupero finito</p>
-      {/if}
     {/if}
   </div>
 </div>
@@ -242,11 +258,18 @@
 
   .inner {
     display: grid;
+    max-width: calc(var(--content-max) - 2 * var(--page-padding));
+    margin: 0 auto;
+  }
+
+  /* Tutti gli stati nella stessa cella: durante il cambio il vecchio e il nuovo si sovrappongono. */
+  .phase {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
     align-content: space-between;
     gap: var(--space-3);
     min-height: var(--panel-content);
-    max-width: calc(var(--content-max) - 2 * var(--page-padding));
-    margin: 0 auto;
   }
 
   .message {
@@ -257,7 +280,7 @@
   }
 
   /* Il messaggio sta al centro dello spazio sopra il pulsante. */
-  .inner:has(> .message) {
+  .phase:has(> .message) {
     grid-template-rows: 1fr auto;
     align-content: stretch;
   }
@@ -337,6 +360,13 @@
     letter-spacing: -0.03em;
     line-height: 0.9;
     text-align: center;
+    animation: settle var(--duration-spring) var(--ease-spring);
+  }
+
+  @keyframes settle {
+    from {
+      transform: scale(0.84);
+    }
   }
 
   .clock.over {

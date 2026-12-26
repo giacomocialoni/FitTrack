@@ -102,6 +102,15 @@
       var(--shadow-float);
     color: var(--text);
     transition: transform var(--duration-fast) var(--ease-out);
+    /* Sale dal basso quando si lascia la schermata dell'allenamento. */
+    animation: emerge var(--duration-spring) var(--ease-spring) backwards;
+  }
+
+  @keyframes emerge {
+    from {
+      opacity: 0;
+      transform: translateY(32px);
+    }
   }
 
   .dock:active {
