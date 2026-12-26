@@ -56,7 +56,7 @@
     {#if paused}
       <Icon name="pause-fill" />
     {:else}
-      <CategoryIcon category={session.planCategory} size={22} />
+      <CategoryIcon category={session.planCategory} size={28} />
     {/if}
   </span>
   <span class="text">

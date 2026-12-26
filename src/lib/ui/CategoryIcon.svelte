@@ -13,8 +13,11 @@
 
   let { category, size = 24, tile = false, labelled = false }: Props = $props();
 
-  // Icone delle schede: un unico file SVG con un simbolo per categoria (licenze nel file).
+  // Icone delle schede: un unico file SVG con due simboli per categoria, uno normale e uno semplificato.
   const sprite = `${import.meta.env.BASE_URL}icons/workout-icons.svg`;
+  // Sotto questa misura i dettagli del manichino si impastano.
+  const smallBelow = 20;
+  const symbol = $derived(size < smallBelow ? `icon-${category}-small` : `icon-${category}`);
 </script>
 
 <span
@@ -25,12 +28,11 @@
   aria-label={labelled ? planCategoryLabels[category] : undefined}
   aria-hidden={labelled ? undefined : "true"}
 >
-  <svg viewBox="0 0 24 24"><use href="{sprite}#icon-{category}" /></svg>
+  <svg viewBox="0 0 24 24"><use href="{sprite}#{symbol}" /></svg>
 </span>
 
 <style>
   .category {
-    --icon-stroke: 1.75;
     display: inline-grid;
     flex: none;
     place-items: center;
@@ -43,8 +45,8 @@
   }
 
   .tile {
-    width: calc(var(--size) * 1.75);
-    height: calc(var(--size) * 1.75);
+    width: calc(var(--size) * 4 / 3);
+    height: calc(var(--size) * 4 / 3);
     border-radius: var(--radius-md);
     background: var(--accent-soft);
     color: var(--accent-text);

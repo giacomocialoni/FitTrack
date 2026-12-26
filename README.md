@@ -110,5 +110,5 @@ La v2 usa lo stesso indirizzo e lo stesso nome del service worker della v1, quin
 ## Crediti
 
 - Immagini degli esercizi dal livello gratuito del [RepDB exercise dataset](https://github.com/RepDB/exercise-dataset). Attribution: [Exercise data by RepDB (repdb.co)](https://repdb.co). Vedi i [termini di licenza del dataset](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md).
-- Icone delle schede da Hugeicons, UIX Icons e IconOven (licenza MIT) e da MingCute (licenza Apache 2.0). Copyright e licenze sono indicati in `public/icons/workout-icons.svg`.
+- Icone delle schede disegnate per FitTrack, in `public/icons/workout-icons.svg`.
 - Icone dell'interfaccia da [Phosphor Icons](https://phosphoricons.com), licenza MIT, Copyright (c) 2023 Phosphor Icons. Entrano nell'app solo quelle elencate in `src/lib/ui/icons.ts`.
