@@ -46,7 +46,11 @@ Valori definiti nella Fase 2. L'elenco completo è in `src/lib/ui/theme.css`; un
 - **Forme:** angoli ampi; azioni principali grandi e facili da colpire col pollice.
 - **Barra delle sezioni:** una capsula di vetro staccata dal fondo, con una pillola arancio che scivola sulla sezione scelta. Scorrendo in giù si rimpicciolisce e mostra solo le icone; risalendo, o in fondo alla pagina, torna intera. Durante un allenamento un anello intorno all'icona Workout mostra il recupero.
 - **Grafici:** SVG disegnati su misura, nello stesso stile.
-- **Movimento:** breve e funzionale, per esempio al completamento di una serie, a fine recupero o nel passaggio tra le sezioni, che entrano dal lato di quella toccata. Si spegne con "Riduci movimento".
+- **Movimento:** vivace ma rapido, circa mezzo secondo, e non blocca mai i tocchi.
+  - Le sezioni entrano dal lato di quella toccata; le schede di Home e Stats una dopo l'altra. I numeri salgono fino al valore, anelli e grafici si disegnano.
+  - Durante l'allenamento si muove ciò che cambia (serie completata, aggiunta o tolta, recupero), mai i comandi.
+  - Le scintille sono riservate ai traguardi.
+  - Si spegne con "Riduci movimento": tutto appare subito al suo posto.
 - **Contrasto:** livello AA verificato su entrambi i temi.
 
 ## 4. Architettura tecnica

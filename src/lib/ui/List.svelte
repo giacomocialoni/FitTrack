@@ -8,17 +8,19 @@
     footer?: string;
     /** Tra il titolo e l'elenco, per esempio dei filtri. */
     toolbar?: Snippet;
+    /** Le righe entrano una dopo l'altra (.cascade in app.css). */
+    cascade?: boolean;
     children: Snippet;
   }
 
-  let { title, footer, toolbar, children }: Props = $props();
+  let { title, footer, toolbar, cascade = false, children }: Props = $props();
   const id = $props.id();
 </script>
 
 <section class="group" aria-labelledby={title ? id : undefined}>
   {#if title}<h2 {id} class="title">{title}</h2>{/if}
   {#if toolbar}{@render toolbar()}{/if}
-  <ul class="list">
+  <ul class="list" class:cascade>
     {@render children()}
   </ul>
   {#if footer}<p class="footer">{footer}</p>{/if}

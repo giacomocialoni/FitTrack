@@ -1,7 +1,12 @@
 <script lang="ts">
+  import CountUp from "./CountUp.svelte";
+
   interface Tile {
     label: string;
-    value: string;
+    /** Testo già pronto, oppure un numero: quello sale fino al valore. */
+    value: string | number;
+    /** Come si scrive il numero, per esempio formatKg. */
+    format?: (value: number) => string;
     /** Riga piccola sotto il valore, per esempio la variazione. */
     detail?: string;
     /** Come VoiceOver legge la riga piccola, se da sola non basta. */
@@ -17,15 +22,21 @@
 
   let { tiles, columns }: Props = $props();
 
+  function valueText({ value, format = String }: Tile): string {
+    return typeof value === "number" ? format(value) : value;
+  }
+
   // Un valore lungo ("12.345 kg", "9 h 45 min") rimpicciolisce tutta la riga, che resta uniforme.
-  const compact = $derived(tiles.some((tile) => tile.value.length > 8));
+  const compact = $derived(tiles.some((tile) => valueText(tile).length > 8));
 </script>
 
 <dl class="tiles" class:compact style:--columns={columns ?? tiles.length}>
   {#each tiles as tile (tile.label)}
     <div class="tile">
       <dt>{tile.label}</dt>
-      <dd class="value">{tile.value}</dd>
+      <dd class="value">
+        {#if typeof tile.value === "number"}<CountUp value={tile.value} format={tile.format} />{:else}{tile.value}{/if}
+      </dd>
       {#if tile.detail}
         <dd class="detail">
           {#if tile.detailLabel}

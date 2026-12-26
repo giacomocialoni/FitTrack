@@ -6,12 +6,14 @@
   import Alert from "../../lib/ui/Alert.svelte";
   import Button from "../../lib/ui/Button.svelte";
   import CategoryIcon from "../../lib/ui/CategoryIcon.svelte";
+  import CountUp from "../../lib/ui/CountUp.svelte";
   import { describeRecord } from "../../lib/ui/describe";
-  import { formatKg, formatLongDate, formatWorkoutDuration } from "../../lib/ui/format";
+  import { formatKg, formatLongDate, formatPercent, formatWorkoutDuration } from "../../lib/ui/format";
   import IconButton from "../../lib/ui/IconButton.svelte";
   import List from "../../lib/ui/List.svelte";
   import ListRow from "../../lib/ui/ListRow.svelte";
   import Ring from "../../lib/ui/Ring.svelte";
+  import Sparks from "../../lib/ui/Sparks.svelte";
   import SavePlanSheet from "./SavePlanSheet.svelte";
 
   interface Props {
@@ -23,8 +25,11 @@
   const session = $derived(summary.session);
   const percent = $derived(session.completionPercent ?? 0);
   const completed = $derived(session.status === "completed");
+  /** I traguardi da festeggiare: allenamento al 100% o almeno un record (§6.6). */
+  const celebrate = $derived(percent >= 100 || summary.records.length > 0);
   const exerciseNotes = $derived(session.exercises.filter((exercise) => exercise.note.trim() !== ""));
   let saveOpen = $state(false);
+  const ringSize = 156;
 
   function close(): void {
     workout.closeSummary();
@@ -32,7 +37,7 @@
   }
 </script>
 
-<div class="summary">
+<div class="summary cascade">
   <header class="top">
     <span></span>
     <p class="top-title">Riepilogo</p>
@@ -40,8 +45,9 @@
   </header>
 
   <section class="hero">
-    <Ring value={percent / 100} label="Completato al {percent}%" size={156} tone={completed ? "success" : "accent"}>
-      <span class="percent num">{percent}%</span>
+    <Ring value={percent / 100} label="Completato al {percent}%" size={ringSize} tone={completed ? "success" : "accent"} draw>
+      <span class="percent num"><CountUp value={percent} format={formatPercent} /></span>
+      {#if celebrate}<Sparks radius={ringSize / 2} />{/if}
     </Ring>
     <h1>{completed ? "Allenamento completato" : "Allenamento parziale"}</h1>
     <p class="plan">
@@ -53,20 +59,20 @@
   <dl class="stats">
     <div>
       <dt>Durata</dt>
-      <dd class="num">{formatWorkoutDuration(session.elapsedSeconds)}</dd>
+      <dd class="num"><CountUp value={session.elapsedSeconds} format={formatWorkoutDuration} /></dd>
     </div>
     <div>
       <dt>Serie</dt>
-      <dd class="num">{summary.completedSets} di {summary.plannedSets}</dd>
+      <dd class="num"><CountUp value={summary.completedSets} format={(count) => `${count} di ${summary.plannedSets}`} /></dd>
     </div>
     <div>
       <dt>Volume</dt>
-      <dd class="num">{formatKg(summary.volumeKg)}</dd>
+      <dd class="num"><CountUp value={summary.volumeKg} format={formatKg} /></dd>
     </div>
   </dl>
 
   {#if summary.records.length > 0}
-    <List title="Nuovi record">
+    <List title="Nuovi record" cascade>
       {#each summary.records as record (record.exerciseId)}
         <ListRow icon="trophy" iconTone="warning" title={record.exerciseName} subtitle={describeRecord(record)} />
       {/each}
@@ -191,6 +197,22 @@
   dd {
     font-size: 17px;
     font-weight: 750;
+  }
+
+  /* I record entrano uno alla volta mentre l'anello si chiude, ognuno con il trofeo che rimbalza. */
+  .summary :global(.list.cascade) {
+    --cascade-skip: 7;
+    --cascade-gap: 2;
+  }
+
+  .summary :global(.list.cascade .badge) {
+    animation: trophy var(--duration-spring) var(--ease-spring) calc(var(--cascade-delay) + 2 * var(--stagger)) backwards;
+  }
+
+  @keyframes trophy {
+    from {
+      transform: scale(0.3) rotate(-20deg);
+    }
   }
 
   .notes {
