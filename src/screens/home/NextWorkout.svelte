@@ -37,7 +37,7 @@
   <section class="next" aria-labelledby={titleId}>
     <h2 id={titleId} class="overline">Prossimo allenamento</h2>
     <div class="plan">
-      <CategoryIcon category={suggested.category} size={28} tile />
+      <CategoryIcon category={suggested.category} size={36} tile />
       <div class="plan-text">
         <p class="name">{suggested.name}</p>
         <p class="meta">

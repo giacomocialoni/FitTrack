@@ -56,7 +56,7 @@
         onclick={() => start(plan)}
       >
         {#snippet leading()}
-          <CategoryIcon category={plan.category} size={22} tile />
+          <CategoryIcon category={plan.category} size={30} tile />
         {/snippet}
         {#snippet details()}
           <!-- Come in Workout: la scheda consigliata è la «Prossima». -->

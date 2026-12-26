@@ -83,7 +83,7 @@
       <ListRow title={plan.name} subtitle={subtitle(plan)} chevron onclick={() => openPlan(plan)}>
         {#snippet leading()}
           <span class="category" class:suggested>
-            <CategoryIcon category={plan.category} size={22} />
+            <CategoryIcon category={plan.category} size={30} />
           </span>
         {/snippet}
         {#snippet details()}

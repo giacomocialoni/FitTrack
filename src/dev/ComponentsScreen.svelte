@@ -193,7 +193,7 @@
   <List title="Elenchi" footer="Righe che portano altrove, azioni, interruttori ed eliminazioni.">
     <ListRow icon="target" iconTone="accent" title="Obiettivo settimanale" value="3 allenamenti" href="#/dev/components" />
     <ListRow title="Push A" subtitle="6 esercizi · circa 55 min" onclick={() => showToast("Riga toccata.")}>
-      {#snippet leading()}<CategoryIcon category="chest" size={20} tile />{/snippet}
+      {#snippet leading()}<CategoryIcon category="chest" size={27} tile />{/snippet}
     </ListRow>
     <ListRow icon="timer" title="Avviso a fine recupero" subtitle="Suono e vibrazione" bind:checked={alertOn} />
     <ListRow icon="info" title="Riga statica" value="Valore" />
@@ -276,7 +276,7 @@
   <Card title="Icone delle schede">
     <div class="categories">
       {#each planCategories as category (category)}
-        <CategoryIcon {category} size={22} tile labelled />
+        <CategoryIcon {category} size={30} tile labelled />
       {/each}
     </div>
   </Card>

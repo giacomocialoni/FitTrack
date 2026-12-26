@@ -28,7 +28,7 @@
     {paused ? "Allenamento in pausa" : "Allenamento in corso"}
   </h2>
   <div class="plan">
-    <CategoryIcon category={session.planCategory} size={28} tile />
+    <CategoryIcon category={session.planCategory} size={36} tile />
     <div class="plan-text">
       <p class="name">{session.planName}</p>
       <p class="meta">{done} di {total} serie completate</p>

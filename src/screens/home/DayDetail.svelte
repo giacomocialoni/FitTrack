@@ -51,7 +51,7 @@
       }}
     >
       {#snippet leading()}
-        <CategoryIcon category={session.planCategory} size={22} tile />
+        <CategoryIcon category={session.planCategory} size={30} tile />
       {/snippet}
     </ListRow>
   {:else}

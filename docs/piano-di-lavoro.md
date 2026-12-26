@@ -42,7 +42,7 @@ Valori definiti nella Fase 2. L'elenco completo è in `src/lib/ui/theme.css`; un
 | Accento | Arancio `#FF5B1F` (testo `#FF6A30`), testo sopra `#1A0A03` | Arancio `#E8501A` (testo `#B93D0A`), testo sopra `#1A0A03` |
 
 - **Tipografia:** font di sistema (SF Pro su iPhone), cifre tabellari. Tempi, carichi e percentuali in numeri grandi e pesanti.
-- **Icone:** Phosphor (open source, licenza MIT), incluse nell'app.
+- **Icone:** Phosphor (open source, licenza MIT), incluse nell'app. Le categorie delle schede hanno icone disegnate per FitTrack: un manichino con la zona allenata in evidenza, più semplice sotto i 20 px.
 - **Forme:** angoli ampi; azioni principali grandi e facili da colpire col pollice.
 - **Barra delle sezioni:** una capsula di vetro staccata dal fondo, con una pillola arancio che scivola sulla sezione scelta. Scorrendo in giù si rimpicciolisce e mostra solo le icone; risalendo, o in fondo alla pagina, torna intera. Durante un allenamento un anello intorno all'icona Workout mostra il recupero.
 - **Grafici:** SVG disegnati su misura, nello stesso stile.
