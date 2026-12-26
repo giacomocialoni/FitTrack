@@ -383,9 +383,10 @@ Dall'alto: saluto, allenamento (consigliato o in corso), settimana, azioni del g
   - durata;
   - serie completate su quelle pianificate;
   - volume (§7.6);
-  - nuovi record (§7.7);
+  - nuovi record (§7.7), che compaiono uno alla volta;
   - note;
   - accesso allo storico.
+  - Al 100% o con almeno un nuovo record, dall'anello della percentuale parte un breve scoppio di scintille (niente scintille se il sistema chiede di ridurre il movimento).
 - Un allenamento libero si può salvare, una volta, come nuova scheda:
   - con gli esercizi che hanno almeno una serie completata, ciascuno con tante serie quante ne sono state completate e i valori dell'ultima;
   - nome e categoria sono proposti in base ai gruppi muscolari allenati, e si possono cambiare.

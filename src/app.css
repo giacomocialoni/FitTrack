@@ -137,6 +137,40 @@ label {
   padding: 0 var(--page-padding) var(--space-8);
 }
 
+/*
+ * I figli entrano dal basso uno dopo l'altro: schede di Home e Stats, riepilogo, nuovi record.
+ * I fogli chiusi (dialog) sono figli della pagina ma non contano. Per partire più tardi si usa
+ * --cascade-skip, per distanziarli di più --cascade-gap (in passi di --stagger).
+ */
+.cascade > :not(dialog) {
+  --order: 0;
+  --cascade-delay: calc((var(--cascade-skip, 0) + var(--order) * var(--cascade-gap, 1)) * var(--stagger));
+  animation: rise var(--duration-slow) var(--ease-out) var(--cascade-delay) backwards;
+}
+
+.cascade > :nth-child(2 of :not(dialog)) {
+  --order: 1;
+}
+
+.cascade > :nth-child(3 of :not(dialog)) {
+  --order: 2;
+}
+
+.cascade > :nth-child(4 of :not(dialog)) {
+  --order: 3;
+}
+
+.cascade > :nth-child(n + 5 of :not(dialog)) {
+  --order: 4;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 /* Pagina bloccata sotto un foglio aperto. */
 html.scroll-locked {
   overflow: hidden;

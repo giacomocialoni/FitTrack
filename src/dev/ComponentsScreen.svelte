@@ -12,8 +12,9 @@
   import type { BarDatum, RankDatum, TimePoint } from "../lib/ui/charts";
   import Chip from "../lib/ui/Chip.svelte";
   import { confirm } from "../lib/ui/confirm.svelte";
+  import CountUp from "../lib/ui/CountUp.svelte";
   import EmptyState from "../lib/ui/EmptyState.svelte";
-  import { formatClock, formatKg, parseClock } from "../lib/ui/format";
+  import { formatClock, formatKg, formatPercent, parseClock } from "../lib/ui/format";
   import IconButton from "../lib/ui/IconButton.svelte";
   import LineChart from "../lib/ui/LineChart.svelte";
   import List from "../lib/ui/List.svelte";
@@ -24,6 +25,7 @@
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import SegmentedControl from "../lib/ui/SegmentedControl.svelte";
   import Sheet from "../lib/ui/Sheet.svelte";
+  import Sparks from "../lib/ui/Sparks.svelte";
   import Stepper from "../lib/ui/Stepper.svelte";
   import TextField from "../lib/ui/TextField.svelte";
   import { showToast } from "../lib/ui/toast.svelte";
@@ -46,6 +48,8 @@
   let screenOn = $state(false);
   let sheetOpen = $state(false);
   let showDismissible = $state(true);
+  /** Cambia per rivedere da capo anelli, numeri e scintille. */
+  let replay = $state(0);
 
   // Grafici con i dati veri, se ci sono (per esempio dopo il backup demo).
   const today = new Date();
@@ -243,15 +247,19 @@
   </Card>
 
   <Card title="Anelli e barre">
-    <div class="rings">
-      <Ring value={2 / 3} label="2 allenamenti su 3">
-        <span class="ring-value figure">2<span class="ring-of">/3</span></span>
-        <span class="ring-label">allenamenti</span>
-      </Ring>
-      <Ring value={1} tone="success" size={96} thickness={10} label="Obiettivo raggiunto">
-        <span class="ring-check">✓</span>
-      </Ring>
-    </div>
+    {#key replay}
+      <div class="rings">
+        <Ring value={2 / 3} label="2 allenamenti su 3" draw>
+          <span class="ring-value figure"><CountUp value={2} /><span class="ring-of">/3</span></span>
+          <span class="ring-label">allenamenti</span>
+        </Ring>
+        <Ring value={1} tone="success" size={96} thickness={10} label="Completato al 100%" draw>
+          <span class="ring-percent"><CountUp value={100} format={formatPercent} /></span>
+          <Sparks radius={48} />
+        </Ring>
+      </div>
+    {/key}
+    <Button size="sm" variant="secondary" onclick={() => (replay += 1)}>Rivedi</Button>
     <ProgressBar value={8 / 18} label="Serie completate" valueText="8 su 18" />
     <ProgressBar value={0.35} size="sm" tone="success" label="Avanzamento" />
   </Card>
@@ -361,9 +369,8 @@
     font-weight: 600;
   }
 
-  .ring-check {
-    color: var(--success);
-    font-size: 32px;
+  .ring-percent {
+    font-size: 24px;
     font-weight: 800;
   }
 

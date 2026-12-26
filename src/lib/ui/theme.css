@@ -74,11 +74,22 @@
   --radius-xl: 28px;
   --radius-full: 999px;
 
-  /* Movimento breve e funzionale; si spegne con "Riduci movimento". */
+  /*
+   * Movimento vivace ma rapido; si spegne con "Riduci movimento". Lì theme.css azzera le durate
+   * di tutti, ma non i ritardi: ogni ritardo si scrive con --stagger o --duration-draw.
+   */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;
+  /*
+   * Anelli, barre e linee che si disegnano insieme ai numeri che salgono: stessa durata (drawMs in
+   * motion.svelte.ts) e stessa curva (cubicOut di Svelte), così arrivano nello stesso momento.
+   */
+  --duration-draw: 600ms;
+  --ease-draw: cubic-bezier(0.333, 1, 0.667, 1);
+  /* Distanza tra un elemento e il successivo, quando entrano uno dopo l'altro. */
+  --stagger: 40ms;
   /* Molla: supera di poco l'arrivo e si assesta. Dove il browser non la conosce resta --ease-out. */
   --ease-spring: var(--ease-out);
   --duration-spring: 520ms;
@@ -194,7 +205,9 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-draw: 0ms;
     --duration-spring: 0ms;
+    --stagger: 0ms;
   }
 
   *,

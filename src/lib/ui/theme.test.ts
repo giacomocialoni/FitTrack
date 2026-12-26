@@ -2,8 +2,12 @@
  * Contrasto dei colori dello stile (piano di lavoro §3): livello AA su entrambi i temi.
  * - testo: almeno 4,5:1;
  * - grafici e contorni dei campi: almeno 3:1.
+ *
+ * E movimento: con "Riduci movimento" tutto è subito al suo posto.
  */
+import { cubicOut } from "svelte/easing";
 import { describe, expect, it } from "vitest";
+import { drawMs } from "./motion.svelte";
 import themeCss from "./theme.css?raw";
 
 type Palette = Record<string, string>;
@@ -82,6 +86,35 @@ describe.each(Object.entries(themes))("tema %s", (_name, palette) => {
 
   it("grafici e contorni dei campi hanno un contrasto di almeno 3:1", () => {
     check(graphicPairs, 3);
+  });
+});
+
+describe("movimento", () => {
+  /** Durate e distanze definite in un pezzo del foglio di stile. */
+  function timesIn(css: string): Record<string, string> {
+    return Object.fromEntries([...css.matchAll(/(--(?:duration-[a-z]+|stagger)):\s*(\d+ms)\s*;/g)].map((match) => [match[1], match[2]]));
+  }
+
+  const reducedStart = themeCss.indexOf("@media (prefers-reduced-motion: reduce)");
+  const normal = timesIn(themeCss.slice(0, reducedStart));
+  const reduced = timesIn(themeCss.slice(reducedStart));
+
+  it("con «Riduci movimento» ogni durata e ogni distanza vale zero", () => {
+    expect(Object.keys(normal)).toEqual(expect.arrayContaining(["--duration-draw", "--duration-spring", "--stagger"]));
+    expect(reduced).toEqual(Object.fromEntries(Object.keys(normal).map((name) => [name, "0ms"])));
+  });
+
+  it("i numeri salgono insieme ad anelli e barre: stessa durata e stessa curva", () => {
+    expect(normal["--duration-draw"]).toBe(`${drawMs}ms`);
+
+    const points = themeCss.match(/--ease-draw: cubic-bezier\(([^)]+)\)/)?.[1]?.split(",").map(Number) ?? [];
+    expect(points).toHaveLength(4);
+    const [x1, y1, x2, y2] = points as [number, number, number, number];
+    const bezier = (t: number, first: number, second: number) =>
+      3 * (1 - t) ** 2 * t * first + 3 * (1 - t) * t ** 2 * second + t ** 3;
+    for (const t of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+      expect(bezier(t, y1, y2)).toBeCloseTo(cubicOut(bezier(t, x1, x2)), 2);
+    }
   });
 });
 
