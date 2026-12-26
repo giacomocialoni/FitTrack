@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   curveValueAt,
   describeSeries,
+  drawnAt,
   nearestIndex,
   niceStep,
   type PlotPoint,
@@ -124,6 +125,24 @@ describe("curva morbida", () => {
     expect(curveValueAt(points, -1)).toBeNull();
     expect(curveValueAt([{ x: 5, y: 7 }], 5)).toBe(7);
     expect(smoothPath([{ x: 5, y: 7 }])).toBe("");
+  });
+});
+
+describe("la linea che si disegna", () => {
+  it("arriva ai punti nell'ordine, dal primo all'ultimo della linea", () => {
+    expect(drawnAt(40, 40, 240)).toBe(0);
+    expect(drawnAt(240, 40, 240)).toBe(1);
+    const times = [40, 90, 140, 190, 240].map((x) => drawnAt(x, 40, 240));
+    expect(times).toEqual([...times].sort((first, second) => first - second));
+  });
+
+  it("segue la curva dello stile, che parte veloce e rallenta", () => {
+    // cubicOut: a metà del tempo la linea è già all'87,5%.
+    expect(drawnAt(87.5, 0, 100)).toBeCloseTo(0.5, 10);
+  });
+
+  it("un punto solo compare subito", () => {
+    expect(drawnAt(120, 120, 120)).toBe(0);
   });
 });
 

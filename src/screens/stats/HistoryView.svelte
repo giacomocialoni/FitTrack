@@ -77,9 +77,9 @@
     <Card>
       <StatTiles
         tiles={[
-          { label: "Allenamenti", value: String(totals.sessions) },
-          { label: "Serie", value: String(totals.sets) },
-          { label: "Tempo", value: formatTotalTime(totals.seconds) },
+          { label: "Allenamenti", value: totals.sessions },
+          { label: "Serie", value: totals.sets },
+          { label: "Tempo", value: totals.seconds, format: formatTotalTime },
         ]}
       />
     </Card>
