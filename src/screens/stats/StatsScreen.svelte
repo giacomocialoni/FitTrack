@@ -18,7 +18,7 @@
   {#snippet actions()}<SettingsButton />{/snippet}
 </ScreenHeader>
 
-<div class="page">
+<div class="page cascade">
   <SegmentedControl bind:value={statsView.section} options={sections} label="Sezione di Stats" />
   {#if statsView.section === "progress"}
     <ProgressView />

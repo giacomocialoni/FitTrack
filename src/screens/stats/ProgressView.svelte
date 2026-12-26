@@ -129,7 +129,13 @@
       detail = `${change.value > 0 ? "+" : "−"}${Math.abs(change.value)}%`;
       detailLabel = `${Math.abs(change.value)}% ${change.value > 0 ? "in più" : "in meno"} rispetto al periodo prima`;
     }
-    return { label: periodNames[period.days], value: formatNumber(period.current, 0), detail, detailLabel };
+    return {
+      label: periodNames[period.days],
+      value: period.current,
+      format: (value: number) => formatNumber(value, 0),
+      detail,
+      detailLabel,
+    };
   }
 
   /** Il record più rappresentativo, a destra nella riga. */
@@ -163,9 +169,9 @@
   <Card title="Questa settimana">
     <StatTiles
       tiles={[
-        { label: "Allenamenti", value: String(week.workouts) },
-        { label: "Serie", value: String(week.sets) },
-        { label: "Volume", value: formatKg(Math.round(week.volumeKg)) },
+        { label: "Allenamenti", value: week.workouts },
+        { label: "Serie", value: week.sets },
+        { label: "Volume", value: Math.round(week.volumeKg), format: formatKg },
       ]}
     />
     <p class="note">Da {weekStart}. Il volume somma carico × ripetizioni delle serie completate.</p>

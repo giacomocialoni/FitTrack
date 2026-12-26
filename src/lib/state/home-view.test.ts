@@ -28,3 +28,21 @@ describe("calendario della Home", () => {
     });
   });
 });
+
+describe("fiamma delle settimane di fila", () => {
+  it("si accende solo quando aumentano, e una volta sola", () => {
+    const view = new HomeView();
+    // La prima volta si prende nota e basta: aprire l'app non è un traguardo.
+    expect(view.noteStreak(3)).toBe(false);
+    expect(view.noteStreak(3)).toBe(false);
+    expect(view.noteStreak(4)).toBe(true);
+    expect(view.noteStreak(4)).toBe(false);
+  });
+
+  it("dopo una serie interrotta riparte dal nuovo valore", () => {
+    const view = new HomeView();
+    view.noteStreak(6);
+    expect(view.noteStreak(0)).toBe(false);
+    expect(view.noteStreak(1)).toBe(true);
+  });
+});

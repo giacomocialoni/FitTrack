@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { fade, fly } from "svelte/transition";
+  import { overview } from "./lib/domain/overview";
   import SessionDock from "./lib/layout/SessionDock.svelte";
   import TabBar from "./lib/layout/TabBar.svelte";
   import { prepareSound } from "./lib/state/alerts";
   import { app } from "./lib/state/app.svelte";
   import { clock } from "./lib/state/clock.svelte";
   import { devHooks } from "./lib/state/dev-hooks";
+  import { homeView } from "./lib/state/home-view.svelte";
   import { router } from "./lib/state/router.svelte";
   import { routePath } from "./lib/state/routes";
   import { tabBar } from "./lib/state/tabbar.svelte";
@@ -48,6 +50,14 @@
     const { appearance } = app.preferences;
     applyTheme(resolveTheme(appearance, prefersLight.current));
     storeAppearanceHint(appearance);
+  });
+
+  // Le settimane di fila all'avvio: la fiamma della Home si accende se da qui in poi aumentano, anche
+  // quando iOS ha ricaricato l'app a metà allenamento e la Home non si è ancora vista.
+  $effect(() => {
+    if (app.status.kind === "ready") {
+      untrack(() => homeView.noteStreak(overview(app.data.sessions, app.preferences.weeklyGoal, new Date()).streak));
+    }
   });
 
   // Allenamento attivo: avvisi a fine recupero e fine serie, schermo acceso, audio pronto.

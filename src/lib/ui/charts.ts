@@ -208,6 +208,15 @@ export function smoothPath(points: readonly PlotPoint[], left = -Infinity): stri
   return path;
 }
 
+/**
+ * Quando la linea, disegnandosi da `start` a `end`, arriva all'ascissa `x`: da 0 (subito) a 1 (alla
+ * fine). Segue --ease-draw dello stile, che parte veloce e rallenta: a metà del tempo è già all'87,5%.
+ */
+export function drawnAt(x: number, start: number, end: number): number {
+  const fraction = end > start ? Math.min(1, Math.max(0, (x - start) / (end - start))) : 0;
+  return 1 - Math.cbrt(1 - fraction);
+}
+
 /** Una serie a parole, per VoiceOver: dal primo all'ultimo valore, minimo, massimo e il valore prima del periodo. */
 export function describeSeries(
   points: readonly TimePoint[],

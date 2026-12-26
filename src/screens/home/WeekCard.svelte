@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Overview } from "../../lib/domain/overview";
+  import CountUp from "../../lib/ui/CountUp.svelte";
   import { describeDaysAgo } from "../../lib/ui/describe";
   import Icon from "../../lib/ui/Icon.svelte";
   import Ring from "../../lib/ui/Ring.svelte";
@@ -8,9 +9,11 @@
     overview: Overview;
     /** Nome del mese in corso, minuscolo: "dicembre". */
     monthName: string;
+    /** Le settimane di fila sono appena aumentate: la fiamma si accende. */
+    streakGrew?: boolean;
   }
 
-  let { overview, monthName }: Props = $props();
+  let { overview, monthName, streakGrew = false }: Props = $props();
 
   const titleId = $props.id();
   const week = $derived(overview.week);
@@ -26,8 +29,9 @@
       size={108}
       thickness={11}
       tone={week.reached ? "success" : "accent"}
+      draw
     >
-      <span class="count figure">{week.done}<span class="of">/{week.goal}</span></span>
+      <span class="count figure"><CountUp value={week.done} /><span class="of">/{week.goal}</span></span>
     </Ring>
     <div class="goal-text">
       <h2 id={titleId} class="overline">Questa settimana</h2>
@@ -42,12 +46,12 @@
 
   <ul class="facts">
     <li>
-      <Icon name="flame" size={20} />
-      <span><strong class="figure">{overview.streak}</strong> {overview.streak === 1 ? "settimana" : "settimane"} di fila con l'obiettivo</span>
+      <span class="flame" class:lit={streakGrew}><Icon name="flame" size={20} /></span>
+      <span><strong class="figure"><CountUp value={overview.streak} /></strong> {overview.streak === 1 ? "settimana" : "settimane"} di fila con l'obiettivo</span>
     </li>
     <li>
       <Icon name="calendar-blank" size={20} />
-      <span><strong class="figure">{overview.month}</strong> {workoutWord(overview.month)} a {monthName}</span>
+      <span><strong class="figure"><CountUp value={overview.month} /></strong> {workoutWord(overview.month)} a {monthName}</span>
     </li>
     <li>
       <Icon name="clock" size={20} />
@@ -136,6 +140,37 @@
 
   .facts :global(.icon) {
     color: var(--accent-text);
+  }
+
+  .flame {
+    display: inline-flex;
+    flex: none;
+  }
+
+  /* Da spenta divampa e si assesta, dopo che l'anello si è chiuso. */
+  .lit :global(.icon) {
+    transform-origin: 50% 90%;
+    animation: ignite 700ms var(--ease-out) var(--duration-draw) backwards;
+  }
+
+  @keyframes ignite {
+    from {
+      color: var(--text-3);
+      transform: scale(0.8);
+    }
+
+    35% {
+      color: var(--warning);
+      transform: scale(1.5) rotate(-8deg);
+    }
+
+    60% {
+      transform: scale(1.1) rotate(6deg);
+    }
+
+    80% {
+      transform: scale(1.2) rotate(-3deg);
+    }
   }
 
   strong {

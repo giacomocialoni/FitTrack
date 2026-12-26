@@ -197,7 +197,7 @@ Deve rispondere a colpo d'occhio a due domande: "cosa faccio oggi?" e "come va l
 - **Saluto e data:** saluto in base all'ora (§7.10) e data di oggi.
 - **Obiettivo settimanale:** allenamenti fatti rispetto all'obiettivo, in un anello. Se è raggiunto lo dice; altrimenti dice quanti ne mancano.
 - **Statistiche:**
-  - settimane consecutive con l'obiettivo raggiunto (§7.2);
+  - settimane consecutive con l'obiettivo raggiunto (§7.2). Quando aumentano, la fiamma accanto al numero si accende, una volta sola;
   - allenamenti del mese;
   - ultimo allenamento ("oggi", "ieri", "N giorni fa").
 - **Prossimo allenamento consigliato** (§7.4): esercizi, serie, durata stimata e data dell'ultima volta.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { type BarDatum, zeroBasedTicks } from "./charts";
   import { formatNumber } from "./format";
+  import { whenSeen } from "./motion.svelte";
 
   interface Props {
     bars: readonly BarDatum[];
@@ -31,6 +32,8 @@
   const percent = (value: number) => `${(Math.max(0, value) / top) * 100}%`;
 
   let active = $state<number | null>(null);
+  /** Le colonne crescono da zero quando il grafico arriva sullo schermo. */
+  let seen = $state(false);
   let root = $state<HTMLElement>();
   const shown = $derived(active === null ? null : bars[active]);
 </script>
@@ -43,7 +46,7 @@
   }}
 />
 
-<figure class="bar-chart" bind:this={root}>
+<figure class="bar-chart" bind:this={root} {@attach whenSeen(() => (seen = true))}>
   <figcaption class="visually-hidden">
     {label}{target !== undefined ? `. ${targetLabel ?? formatValue(target)}` : ""}
   </figcaption>
@@ -75,6 +78,7 @@
           type="button"
           class="column"
           class:active={active === index}
+          style:--order={index}
           aria-label="{bar.label}: {formatValue(bar.value)}"
           onpointerenter={(event) => {
             if (event.pointerType === "mouse") active = index;
@@ -87,10 +91,10 @@
           onclick={() => (active = index)}
         >
           {#if bar.value > 0}
-            <span class="bar" class:highlight={bar.highlight} style:height={percent(bar.value)}></span>
+            <span class="bar" class:highlight={bar.highlight} style:height={percent(seen ? bar.value : 0)}></span>
           {/if}
           {#if bar.highlight && active === null}
-            <span class="value-label num" style:bottom={percent(bar.value)} aria-hidden="true">
+            <span class="value-label num" style:bottom={percent(seen ? bar.value : 0)} aria-hidden="true">
               {formatValue(bar.value)}
             </span>
           {/if}
@@ -195,6 +199,9 @@
   }
 
   .column {
+    /* Una dopo l'altra, ma fitte: con dodici colonne l'onda resta breve. */
+    --grow: var(--duration-draw) var(--ease-draw) calc(var(--order) * var(--stagger) / 3);
+
     position: relative;
     display: flex;
     flex: 1;
@@ -216,7 +223,7 @@
     width: min(24px, 60%);
     border-radius: 4px 4px 0 0;
     background: var(--chart-muted);
-    transition: height var(--duration-slow) var(--ease-out);
+    transition: height var(--grow);
   }
 
   .bar.highlight {
@@ -229,6 +236,8 @@
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
+    /* Sale insieme alla sua colonna. */
+    transition: bottom var(--grow);
   }
 
   .axis {

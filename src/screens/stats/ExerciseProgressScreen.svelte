@@ -189,6 +189,7 @@
           from={chart.range.from}
           to={chart.range.to}
           separator={chart.separator}
+          replay={period}
         />
         <p class="note">{chart.label}, solo con le serie completate.</p>
       {/if}

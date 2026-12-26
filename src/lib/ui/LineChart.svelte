@@ -3,6 +3,7 @@
     type ChartBand,
     curveValueAt,
     describeSeries,
+    drawnAt,
     nearestIndex,
     rangeTicks,
     scaleLinear,
@@ -23,9 +24,14 @@
     /** Tra i valori delle fasce, nella lettura in alto: "60 kg × 8 rip.". */
     separator?: string;
     formatDate?: (time: number) => string;
+    /**
+     * Quando cambia, per esempio con un altro periodo, la linea si ridisegna da sinistra. Non lo si
+     * ricava dai dati: con l'orologio la linea si sposta di poco ogni mezzo minuto.
+     */
+    replay?: string | number;
   }
 
-  let { bands, label, from, to, height = 168, separator = " · ", formatDate }: Props = $props();
+  let { bands, label, from, to, height = 168, separator = " · ", formatDate, replay }: Props = $props();
 
   const dayMonth = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" });
   const dayMonthYear = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" });
@@ -103,12 +109,15 @@
       const y = (value: number) => scaleLinear(value, domain, [plotBottom - inset, plotTop + inset]);
       // La linea parte dal punto prima del periodo e si taglia sul bordo sinistro.
       const line = [...(band.before ? [band.before] : []), ...band.points].map((point) => ({ x: x(point.t), y: y(point.value) }));
+      const start = Math.max(0, line[0]?.x ?? 0);
+      const end = line.at(-1)?.x ?? start;
       return {
         top,
         plotTop,
         plotBottom,
         y,
         path: band.points.length > 0 ? smoothPath(line, 0) : "",
+        dots: band.points.map((point) => ({ x: x(point.t), y: y(point.value), at: drawnAt(x(point.t), start, end) })),
         values: new Map(band.points.map((point) => [point.t, point.value])),
       };
     }),
@@ -243,19 +252,15 @@
                 text-anchor="middle">Nessun dato nel periodo</text
               >
             {/if}
-            {#if layout.path}
-              <path class="line" d={layout.path} />
-            {/if}
-            {#if band.points.length <= 24}
-              {#each band.points as point, pointIndex (pointIndex)}
-                <circle class="marker" cx={x(point.t)} cy={layout.y(point.value)} r="4" />
-              {/each}
-            {:else}
-              {@const last = band.points.at(-1)}
-              {#if last}
-                <circle class="marker" cx={x(last.t)} cy={layout.y(last.value)} r="4" />
+            {#key replay}
+              {#if layout.path}
+                <path class="line" pathLength="1" d={layout.path} />
               {/if}
-            {/if}
+              <!-- Con tanti punti si segna solo l'ultimo. Ognuno compare quando la linea ci arriva. -->
+              {#each layout.dots.length <= 24 ? layout.dots : layout.dots.slice(-1) as dot, dotIndex (dotIndex)}
+                <circle class="marker point" cx={dot.x} cy={dot.y} r="4" style:--at={dot.at} />
+              {/each}
+            {/key}
           {/if}
         {/each}
         {#if current !== null && readoutTime !== undefined}
@@ -365,12 +370,39 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+    animation: draw var(--duration-draw) var(--ease-draw);
+  }
+
+  /* La linea è lunga 1 (pathLength): il tratto pieno scivola dentro da sinistra. */
+  @keyframes draw {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
   }
 
   .marker {
     fill: var(--accent);
     stroke: var(--card);
     stroke-width: 2;
+  }
+
+  .point {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dot var(--duration-base) var(--ease-out) calc(var(--at) * var(--duration-draw)) backwards;
+  }
+
+  @keyframes dot {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
   }
 
   .crosshair {

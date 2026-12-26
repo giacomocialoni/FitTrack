@@ -32,6 +32,9 @@
 
   const day = $derived(calendarDay(homeView.selected, index, today));
 
+  // Aumentate dall'ultima volta che si è vista la Home: la fiamma si accende, una volta sola.
+  const streakGrew = untrack(() => homeView.noteStreak(stats.streak));
+
   // A mezzanotte (o tornando sulla Home un altro giorno), chi guardava oggi passa al nuovo oggi.
   $effect(() => {
     const key = todayKey;
@@ -43,13 +46,13 @@
   {#snippet actions()}<SettingsButton />{/snippet}
 </ScreenHeader>
 
-<div class="page">
+<div class="page cascade">
   {#if app.migrationNotice}
     <MigrationNotice notice={app.migrationNotice} ondismiss={() => app.dismissMigrationNotice()} />
   {/if}
 
   <NextWorkout />
-  <WeekCard overview={stats} {monthName} />
+  <WeekCard overview={stats} {monthName} {streakGrew} />
   <TodayCard {todayKey} />
 
   <div class="calendar">

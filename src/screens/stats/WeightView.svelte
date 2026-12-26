@@ -13,6 +13,7 @@
   import { minuteClock } from "../../lib/state/today.svelte";
   import Button from "../../lib/ui/Button.svelte";
   import Card from "../../lib/ui/Card.svelte";
+  import CountUp from "../../lib/ui/CountUp.svelte";
   import EmptyState from "../../lib/ui/EmptyState.svelte";
   import {
     capitalize,
@@ -72,7 +73,10 @@
     <div class="latest">
       <div class="latest-text">
         <p class="label">Ultima misura</p>
-        <p class="value num">{formatWeight(latest.latest.weightKg)}</p>
+        <!-- Fermo all'apertura: scorre dalla misura vecchia alla nuova quando se ne aggiunge una. -->
+        <p class="value num">
+          <CountUp value={latest.latest.weightKg} from={latest.latest.weightKg} format={formatWeight} />
+        </p>
         <p class="detail">
           {#if latest.change !== null && latest.previous}
             {capitalize(formatWeightChange(latest.change))} rispetto {withArticle("al", formatShortDate(new Date(latest.previous.measuredAt), now))}
@@ -93,6 +97,7 @@
         label="Peso corporeo {periodNames[period]}"
         from={range.from}
         to={range.to}
+        replay={period}
       />
     {:else}
       <p class="note">
